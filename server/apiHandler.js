@@ -295,6 +295,7 @@ export async function handleOrderSubmit(order, context = {}) {
       data: {
         success: true,
         orderId: order.orderId,
+        trackingToken,
         status: 'PENDING',
         message: 'Đơn hàng COD đã được xác nhận thành công',
         details: {

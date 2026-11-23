@@ -150,8 +150,8 @@ export default function ChatPanel({ isOpen, onClose }) {
           'Dạ em hiểu ạ! Em xin phép kết nối anh/chị ngay cùng chủ shop QuanNguyenS để được hỗ trợ chu đáo nhất qua Zalo hoặc gọi hotline bên dưới nhé ạ.',
         handoff: {
           active: true,
-          zalo: 'https://zalo.me/0973 486 218',
-          tel: 'tel:0973 486 218',
+          zalo: 'https://zalo.me/0973486218',
+          tel: 'tel:0973486218',
           phoneDisplay: '0973 486 218',
         },
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
@@ -210,8 +210,8 @@ export default function ChatPanel({ isOpen, onClose }) {
             'Dạ em sẵn sàng hỗ trợ anh/chị chọn size, xem mẫu hoặc kết nối ngay cùng chủ shop QuanNguyenS qua Zalo (0973 486 218) nhé ạ!',
           handoff: {
             active: true,
-            zalo: 'https://zalo.me/0973 486 218',
-            tel: 'tel:0973 486 218',
+            zalo: 'https://zalo.me/0973486218',
+            tel: 'tel:0973486218',
             phoneDisplay: '0973 486 218',
           },
           time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
@@ -227,8 +227,8 @@ export default function ChatPanel({ isOpen, onClose }) {
           'Dạ mạng có chút chập chờn, anh/chị có thể bấm Chat Zalo hoặc gọi hotline 0973 486 218 để chủ shop hỗ trợ ngay tức thì nhé ạ!',
         handoff: {
           active: true,
-          zalo: 'https://zalo.me/0973 486 218',
-          tel: 'tel:0973 486 218',
+          zalo: 'https://zalo.me/0973486218',
+          tel: 'tel:0973486218',
           phoneDisplay: '0973 486 218',
         },
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),

@@ -429,7 +429,7 @@ export default function AdminMembersPage() {
       )}
 
       {/* ── TABS NAVIGATION ─────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E4E4E7', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E4E4E7', marginBottom: '20px', overflowX: 'auto', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap' }}>
         <button
           onClick={() => setActiveTab('list')}
           style={{
@@ -683,7 +683,7 @@ export default function AdminMembersPage() {
 
       {/* ── TAB 2: CHI TIẾT HỘI VIÊN & SỔ CÁI ────────────────────── */}
       {activeTab === 'detail' && memberDetail && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-5">
           {/* Cột trái: Thông tin hội viên & Thao tác */}
           <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E4E4E7', padding: '20px', height: 'fit-content' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '16px', color: '#631521', borderBottom: '1px solid #E4E4E7', paddingBottom: '8px' }}>

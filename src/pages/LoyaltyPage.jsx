@@ -357,7 +357,7 @@ export default function LoyaltyPage() {
                           key={rIdx}
                           className="hover:bg-[#FAF8F5] transition-colors"
                         >
-                          <td className="px-6 sm:px-8 py-4 sm:py-4.5 text-[#1A1614] font-medium">
+                          <td className="px-6 sm:px-8 py-4 text-[#1A1614] font-medium">
                             <span className="block font-semibold text-xs sm:text-sm text-[#2C201A]">
                               {row.label}
                             </span>
@@ -368,7 +368,7 @@ export default function LoyaltyPage() {
                             return (
                               <td
                                 key={vIdx}
-                                className={`px-4 sm:px-6 py-4 sm:py-4.5 text-center font-mono text-xs sm:text-sm ${
+                                className={`px-4 sm:px-6 py-4 text-center font-mono text-xs sm:text-sm ${
                                   isDiamondCol ? 'bg-[#FFF9FA]/60 border-x border-[#F8D7DA]' : ''
                                 }`}
                               >

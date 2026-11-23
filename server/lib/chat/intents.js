@@ -99,7 +99,7 @@ export function processTier0Intent(message, context = {}) {
       handoff: {
         active: true,
         zalo: liveFacts.zaloLink,
-        tel: `tel:${liveFacts.hotline}`,
+        tel: `tel:${String(liveFacts.hotline || '').replace(/\s+/g, '')}`,
         phoneDisplay: liveFacts.hotline,
       },
       usedTier: 'tier-0',
@@ -257,7 +257,7 @@ export function processTier0Intent(message, context = {}) {
       handoff: {
         active: true,
         zalo: liveFacts.zaloLink,
-        tel: `tel:${liveFacts.hotline}`,
+        tel: `tel:${String(liveFacts.hotline || '').replace(/\s+/g, '')}`,
         phoneDisplay: liveFacts.hotline,
       },
       usedTier: 'tier-0',

@@ -11,8 +11,8 @@ export default function HandoffCard({ handoff, recentConversation = '', onSubmit
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
-  const zaloUrl = handoff?.zalo || 'https://zalo.me/0973 486 218'
-  const telUrl = handoff?.tel || 'tel:0973 486 218'
+  const zaloUrl = String(handoff?.zalo || 'https://zalo.me/0973486218').replace(/\s+/g, '')
+  const telUrl = String(handoff?.tel || 'tel:0973486218').replace(/\s+/g, '')
   const phoneDisplay = handoff?.phoneDisplay || '0973 486 218'
 
   const handleSubmit = async (e) => {

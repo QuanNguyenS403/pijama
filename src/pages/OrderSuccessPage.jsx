@@ -18,6 +18,7 @@ import { formatVND } from '../data/checkoutConfig'
 import { getSavedOrders, restoreOrderItemsToCart, purgeCancelledOrderLocally } from '../lib/orderSync'
 import { isPreOrderItem } from '../lib/productUtils'
 import ViettelPostTracker from '../components/shipping/ViettelPostTracker'
+import { copyTextSafely } from '../lib/clipboard'
 
 export default function OrderSuccessPage() {
   const [searchParams] = useSearchParams()
@@ -152,11 +153,13 @@ export default function OrderSuccessPage() {
     }
   }, [location.state, orderId])
 
-  const handleCopy = (text, fieldName) => {
+  const handleCopy = async (text, fieldName) => {
     if (!text) return
-    navigator.clipboard.writeText(text)
-    setCopiedField(fieldName)
-    setTimeout(() => setCopiedField(null), 2000)
+    const ok = await copyTextSafely(text)
+    if (ok) {
+      setCopiedField(fieldName)
+      setTimeout(() => setCopiedField(null), 2000)
+    }
   }
 
   const handleOpenOrdersDrawer = () => {
@@ -598,7 +601,7 @@ export default function OrderSuccessPage() {
             <div className="text-center pt-4 border-t border-[#E8DFD5] text-xs text-[#8C7E74] space-y-1">
               <p>Cần hỗ trợ chỉnh sửa đơn hàng hoặc đổi địa chỉ? Vui lòng liên hệ:</p>
               <p className="font-medium text-[#4A3F38]">
-                Hotline: <a href="tel:0973 486 218" className="text-[#631521] hover:underline">0973 486 218</a> · Email:{' '}
+                Hotline: <a href="tel:0973486218" className="text-[#631521] hover:underline">0973 486 218</a> · Email:{' '}
                 <a href="mailto:quannguyens403@gmail.com" className="text-[#631521] hover:underline">quannguyens403@gmail.com</a>
               </p>
             </div>

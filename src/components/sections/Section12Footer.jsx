@@ -134,7 +134,7 @@ export default function Section12Footer() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                  <a href="tel:0973 486 218" className="hover:text-[#D4AF37] transition-colors">
+                  <a href="tel:0973486218" className="hover:text-[#D4AF37] transition-colors">
                     0973 486 218
                   </a>
                 </div>
@@ -194,7 +194,7 @@ export default function Section12Footer() {
                   type="email"
                   required
                   placeholder="Email của bạn..."
-                  className="bg-[#1E1510] border border-white/20 text-xs px-3 py-2 text-white placeholder-white/40 focus:outline-none focus:border-[#D4AF37] rounded-l-[2px] w-full"
+                  className="bg-[#1E1510] border border-white/20 text-base md:text-xs px-3 py-2 text-white placeholder-white/40 focus:outline-none focus:border-[#D4AF37] rounded-l-[2px] w-full"
                 />
                 <button
                   type="submit"

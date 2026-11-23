@@ -46,7 +46,7 @@ export default function SizeGuideModal({ isOpen, onClose, sizeGuide = {} }) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full bg-[#FAF8F5] border border-[#E8DFD5] shadow-2xl p-6 sm:p-8"
+              className="relative w-full bg-[#FAF8F5] border border-[#E8DFD5] shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
               style={{
                 maxWidth: isGarmentSpec ? '520px' : hasWeight ? '580px' : '660px',
                 borderRadius: '0px',

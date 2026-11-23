@@ -227,7 +227,7 @@ function FacebookCommentScreenshotCard({ item }) {
         {reply && (
           <div className="relative flex items-start gap-2.5 ml-6 sm:ml-7 mt-3">
             {/* Đường móc cong nối từ line chính sang avatar reply */}
-            <div className="absolute -left-[9px] sm:-left-[10px] top-0 w-3 sm:w-3.5 h-4.5 border-l-2 border-b-2 border-[#CCD0D5] rounded-bl-lg" />
+            <div className="absolute -left-[9px] sm:-left-[10px] top-0 w-3 sm:w-3.5 h-[18px] border-l-2 border-b-2 border-[#CCD0D5] rounded-bl-lg" />
 
             {/* Avatar phản hồi */}
             <div

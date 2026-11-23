@@ -3,6 +3,8 @@ import { hashRefreshToken, verifyAccessToken } from './tokenService.js'
 
 export const COOKIE_NAME = 'qns_session'
 export const HOST_COOKIE_NAME = '__Host-qns_session'
+export const LOYALTY_COOKIE_NAME = 'qns_loyalty_session'
+export const LOYALTY_HOST_COOKIE_NAME = '__Host-qns_loyalty_session'
 
 export function parseCookies(cookieHeader) {
   const cookies = {}
@@ -24,8 +26,23 @@ export function parseCookies(cookieHeader) {
 }
 
 export function setCustomerSessionCookie(res, token) {
+  return setScopedSessionCookie(res, COOKIE_NAME, token)
+}
+
+export function clearCustomerSessionCookie(res) {
+  return clearScopedSessionCookie(res, COOKIE_NAME)
+}
+
+export function setLoyaltySessionCookie(res, token) {
+  return setScopedSessionCookie(res, LOYALTY_COOKIE_NAME, token)
+}
+
+export function clearLoyaltySessionCookie(res) {
+  return clearScopedSessionCookie(res, LOYALTY_COOKIE_NAME)
+}
+
+function setScopedSessionCookie(res, cookieName, token) {
   const isProduction = process.env.NODE_ENV === 'production'
-  const cookieName = COOKIE_NAME
   const maxAgeSeconds = 30 * 24 * 60 * 60 // 30 ngày
 
   const flags = [
@@ -55,10 +72,10 @@ export function setCustomerSessionCookie(res, token) {
   }
 }
 
-export function clearCustomerSessionCookie(res) {
+function clearScopedSessionCookie(res, cookieName) {
   const isProduction = process.env.NODE_ENV === 'production'
   const flags = [
-    `${COOKIE_NAME}=`,
+    `${cookieName}=`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',

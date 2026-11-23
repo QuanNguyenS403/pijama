@@ -84,6 +84,28 @@ const reviewSchema = z.object({
   consentDisplay: z.union([z.boolean(), z.string()]).optional(),
 })
 
+function uploadReviewPhotosMiddleware(req, res, next) {
+  upload.array('photos', 3)(req, res, (err) => {
+    if (!err) return next()
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({
+        success: false,
+        error: 'Mỗi ảnh đính kèm không được vượt quá 5MB.',
+      })
+    }
+    if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({
+        success: false,
+        error: 'Chỉ được tải lên tối đa 3 hình ảnh cho mỗi đánh giá.',
+      })
+    }
+    return res.status(400).json({
+      success: false,
+      error: safeReviewError(err, 'Tệp hình ảnh tải lên không hợp lệ (chỉ hỗ trợ JPEG, PNG, WebP).'),
+    })
+  })
+}
+
 export function registerReviewEndpoints(app) {
   /**
    * 1. GET /api/products/:productId/reviews
@@ -201,7 +223,7 @@ export function registerReviewEndpoints(app) {
    * - HTML trong body bị khử/vô hiệu hóa.
    * - Giới hạn tần suất và dung lượng ảnh.
    */
-  app.post('/api/reviews', upload.array('photos', 3), async (req, res) => {
+  app.post('/api/reviews', uploadReviewPhotosMiddleware, async (req, res) => {
     try {
       const clientIp = req.ip || req.connection?.remoteAddress || '127.0.0.1'
       const rateKey = `submit_rev:${clientIp}`

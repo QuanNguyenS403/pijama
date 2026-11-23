@@ -58,7 +58,7 @@ export default function VerifyLoyaltyPhonePage() {
   // Kiểm tra giỏ hàng
   useEffect(() => {
     try {
-      const cartStore = JSON.parse(localStorage.getItem('cart-storage') || '{}')
+      const cartStore = JSON.parse(localStorage.getItem('quannguyens-cart') || '{}')
       if (Array.isArray(cartStore?.state?.items) && cartStore.state.items.length > 0) {
         setHasCartItems(true)
       }
@@ -98,6 +98,7 @@ export default function VerifyLoyaltyPhonePage() {
     fetch('/api/loyalty/phone/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         phone: phone.trim(),
         fullName: fullName.trim() || undefined,
@@ -206,6 +207,7 @@ export default function VerifyLoyaltyPhonePage() {
       const res = await fetch('/api/loyalty/phone/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           phone: phone.trim(),
           fullName: fullName.trim() || undefined,
@@ -495,7 +497,7 @@ export default function VerifyLoyaltyPhonePage() {
                           value={otp}
                           onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                           placeholder="••••••"
-                          className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-hidden transition-all shadow-inner"
+                          className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all shadow-inner"
                         />
                       </div>
                       <p className="text-[11px] text-center text-[#8C7E74] mt-1.5">

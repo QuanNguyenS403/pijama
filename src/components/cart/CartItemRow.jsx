@@ -17,7 +17,7 @@ export default function CartItemRow({ item, onUpdateQuantity, onRemove, compact 
         <img
           src={item.image}
           alt={item.name}
-          className="w-20 h-24 sm:w-22 sm:h-28 object-cover rounded-[2px] border border-[#E8DFD5] bg-white shadow-xs"
+          className="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded-[2px] border border-[#E8DFD5] bg-white shadow-xs"
         />
       </Link>
 
@@ -49,17 +49,17 @@ export default function CartItemRow({ item, onUpdateQuantity, onRemove, compact 
               onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
               aria-label="Giảm số lượng"
               disabled={item.quantity <= 1}
-              className="w-7 h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521] disabled:opacity-30 transition-colors"
+              className="w-9 h-9 md:w-7 md:h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521] disabled:opacity-30 transition-colors"
             >
               <Minus className="w-3 h-3" />
             </button>
-            <span className="w-8 h-7 flex items-center justify-center font-sans font-bold text-xs text-[#1A1614] border-x border-[#E8DFD5]">
+            <span className="w-8 h-9 md:h-7 flex items-center justify-center font-sans font-bold text-xs text-[#1A1614] border-x border-[#E8DFD5]">
               {item.quantity}
             </span>
             <button
               onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
               aria-label="Tăng số lượng"
-              className="w-7 h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521] transition-colors"
+              className="w-9 h-9 md:w-7 md:h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521] transition-colors"
             >
               <Plus className="w-3 h-3" />
             </button>

@@ -40,7 +40,7 @@ export default function Section6ReversedLayout() {
                 alt="GALAXIA SET caro navy QuanNguyenS — phong cách sống từ ban công buổi sáng đến quán cà phê"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-700"
+                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1E1510]/70 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 text-center">

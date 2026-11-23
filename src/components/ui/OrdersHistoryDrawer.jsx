@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { formatVND, getCarrierTrackingUrl } from '../../data/checkoutConfig'
 import { syncBatchOrders, getSavedOrders, purgeCancelledOrdersFromStorage, restoreOrderItemsToCart } from '../../lib/orderSync'
+import { copyTextSafely } from '../../lib/clipboard'
 
 // Order Timeline Stepper Component
 function OrderTrackingTimeline({ status, paymentStatus, submittedAt }) {
@@ -77,22 +78,20 @@ function OrderTrackingTimeline({ status, paymentStatus, submittedAt }) {
           return (
             <div key={step.key} className="flex flex-col items-center relative z-10">
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
-                  isPassed
-                    ? 'bg-[#631521] text-white ring-2 ring-white shadow-xs'
-                    : 'bg-[#FAF8F5] border-2 border-[#E8DFD5] text-[#8C7E74]'
-                }`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${isPassed
+                  ? 'bg-[#631521] text-white ring-2 ring-white shadow-xs'
+                  : 'bg-[#FAF8F5] border-2 border-[#E8DFD5] text-[#8C7E74]'
+                  }`}
               >
                 {idx < activeIndex ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
               </div>
               <span
-                className={`text-[10px] font-sans mt-1 whitespace-nowrap ${
-                  isCurrent
-                    ? 'font-bold text-[#631521]'
-                    : isPassed
+                className={`text-[10px] font-sans mt-1 whitespace-nowrap ${isCurrent
+                  ? 'font-bold text-[#631521]'
+                  : isPassed
                     ? 'font-medium text-[#1A1614]'
                     : 'text-[#8C7E74]'
-                }`}
+                  }`}
               >
                 {step.label}
               </span>
@@ -124,8 +123,8 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
         return list.filter((o) => {
           const isCancelled = String(o?.status || '').toUpperCase() === 'CANCELLED'
           const isExpired = String(o?.paymentStatus || '').toUpperCase() === 'EXPIRED_TIMEOUT' ||
-                            String(o?.payment?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT' ||
-                            String(o?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT'
+            String(o?.payment?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT' ||
+            String(o?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT'
           if (isCancelled || isExpired) {
             restoreOrderItemsToCart(o)
             return false
@@ -167,7 +166,7 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
             loadOrders()
           })
         }
-      } catch (e) {}
+      } catch (e) { }
     } else {
       document.body.style.overflow = ''
     }
@@ -192,11 +191,13 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
   }, [isOpen])
 
   // Copy to clipboard helper
-  const handleCopy = (text, key) => {
+  const handleCopy = async (text, key) => {
     if (!text) return
-    navigator.clipboard.writeText(text)
-    setCopiedKey(key)
-    setTimeout(() => setCopiedKey(null), 2000)
+    const ok = await copyTextSafely(text)
+    if (ok) {
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(null), 2000)
+    }
   }
 
   // Filtered orders
@@ -251,7 +252,7 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
             aria-label="Đơn hàng đã đặt"
           >
             {/* Header */}
-            <div className="bg-[#631521] text-[#FAF8F5] px-6 py-4.5 flex items-center justify-between border-b border-[#D4AF37]/30 relative overflow-hidden">
+            <div className="bg-[#631521] text-[#FAF8F5] px-6 py-[18px] flex items-center justify-between border-b border-[#D4AF37]/30 relative overflow-hidden">
               <div className="flex items-center gap-3 relative z-10">
                 <div className="w-9 h-9 rounded-full bg-white/10 border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37]">
                   <Package className="w-5 h-5" />
@@ -319,41 +320,37 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
                   <span className="text-[#8C7E74]">Lọc:</span>
                   <button
                     onClick={() => setStatusFilter('ALL')}
-                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
-                      statusFilter === 'ALL'
-                        ? 'bg-[#631521] text-white border-[#631521] font-semibold'
-                        : 'bg-[#FAF8F5] text-[#4A3F38] border-[#E8DFD5] hover:bg-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'ALL'
+                      ? 'bg-[#631521] text-white border-[#631521] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#4A3F38] border-[#E8DFD5] hover:bg-white'
+                      }`}
                   >
                     Tất cả ({orders.length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('DELIVERED')}
-                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
-                      statusFilter === 'DELIVERED'
-                        ? 'bg-[#2E7D32] text-white border-[#2E7D32] font-semibold'
-                        : 'bg-[#FAF8F5] text-[#2E7D32] border-[#C8E6C9] hover:bg-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'DELIVERED'
+                      ? 'bg-[#2E7D32] text-white border-[#2E7D32] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#2E7D32] border-[#C8E6C9] hover:bg-white'
+                      }`}
                   >
                     Đã giao ({orders.filter((o) => o.status === 'DELIVERED' || o.isDelivered).length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('SHIPPED')}
-                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
-                      statusFilter === 'SHIPPED'
-                        ? 'bg-[#631521] text-white border-[#631521] font-semibold'
-                        : 'bg-[#FAF8F5] text-[#4A3F38] border-[#E8DFD5] hover:bg-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'SHIPPED'
+                      ? 'bg-[#631521] text-white border-[#631521] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#4A3F38] border-[#E8DFD5] hover:bg-white'
+                      }`}
                   >
                     Đang giao ({orders.filter((o) => o.status === 'SHIPPED').length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('AWAITING_PAYMENT')}
-                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
-                      statusFilter === 'AWAITING_PAYMENT'
-                        ? 'bg-[#1967D2] text-white border-[#1967D2] font-semibold'
-                        : 'bg-[#FAF8F5] text-[#1967D2] border-[#AECBFA] hover:bg-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'AWAITING_PAYMENT'
+                      ? 'bg-[#1967D2] text-white border-[#1967D2] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#1967D2] border-[#AECBFA] hover:bg-white'
+                      }`}
                   >
                     Chờ VietQR ({orders.filter((o) => o.status === 'AWAITING_PAYMENT').length})
                   </button>

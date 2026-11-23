@@ -273,7 +273,7 @@ export default function LoyaltyRegisterModal({
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Ví dụ: Nguyễn Phương Mai"
-                        className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-xs sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-hidden"
+                        className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none"
                       />
                     </div>
                   </div>
@@ -292,7 +292,7 @@ export default function LoyaltyRegisterModal({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0901 234 567"
-                      className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-xs sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-hidden font-mono"
+                      className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -346,7 +346,7 @@ export default function LoyaltyRegisterModal({
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="••••••"
-                    className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-hidden"
+                    className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-none"
                     autoFocus
                   />
                 </div>

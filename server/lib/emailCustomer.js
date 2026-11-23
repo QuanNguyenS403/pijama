@@ -206,7 +206,7 @@ export const buildBankTransferEmailHTML = (order) => {
     <div class="contact-section">
       <p class="contact-text">Cần hỗ trợ thanh toán hoặc xác nhận đơn gấp?</p>
       <div class="contact-links">
-        <a href="tel:0973 486 218">📞 Hotline: 0973 486 218</a>
+        <a href="tel:0973486218">📞 Hotline: 0973 486 218</a>
         <a href="mailto:quannguyens403@gmail.com">✉️ Email hỗ trợ</a>
       </div>
     </div>
@@ -609,7 +609,7 @@ export const buildCODEmailHTML = (order) => {
     <div class="contact-section">
       <p class="contact-text">Cần hỗ trợ? Chúng tôi luôn sẵn sàng giúp bạn.</p>
       <div class="contact-links">
-        <a href="tel:0973 486 218">📞 0973 486 218</a>
+        <a href="tel:0973486218">📞 0973 486 218</a>
         <a href="mailto:quannguyens403@gmail.com">✉️ Email hỗ trợ</a>
       </div>
     </div>
@@ -794,7 +794,7 @@ export const buildPaidEmailHTML = (order) => {
     <div class="contact-section">
       <p class="contact-text">Cần hỗ trợ sau mua? Chúng tôi luôn sẵn sàng.</p>
       <div class="contact-links">
-        <a href="tel:0973 486 218">📞 0973 486 218</a>
+        <a href="tel:0973486218">📞 0973 486 218</a>
         <a href="mailto:quannguyens403@gmail.com">✉️ Email hỗ trợ</a>
       </div>
     </div>

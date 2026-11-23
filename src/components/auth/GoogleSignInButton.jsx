@@ -20,15 +20,26 @@ export default function GoogleSignInButton({
 }) {
   const containerRef = useRef(null)
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
+  const statusRef = useRef('loading')
   const [retryCount, setRetryCount] = useState(0)
   const isMountedRef = useRef(true)
+  const [isInAppBrowser] = useState(() => {
+    if (typeof navigator === 'undefined') return false
+    const ua = navigator.userAgent || ''
+    return /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger|BytedanceWebview|musical_ly|TikTok/i.test(ua)
+  })
+
+  const updateStatus = (nextStatus) => {
+    statusRef.current = nextStatus
+    setStatus(nextStatus)
+  }
 
   useEffect(() => {
     isMountedRef.current = true
     let isCancelled = false
 
     async function mountButton() {
-      setStatus('loading')
+      updateStatus('loading')
 
       // Kiểm tra hoặc đợi SDK Google Identity Services sẵn sàng
       const isReady = await waitForGoogleSdk(3500)
@@ -48,17 +59,17 @@ export default function GoogleSignInButton({
             if (readyAfterLoad && containerRef.current) {
               renderGoogleButton()
             } else if (isMountedRef.current) {
-              setStatus('error')
+              updateStatus('error')
             }
           }
           script.onerror = () => {
-            if (isMountedRef.current) setStatus('error')
+            if (isMountedRef.current) updateStatus('error')
           }
           document.head.appendChild(script)
           return
         }
 
-        setStatus('error')
+        updateStatus('error')
         return
       }
 
@@ -92,35 +103,41 @@ export default function GoogleSignInButton({
         })
 
         if (res.success && isMountedRef.current) {
-          setStatus('ready')
+          updateStatus('ready')
         } else if (isMountedRef.current) {
-          setStatus('error')
+          updateStatus('error')
         }
       } catch (err) {
         console.warn('Lỗi gắn nút Google GIS:', err)
-        if (isMountedRef.current) setStatus('error')
+        if (isMountedRef.current) updateStatus('error')
       }
     }
 
     mountButton()
 
-    // Lắng nghe thay đổi kích thước cửa sổ để co giãn nút cho vừa vặn
+    // Lắng nghe thay đổi kích thước cửa sổ / xoay màn hình để co giãn nút Google vừa vặn
+    let resizeTimer = null
     const handleResize = () => {
-      if (status === 'ready' && containerRef.current) {
-        renderGoogleButton()
-      }
+      if (statusRef.current !== 'ready' || !containerRef.current) return
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        if (statusRef.current === 'ready' && containerRef.current) {
+          renderGoogleButton()
+        }
+      }, 150)
     }
     window.addEventListener('resize', handleResize)
 
     return () => {
       isCancelled = true
       isMountedRef.current = false
+      clearTimeout(resizeTimer)
       window.removeEventListener('resize', handleResize)
     }
   }, [retryCount, theme, text])
 
   const handleRetry = () => {
-    setStatus('loading')
+    updateStatus('loading')
     setRetryCount((c) => c + 1)
   }
 
@@ -132,7 +149,13 @@ export default function GoogleSignInButton({
         if (onError && err) onError(err)
       },
       onFallbackNeeded: () => {
-        if (onError) onError('Trình duyệt có thể đã chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup.')
+        if (onError) {
+          onError(
+            isInAppBrowser
+              ? 'Trình duyệt trong ứng dụng (Zalo/Facebook/TikTok) thường chặn popup Google. Vui lòng mở bằng Safari/Chrome hoặc đăng nhập bằng Email.'
+              : 'Trình duyệt có thể đã chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup.'
+          )
+        }
       },
     })
   }
@@ -168,9 +191,8 @@ export default function GoogleSignInButton({
 
       {/* 2. Container chính: Nút chuẩn giao diện "Tiếp tục với Google" kết hợp Native Google Iframe */}
       <div
-        className={`relative w-full max-w-[400px] min-h-[40px] sm:min-h-[44px] transition-opacity duration-200 ${
-          status === 'ready' ? 'opacity-100 block' : 'opacity-0 h-0 overflow-hidden pointer-events-none'
-        } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
+        className={`relative w-full max-w-[400px] min-h-[40px] sm:min-h-[44px] transition-opacity duration-200 ${status === 'ready' ? 'opacity-100 block' : 'opacity-0 h-0 overflow-hidden pointer-events-none'
+          } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
       >
         {/* Nút chuẩn thiết kế với dòng chữ "Tiếp tục với Google" */}
         <button
@@ -205,6 +227,12 @@ export default function GoogleSignInButton({
           className="absolute inset-0 z-10 w-full h-full flex justify-center items-center opacity-[0.001] overflow-hidden cursor-pointer [&>div]:!w-full [&>div]:!h-full [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!min-w-full [&_iframe]:!min-h-full [&_iframe]:!scale-105"
         />
       </div>
+
+      {isInAppBrowser && status === 'ready' && (
+        <p className="mt-1.5 text-[11px] text-[#8C7E74] text-center leading-snug max-w-[400px]">
+          Nếu đang mở từ Zalo/Facebook/TikTok bị chặn Google, hãy mở bằng Safari/Chrome hoặc đăng nhập bằng Email phía trên.
+        </p>
+      )}
 
       {/* 3. Trạng thái Fallback khi bị chặn bởi trình duyệt / AdBlock */}
       {status === 'error' && (

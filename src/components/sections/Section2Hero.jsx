@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { smoothScrollTo } from '../../lib/smoothScroll'
@@ -60,6 +60,7 @@ export default function Section2Hero() {
   const navigate = useNavigate()
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
+  const touchStartX = useRef(null)
 
   const next = useCallback(() => {
     setCurrent((c) => (c + 1) % slides.length)
@@ -91,7 +92,25 @@ export default function Section2Hero() {
       onMouseLeave={() => setPaused(false)}
     >
       {/* Hero Frame: subtly shorter 16:8 aspect ratio for a cinematic banner feel */}
-      <div className="relative w-full aspect-[16/8] min-h-[420px] sm:min-h-[460px] md:min-h-0 overflow-hidden bg-[#151210]">
+      <div
+        className="relative w-full aspect-[16/8] min-h-[420px] sm:min-h-[460px] md:min-h-0 overflow-hidden bg-[#151210]"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches?.[0]?.clientX ?? null
+          setPaused(true)
+        }}
+        onTouchEnd={(e) => {
+          const endX = e.changedTouches?.[0]?.clientX
+          if (touchStartX.current !== null && typeof endX === 'number') {
+            const delta = endX - touchStartX.current
+            if (Math.abs(delta) > 40) {
+              if (delta < 0) next()
+              else prev()
+            }
+          }
+          touchStartX.current = null
+          setPaused(false)
+        }}
+      >
         
         {/* Slide Images */}
         <AnimatePresence mode="wait">
@@ -202,12 +221,12 @@ export default function Section2Hero() {
           </div>
         </div>
 
-        {/* Navigation Arrows */}
+        {/* Navigation Arrows — đặt góc dưới phải trên mobile để không đè chữ, giữ nguyên hai bên từ sm+ */}
         <button
           type="button"
           aria-label="Previous slide"
           onClick={prev}
-          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-sm transition-all duration-200 focus:outline-none cursor-pointer"
+          className="absolute bottom-3 right-12 sm:bottom-auto sm:right-auto sm:left-4 sm:top-1/2 sm:-translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-sm transition-all duration-200 focus:outline-none cursor-pointer"
         >
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -217,7 +236,7 @@ export default function Section2Hero() {
           type="button"
           aria-label="Next slide"
           onClick={next}
-          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-sm transition-all duration-200 focus:outline-none cursor-pointer"
+          className="absolute bottom-3 right-3 sm:bottom-auto sm:right-4 sm:top-1/2 sm:-translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-sm transition-all duration-200 focus:outline-none cursor-pointer"
         >
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

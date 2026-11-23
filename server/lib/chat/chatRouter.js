@@ -152,7 +152,7 @@ router.post('/', checkChatEnabled, chatLimiter, async (req, res) => {
       handoffData = {
         active: true,
         zalo: liveFacts.zaloLink,
-        tel: `tel:${liveFacts.hotline}`,
+        tel: `tel:${String(liveFacts.hotline || '').replace(/\s+/g, '')}`,
         phoneDisplay: liveFacts.hotline,
       }
     }
@@ -183,7 +183,7 @@ router.post('/', checkChatEnabled, chatLimiter, async (req, res) => {
       handoff: {
         active: true,
         zalo: LIVE_CONSTANTS.SHOP_ZALO_LINK,
-        tel: `tel:${LIVE_CONSTANTS.SHOP_HOTLINE}`,
+        tel: `tel:${String(LIVE_CONSTANTS.SHOP_HOTLINE || '').replace(/\s+/g, '')}`,
         phoneDisplay: LIVE_CONSTANTS.SHOP_HOTLINE,
       },
       usedTier: 'tier-2-exception',

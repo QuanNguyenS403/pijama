@@ -13,7 +13,7 @@ export default function CraftsmanshipStrip() {
 
   return (
     <section
-      className="relative w-full overflow-hidden bg-gradient-to-r from-[#4A0D17] via-[#631521] to-[#4A0D17] border-y border-[#D4AF37]/35 py-3.5 sm:py-4 md:py-4.5 select-none shadow-luxury z-10"
+      className="relative w-full overflow-hidden bg-gradient-to-r from-[#4A0D17] via-[#631521] to-[#4A0D17] border-y border-[#D4AF37]/35 py-3.5 sm:py-4 select-none shadow-luxury z-10"
       aria-label="5 đặc điểm nổi bật thương hiệu QuanNguyenS"
     >
       {/* Hiệu ứng mờ nghệ thuật 2 bên mép (Artistic edge vignette) */}

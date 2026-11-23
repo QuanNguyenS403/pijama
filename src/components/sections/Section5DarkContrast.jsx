@@ -73,7 +73,7 @@ export default function Section5DarkContrast() {
                 alt="GALAXIA SET caro navy QuanNguyenS — Style To Be Lived In câu chuyện thương hiệu thời trang mà vẫn là chính mình"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-700"
+                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
               />
             </div>
           </motion.div>

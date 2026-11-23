@@ -2,7 +2,12 @@
 import crypto from 'crypto'
 import { requireAdminAuth } from './adminAuth.js'
 import { logSecurityAudit } from './auditLogger.js'
-import { parseCookies, setCustomerSessionCookie, clearCustomerSessionCookie, verifyCsrfOrigin } from './customerSessionMiddleware.js'
+import {
+  parseCookies,
+  setLoyaltySessionCookie,
+  clearLoyaltySessionCookie,
+  verifyCsrfOrigin,
+} from './customerSessionMiddleware.js'
 import { createRateLimiter } from './rateLimiter.js'
 import { verifyTurnstileToken } from './turnstileService.js'
 import { hashClientMetadata } from './authCrypto.js'
@@ -56,7 +61,12 @@ export function resolveLoyaltyMember(req, res, next) {
     token = authHeader.slice(7).trim()
   } else {
     const cookies = parseCookies(req.headers.cookie)
-    token = cookies.qns_session || cookies['__Host-qns_session'] || null
+    token =
+      cookies.qns_loyalty_session ||
+      cookies['__Host-qns_loyalty_session'] ||
+      cookies.qns_session ||
+      cookies['__Host-qns_session'] ||
+      null
   }
 
   if (token) {
@@ -149,7 +159,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
     try {
       const { phone, email, fullName, purpose: rawPurpose = 'enrollment', turnstileToken } = req.body || {}
       const purpose = rawPurpose === 'enroll' ? 'enrollment' : rawPurpose
-      const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || req.ip || ''
+      const clientIp = req.ip || req.socket?.remoteAddress || ''
       const userAgent = req.headers['user-agent'] || ''
 
       // Xác minh Cloudflare Turnstile Captcha
@@ -272,7 +282,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       }
 
       if (result.sessionToken) {
-        setCustomerSessionCookie(res, result.sessionToken)
+        setLoyaltySessionCookie(res, result.sessionToken)
       }
 
       logSecurityAudit({
@@ -311,7 +321,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       }
 
       if (result.sessionToken) {
-        setCustomerSessionCookie(res, result.sessionToken)
+        setLoyaltySessionCookie(res, result.sessionToken)
       }
 
       logSecurityAudit({
@@ -509,7 +519,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         return res.status(400).json({ success: false, error: 'Không thể đóng tài khoản' })
       }
 
-      clearCustomerSessionCookie(res)
+      clearLoyaltySessionCookie(res)
 
       logSecurityAudit({
         userId: memberId,

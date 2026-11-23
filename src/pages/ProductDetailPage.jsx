@@ -211,6 +211,9 @@ export default function ProductDetailPage() {
  
       {/* Footer */}
       <Section12Footer />
+
+      {/* Spacer chống StickyMobileAtc che mất đáy Footer trên màn hình nhỏ */}
+      <div className="h-20 bg-[#2C201A] lg:hidden" aria-hidden="true" />
     </div>
   )
 }

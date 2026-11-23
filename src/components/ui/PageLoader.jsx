@@ -35,7 +35,7 @@ export default function PageLoader({ fullScreen = true, message = 'Style To Be L
           </div>
 
           {/* Khung Logo trung tâm nổi bật với viền vàng kim và nhịp thở nhẹ nhàng */}
-          <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-full p-1 bg-white border border-[#D4AF37] shadow-[0_8px_24px_rgba(99,21,33,0.14)] flex items-center justify-center z-10 animate-pulse [animation-duration:2.5s]">
+          <div className="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full p-1 bg-white border border-[#D4AF37] shadow-[0_8px_24px_rgba(99,21,33,0.14)] flex items-center justify-center z-10 animate-pulse [animation-duration:2.5s]">
             <div className="w-full h-full rounded-full overflow-hidden border border-[#D4AF37]/50 shadow-inner">
               <img
                 src="/images/logo.jpg"

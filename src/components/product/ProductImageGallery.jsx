@@ -51,7 +51,7 @@ export default function ProductImageGallery({
       {/* Left: Vertical thumbnail strip */}
       {currentImages.length > 1 && (
         <div
-          className="shrink-0 flex flex-col gap-2 sm:gap-2.5 w-14 sm:w-18 lg:w-20 xl:w-22 overflow-y-auto no-scrollbar max-h-[520px] sm:max-h-[600px] xl:max-h-[640px]"
+          className="shrink-0 flex flex-col gap-2 sm:gap-2.5 w-14 sm:w-[72px] lg:w-20 overflow-y-auto no-scrollbar max-h-[520px] sm:max-h-[600px] xl:max-h-[640px]"
           role="tablist"
           aria-label="Danh sách ảnh thu nhỏ"
         >

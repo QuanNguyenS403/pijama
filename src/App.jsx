@@ -3,7 +3,6 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import ScrollToTop from './components/ui/ScrollToTop'
 import PageTransition from './components/ui/PageTransition'
-import BackToTopButton from './components/ui/BackToTopButton'
 import PageLoader from './components/ui/PageLoader'
 import { initSmoothScroll } from './lib/smoothScroll'
 import LandingPage from './pages/LandingPage'
@@ -92,12 +91,9 @@ export default function App() {
         </AnimatePresence>
       </Suspense>
       {!isAdminRoute && (
-        <>
-          <BackToTopButton />
-          <Suspense fallback={null}>
-            <ChatWidget />
-          </Suspense>
-        </>
+        <Suspense fallback={null}>
+          <ChatWidget />
+        </Suspense>
       )}
     </>
   )

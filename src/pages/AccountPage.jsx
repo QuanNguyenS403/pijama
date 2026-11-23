@@ -33,6 +33,7 @@ import { apiPost, setAccessToken, clearAccessToken } from '../lib/apiClient'
 import { clearLocalOrders } from '../lib/orderSync'
 import { decodeGoogleJwt, disableGoogleAutoSelect } from '../lib/googleAuth'
 import GoogleSignInButton from '../components/auth/GoogleSignInButton'
+import { copyTextSafely } from '../lib/clipboard'
 import LoyaltyMemberCard from '../components/loyalty/LoyaltyMemberCard'
 import useCartStore from '../store/cartStore'
 import { TurnstileWidget } from '../components/auth/TurnstileWidget'
@@ -559,12 +560,14 @@ export default function AccountPage() {
   }
 
   // Sao chép mã voucher
-  const copyVoucherCode = (code) => {
+  const copyVoucherCode = async (code) => {
     if (!code) return
-    navigator.clipboard.writeText(code)
-    setCopiedCode(true)
-    setTimeout(() => setCopiedCode(false), 2000)
-    setToast({ productName: `Đã sao chép mã ${code}`, id: Date.now() })
+    const ok = await copyTextSafely(code)
+    if (ok) {
+      setCopiedCode(true)
+      setTimeout(() => setCopiedCode(false), 2000)
+      setToast({ productName: `Đã sao chép mã ${code}`, id: Date.now() })
+    }
   }
 
   return (
@@ -658,7 +661,7 @@ export default function AccountPage() {
                       onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="Email"
                       required
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                     />
                   </div>
 
@@ -673,7 +676,7 @@ export default function AccountPage() {
                         onChange={(e) => setAuthPassword(e.target.value)}
                         placeholder="Mật khẩu"
                         required
-                        className="w-full px-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                        className="w-full px-3.5 pr-10 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                       />
                       <button
                         type="button"
@@ -754,7 +757,7 @@ export default function AccountPage() {
                       onChange={(e) => setAuthFullName(e.target.value)}
                       placeholder="Họ và tên"
                       required
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                     />
                   </div>
 
@@ -768,7 +771,7 @@ export default function AccountPage() {
                       onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="Email"
                       required
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                     />
                   </div>
 
@@ -784,7 +787,7 @@ export default function AccountPage() {
                         placeholder="Nhập mật khẩu"
                         autoComplete="new-password"
                         required
-                        className="w-full px-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                        className="w-full px-3.5 pr-10 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                       />
                       <button
                         type="button"
@@ -810,7 +813,7 @@ export default function AccountPage() {
                         placeholder="Nhập lại mật khẩu"
                         autoComplete="new-password"
                         required
-                        className="w-full px-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                        className="w-full px-3.5 pr-10 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                       />
                       <button
                         type="button"
@@ -942,7 +945,7 @@ export default function AccountPage() {
                       onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="Nhập email của bạn"
                       required
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                     />
                     <p className="text-[11px] text-[#8C7E74] mt-1.5">
                       Hệ thống sẽ gửi mã xác nhận 6 chữ số tới địa chỉ Email này để quý khách xác minh.
@@ -1052,7 +1055,7 @@ export default function AccountPage() {
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Mật khẩu mới (tối thiểu 8 ký tự, gồm chữ và số)"
                         required
-                        className="w-full px-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                        className="w-full px-3.5 pr-10 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                       />
                       <button
                         type="button"
@@ -1077,7 +1080,7 @@ export default function AccountPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Nhập lại mật khẩu mới"
                         required
-                        className="w-full px-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
+                        className="w-full px-3.5 pr-10 py-2.5 text-base sm:text-sm border border-[#d9d9d9] rounded-[2px] focus:outline-none focus:border-[#1A1614] transition-colors placeholder:text-[#999999]"
                       />
                       <button
                         type="button"

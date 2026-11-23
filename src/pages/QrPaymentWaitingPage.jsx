@@ -26,6 +26,7 @@ import {
   purgeCancelledOrderLocally,
 } from '../lib/orderSync'
 import useCartStore from '../store/cartStore'
+import { copyTextSafely } from '../lib/clipboard'
 
 export default function QrPaymentWaitingPage() {
   const [searchParams] = useSearchParams()
@@ -181,11 +182,13 @@ export default function QrPaymentWaitingPage() {
     }
   }, [orderId, checkStatus, navigate])
 
-  const handleCopy = (text, fieldName) => {
+  const handleCopy = async (text, fieldName) => {
     if (!text) return
-    navigator.clipboard.writeText(text)
-    setCopiedField(fieldName)
-    setTimeout(() => setCopiedField(null), 2000)
+    const ok = await copyTextSafely(text)
+    if (ok) {
+      setCopiedField(fieldName)
+      setTimeout(() => setCopiedField(null), 2000)
+    }
   }
 
   const handleOpenOrdersDrawer = () => {

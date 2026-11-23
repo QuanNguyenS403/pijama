@@ -219,7 +219,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Chị Lan, Anh Nam..."
                     maxLength={60}
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
                 </div>
               </div>
@@ -237,7 +237,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0973 486 218"
                     maxLength={15}
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                     onChange={(e) => setOrderId(e.target.value)}
                     placeholder="Ví dụ: QNS-123456"
                     maxLength={40}
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
                 </div>
               </div>
@@ -275,7 +275,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={currentTabConfig.placeholder}
                 maxLength={1500}
-                className="w-full p-2.5 bg-white border border-[#E8DFD5] rounded-[3px] text-xs text-[#2C201A] focus:outline-none focus:border-[#631521] resize-none leading-relaxed"
+                className="w-full p-2.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521] resize-none leading-relaxed"
               />
               <span className="text-right text-[10px] text-[#8C7E74] mt-0.5">
                 {content.length}/1500 ký tự

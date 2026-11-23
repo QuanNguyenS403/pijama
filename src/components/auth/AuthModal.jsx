@@ -437,7 +437,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="Nguyễn Văn A"
-                          className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
+                          className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
                         />
                       </div>
                     </div>
@@ -456,7 +456,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
+                      className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
                     />
                   </div>
                 </div>
@@ -489,7 +489,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={activeTab === 'register' ? 'Nhập mật khẩu' : '••••••••'}
                       autoComplete={activeTab === 'register' ? 'new-password' : 'current-password'}
-                      className="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
+                      className="w-full pl-9 pr-9 py-2 text-base sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
                     />
                     <button
                       type="button"
@@ -528,7 +528,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Nhập lại mật khẩu"
                         autoComplete="new-password"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:border-[#631521] focus:ring-1 focus:ring-[#631521]"
                       />
                     </div>
                     {confirmPassword && confirmPassword !== password && (

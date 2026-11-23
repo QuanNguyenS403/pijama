@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SlidersHorizontal, ChevronDown, Check, X, Camera, Star, AlertCircle, Loader2, ShieldCheck, MessageSquare } from 'lucide-react'
 import { useProductReviews } from '../../hooks/useProductReviews'
+import { prepareUploadImage } from '../../lib/imageUploadUtils'
 
 function StarRating({ rating = 5, size = 'sm', onDark = false }) {
   const sizeClasses = {
@@ -670,7 +671,7 @@ export default function ProductReviews({ product }) {
                         value={orderIdInput}
                         onChange={(e) => setOrderIdInput(e.target.value)}
                         placeholder="Nhập mã đơn hàng của bạn..."
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-[#631521]"
+                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
                       />
                     </div>
 
@@ -683,7 +684,7 @@ export default function ProductReviews({ product }) {
                         value={phoneInput}
                         onChange={(e) => setPhoneInput(e.target.value)}
                         placeholder="Số điện thoại nhận hàng..."
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-[#631521]"
+                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
                       />
                     </div>
 
@@ -754,7 +755,7 @@ export default function ProductReviews({ product }) {
                         onChange={(e) => setDisplayNameInput(e.target.value)}
                         placeholder="Ví dụ: Thùy Trang"
                         required
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-[#631521]"
+                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
                       />
                       <span className="text-[10px] text-neutral-400 mt-0.5 block">
                         Để bảo vệ quyền riêng tư, tên của bạn sẽ được hiển thị dạng rút gọn (ví dụ: Trang N.).
@@ -774,7 +775,7 @@ export default function ProductReviews({ product }) {
                         required
                         minLength={10}
                         maxLength={2000}
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-[#631521] resize-none"
+                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521] resize-none"
                       />
                       <div className="flex justify-between text-[10px] text-neutral-400">
                         <span>Tối thiểu 10 ký tự</span>
@@ -790,11 +791,23 @@ export default function ProductReviews({ product }) {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                         multiple
-                        onChange={(e) => {
-                          const files = Array.from(e.target.files || []).slice(0, 3)
-                          setPhotoFiles(files)
+                        onChange={async (e) => {
+                          setSubmitError(null)
+                          const rawFiles = Array.from(e.target.files || []).slice(0, 3)
+                          const processed = []
+                          for (const file of rawFiles) {
+                            const res = await prepareUploadImage(file, { maxSizeBytes: 5 * 1024 * 1024 })
+                            if (!res.ok) {
+                              setSubmitError(res.error)
+                              if (fileInputRef.current) fileInputRef.current.value = ''
+                              setPhotoFiles([])
+                              return
+                            }
+                            processed.push(res.file)
+                          }
+                          setPhotoFiles(processed)
                         }}
                         className="w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-neutral-100 file:text-neutral-700 hover:file:bg-neutral-200"
                       />

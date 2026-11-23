@@ -168,7 +168,7 @@ export function generateLocalAdvisorResponse(message, context = {}) {
           handoff: {
             active: true,
             zalo: liveFacts.zaloLink,
-            tel: `tel:${liveFacts.hotline}`,
+            tel: `tel:${String(liveFacts.hotline || '').replace(/\s+/g, '')}`,
             phoneDisplay: liveFacts.hotline,
           },
         }

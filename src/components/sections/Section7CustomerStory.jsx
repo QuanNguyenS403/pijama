@@ -61,7 +61,7 @@ export default function Section7CustomerStory() {
                 alt="Bộ sleepwear FELIZ SET sắc đỏ QuanNguyenS — Không mass production, tinh tế từng chi tiết"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-700"
+                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
               />
             </div>
           </motion.div>

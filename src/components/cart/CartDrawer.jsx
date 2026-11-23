@@ -63,7 +63,7 @@ export default function CartDrawer({ isOpen, onClose }) {
             aria-label="Giỏ hàng của bạn"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4.5 border-b border-[#E8DFD5] bg-[#FAF8F5] shrink-0">
+            <div className="flex items-center justify-between px-6 py-[18px] border-b border-[#E8DFD5] bg-[#FAF8F5] shrink-0">
               <div>
                 <div className="flex items-center gap-2.5">
                   <h2 className="font-serif text-2xl font-bold text-[#631521]">

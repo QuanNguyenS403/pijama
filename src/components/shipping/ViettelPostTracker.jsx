@@ -15,6 +15,7 @@ import {
   PhoneCall,
   AlertCircle,
 } from 'lucide-react'
+import { copyTextSafely } from '../../lib/clipboard'
 
 export default function ViettelPostTracker({ trackingData, onRefresh }) {
   const [copied, setCopied] = useState(false)
@@ -34,11 +35,13 @@ export default function ViettelPostTracker({ trackingData, onRefresh }) {
     order,
   } = trackingData
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!trackingCode) return
-    navigator.clipboard.writeText(trackingCode)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    const ok = await copyTextSafely(trackingCode)
+    if (ok) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
   }
 
   const isDelivered = currentStatusCode === 'DELIVERED'
@@ -146,11 +149,10 @@ export default function ViettelPostTracker({ trackingData, onRefresh }) {
                 <div key={idx} className="relative">
                   {/* Step Dot */}
                   <div
-                    className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      isCompleted
-                        ? 'border-[#EE0033] bg-[#EE0033] text-white'
-                        : 'border-[#D9CFC4] bg-white'
-                    }`}
+                    className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${isCompleted
+                      ? 'border-[#EE0033] bg-[#EE0033] text-white'
+                      : 'border-[#D9CFC4] bg-white'
+                      }`}
                   >
                     {isCompleted ? (
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -163,9 +165,8 @@ export default function ViettelPostTracker({ trackingData, onRefresh }) {
                   <div>
                     <div className="flex items-baseline justify-between flex-wrap gap-1">
                       <span
-                        className={`font-semibold text-xs ${
-                          isCurrent ? 'text-[#EE0033] font-bold' : 'text-[#1A1614]'
-                        }`}
+                        className={`font-semibold text-xs ${isCurrent ? 'text-[#EE0033] font-bold' : 'text-[#1A1614]'
+                          }`}
                       >
                         {step.status}
                       </span>

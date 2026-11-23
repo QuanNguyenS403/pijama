@@ -19,12 +19,26 @@ const MAX_SSE_PER_IP = 5
 export function addSseClient(req, res) {
   const origin = req.headers.origin || ''
   const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim())
-    : ['http://localhost:3000', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:5173']
+    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)
+    : [
+        'http://localhost:3000',
+        'http://localhost:5173',
+        'http://127.0.0.1:3000',
+        'http://127.0.0.1:5173',
+        'https://quannguyens.com',
+        'https://www.quannguyens.com',
+        'https://quannguyens.vn',
+        'https://www.quannguyens.vn',
+      ]
 
+  const normalizedOrigin = origin.replace(/\/+$/, '')
   // CORS: Chỉ phản chiếu origin hợp lệ, tuyệt đối không dùng wildcard *
-  if (allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
-    res.setHeader('Access-Control-Allow-Origin', origin || 'http://localhost:5173')
+  if (allowedOrigins.includes(normalizedOrigin) || process.env.NODE_ENV !== 'production') {
+    if (normalizedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin)
+    } else if (process.env.NODE_ENV !== 'production') {
+      res.setHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
+    }
     res.setHeader('Access-Control-Allow-Credentials', 'true')
   }
 

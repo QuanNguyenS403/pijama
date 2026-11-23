@@ -102,7 +102,7 @@ export default function CartPage() {
                     {/* Mobile layout */}
                     <div className="flex md:hidden gap-3.5">
                       <Link to={`/san-pham/${canonicalSlug}`}>
-                        <img src={item.image} alt={item.name} className="w-22 h-26 object-cover rounded-[2px] border border-[#E8DFD5] shrink-0 bg-white shadow-xs" />
+                        <img src={item.image} alt={item.name} className="w-[88px] h-[104px] object-cover rounded-[2px] border border-[#E8DFD5] shrink-0 bg-white shadow-xs" />
                       </Link>
                       <div className="flex-1 min-w-0">
                         <Link to={`/san-pham/${canonicalSlug}`}>
@@ -117,9 +117,9 @@ export default function CartPage() {
                         <p className="font-serif text-base font-bold text-[#631521] mt-1">{formatPrice(item.price * item.quantity)}</p>
                         <div className="flex items-center justify-between mt-2.5">
                           <div className="inline-flex border border-[#E8DFD5] bg-white rounded-[2px] items-center">
-                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-7 h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB]">-</button>
-                            <span className="w-8 h-7 flex items-center justify-center border-x border-[#E8DFD5] font-sans text-xs font-bold text-[#1A1614]">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="w-7 h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB]">+</button>
+                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-9 h-9 md:w-7 md:h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB]">-</button>
+                            <span className="w-8 h-9 md:h-7 flex items-center justify-center border-x border-[#E8DFD5] font-sans text-xs font-bold text-[#1A1614]">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="w-9 h-9 md:w-7 md:h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB]">+</button>
                           </div>
                           <button onClick={() => removeItem(item.id)} className="text-[#8C7E74] hover:text-[#631521] transition-colors p-1" aria-label="Xóa">
                             <Trash2 className="w-4 h-4" />

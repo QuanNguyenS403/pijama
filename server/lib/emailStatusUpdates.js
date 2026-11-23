@@ -156,7 +156,7 @@ export const sendConfirmedEmail = async (order) => {
 
     <div class="contact">
       <p>Câu hỏi về đơn hàng? Liên hệ ngay:</p>
-      <a href="tel:0973 486 218">📞 0973 486 218</a>
+      <a href="tel:0973486218">📞 0973 486 218</a>
       <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
     </div>
   </div>
@@ -288,7 +288,7 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
 
     <div class="contact">
       <p>Cần hỗ trợ về đơn hàng đang giao?</p>
-      <a href="tel:0973 486 218">📞 0973 486 218</a>
+      <a href="tel:0973486218">📞 0973 486 218</a>
       <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
     </div>
   </div>
@@ -404,7 +404,7 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
 
     <div class="contact">
       <p>Thắc mắc về việc hủy đơn? Liên hệ chúng tôi:</p>
-      <a href="tel:0973 486 218">📞 0973 486 218</a>
+      <a href="tel:0973486218">📞 0973 486 218</a>
       <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
     </div>
   </div>

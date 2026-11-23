@@ -18,12 +18,15 @@ import {
   X,
   ExternalLink,
   ArrowRight,
+  Download,
 } from 'lucide-react'
 import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
 import { formatVND } from '../data/checkoutConfig'
 import { applyOrderUpdateLocally, getSavedOrders, restoreOrderItemsToCart, purgeCancelledOrderLocally } from '../lib/orderSync'
+import { copyTextSafely } from '../lib/clipboard'
+import { prepareUploadImage } from '../lib/imageUploadUtils'
 import useCartStore from '../store/cartStore'
 
 export default function BankTransferPaymentPage() {
@@ -129,7 +132,7 @@ export default function BankTransferPaymentPage() {
           }
         }
         window.dispatchEvent(new CustomEvent('orders_updated', { detail: updated }))
-      } catch {}
+      } catch { }
       return updated
     })
     return updatedSnapshot
@@ -183,7 +186,7 @@ export default function BankTransferPaymentPage() {
                   persistLocalPaymentProof(proofRes.paymentProof)
                 }
               })
-              .catch(() => {})
+              .catch(() => { })
           }
 
           if (data.phase === 'PAID' || data.status === 'PAID') {
@@ -259,7 +262,7 @@ export default function BankTransferPaymentPage() {
           setPaymentPhase(res.phase)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     return () => {
       isMounted = false
@@ -306,29 +309,56 @@ export default function BankTransferPaymentPage() {
     }
   }, [orderId, checkStatus, navigate])
 
-  const handleCopy = (text, fieldName) => {
+  const handleCopy = async (text, fieldName) => {
     if (!text) return
-    navigator.clipboard.writeText(text)
-    setCopiedField(fieldName)
-    setTimeout(() => setCopiedField(null), 2000)
+    const ok = await copyTextSafely(text)
+    if (ok) {
+      setCopiedField(fieldName)
+      setTimeout(() => setCopiedField(null), 2000)
+    }
   }
 
-  const handleSelectProofFile = (file) => {
+  const handleDownloadQr = async () => {
+    if (!qrUrl) return
+    const filename = `VietQR-${orderId || 'QuanNguyenS'}.png`
+    if (qrUrl.startsWith('data:')) {
+      const link = document.createElement('a')
+      link.href = qrUrl
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      return
+    }
+    try {
+      const res = await fetch(qrUrl)
+      if (!res.ok) throw new Error('Fetch QR failed')
+      const blob = await res.blob()
+      const blobUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000)
+    } catch {
+      window.open(qrUrl, '_blank', 'noopener,noreferrer')
+    }
+  }
+
+  const handleSelectProofFile = async (file) => {
     setProofError('')
     setSubmitPaymentError('')
     if (!file) return
-    const allowedTypes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
-    if (!allowedTypes.has(String(file.type || '').toLowerCase())) {
-      setProofError('Chỉ hỗ trợ ảnh định dạng JPEG, PNG hoặc WebP.')
-      return
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setProofError('Dung lượng ảnh không được vượt quá 5MB.')
+    const prepared = await prepareUploadImage(file, { maxSizeBytes: 5 * 1024 * 1024 })
+    if (!prepared.ok) {
+      setProofError(prepared.error)
       return
     }
     if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl)
-    setSelectedProofFile(file)
-    setProofPreviewUrl(URL.createObjectURL(file))
+    setSelectedProofFile(prepared.file)
+    setProofPreviewUrl(URL.createObjectURL(prepared.file))
   }
 
   const clearSelectedProofFile = () => {
@@ -632,7 +662,7 @@ export default function BankTransferPaymentPage() {
                   ) : (
                     <div className="flex flex-col md:flex-row items-center gap-5">
                       {/* QR Image */}
-                      <div className="flex flex-col items-center shrink-0">
+                      <div className="flex flex-col items-center gap-2 shrink-0">
                         <div className="w-52 h-52 sm:w-56 sm:h-56 bg-white p-2 rounded border border-[#E8DFD5] shadow-xs flex items-center justify-center relative overflow-hidden">
                           <img
                             src={qrUrl}
@@ -640,6 +670,14 @@ export default function BankTransferPaymentPage() {
                             className="w-full h-full object-contain aspect-square"
                           />
                         </div>
+                        <button
+                          type="button"
+                          onClick={handleDownloadQr}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#631521] bg-white hover:bg-[#FAF5F0] px-3 py-1.5 rounded-[2px] border border-[#E8DFD5] transition-colors cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Lưu ảnh mã QR</span>
+                        </button>
                       </div>
 
                       {/* Bank info fields */}
@@ -783,7 +821,7 @@ export default function BankTransferPaymentPage() {
                         <input
                           ref={proofInputRef}
                           type="file"
-                          accept="image/jpeg,image/png,image/webp"
+                          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                           onChange={(e) => handleSelectProofFile(e.target.files?.[0] || null)}
                           className="hidden"
                           id="payment-proof-file-input"
@@ -802,11 +840,10 @@ export default function BankTransferPaymentPage() {
                               setIsDraggingProof(false)
                               handleSelectProofFile(e.dataTransfer.files?.[0] || null)
                             }}
-                            className={`flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed rounded-[3px] cursor-pointer transition-colors text-center ${
-                              isDraggingProof
-                                ? 'border-[#631521] bg-[#FAF5F0]'
-                                : 'border-[#D9CFC4] bg-[#FAF8F5] hover:border-[#631521]/70 hover:bg-[#FAF5F0]'
-                            }`}
+                            className={`flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed rounded-[3px] cursor-pointer transition-colors text-center ${isDraggingProof
+                              ? 'border-[#631521] bg-[#FAF5F0]'
+                              : 'border-[#D9CFC4] bg-[#FAF8F5] hover:border-[#631521]/70 hover:bg-[#FAF5F0]'
+                              }`}
                           >
                             <div className="w-10 h-10 rounded-full bg-white border border-[#E8DFD5] flex items-center justify-center text-[#631521]">
                               <ImagePlus className="w-5 h-5" />
@@ -865,7 +902,7 @@ export default function BankTransferPaymentPage() {
                             value={proofNote}
                             onChange={(e) => setProofNote(e.target.value)}
                             placeholder="Ví dụ: Đã chuyển từ Vietcombank lúc 16:30, mã tham chiếu..."
-                            className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] focus:bg-white focus:outline-none focus:border-[#631521]"
+                            className="w-full px-3 py-2 text-base md:text-xs bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] focus:bg-white focus:outline-none focus:border-[#631521]"
                           />
                         </div>
 
