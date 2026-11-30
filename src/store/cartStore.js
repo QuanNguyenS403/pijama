@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { apiClient } from '../lib/apiClient'
+import { trackPixelAddToCart } from '../lib/metaPixel'
 
 const MAX_ITEM_QTY = 20
 
@@ -31,9 +32,10 @@ const useCartStore = create(
         return Math.max(0, get().freeShippingThreshold - sub)
       },
 
-      addItem: (item) =>
-        set((state) => {
-          const addQty = Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1)))
+      addItem: (item) => {
+        const addQty = Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1)))
+        trackPixelAddToCart(item, addQty)
+        return set((state) => {
           const existing = state.items.find((i) => i.id === item.id)
           if (existing) {
             const nextQty = Math.min(MAX_ITEM_QTY, existing.quantity + addQty)
@@ -46,7 +48,8 @@ const useCartStore = create(
             }
           }
           return { items: [...state.items, { ...item, quantity: addQty }] }
-        }),
+        })
+      },
 
       removeItem: (itemId) =>
         set((state) => ({ items: state.items.filter((i) => i.id !== itemId) })),

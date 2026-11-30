@@ -136,12 +136,14 @@ app.use(
                 'https://accounts.google.com',
                 'https://accounts.google.com/gsi/client',
                 'https://challenges.cloudflare.com',
+                'https://connect.facebook.net',
               ],
               frameSrc: [
                 "'self'",
                 'https://accounts.google.com',
                 'https://accounts.google.com/gsi/',
                 'https://challenges.cloudflare.com',
+                'https://www.facebook.com',
               ],
               connectSrc: [
                 "'self'",
@@ -150,6 +152,8 @@ app.use(
                 'https://www.googleapis.com',
                 'https://challenges.cloudflare.com',
                 'https://graph.facebook.com',
+                'https://connect.facebook.net',
+                'https://www.facebook.com',
               ],
               imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
               styleSrc: [

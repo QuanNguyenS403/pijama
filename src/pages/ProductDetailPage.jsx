@@ -14,6 +14,7 @@ import CraftsmanshipStrip from '../components/sections/CraftsmanshipStrip'
 import StickyMobileAtc from '../components/product/StickyMobileAtc'
 import { useProduct } from '../hooks/useProduct'
 import { useCart } from '../hooks/useCart'
+import { trackPixelViewContent } from '../lib/metaPixel'
 
 
 
@@ -32,6 +33,7 @@ export default function ProductDetailPage() {
       setSelectedColor(product.colors?.[0] || null)
       setSelectedSize(null)
       window.scrollTo({ top: 0, behavior: 'instant' })
+      trackPixelViewContent(product)
     }
   }, [product?.id])
 

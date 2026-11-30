@@ -19,6 +19,7 @@ import { getSavedOrders, restoreOrderItemsToCart, purgeCancelledOrderLocally } f
 import { isPreOrderItem } from '../lib/productUtils'
 import ViettelPostTracker from '../components/shipping/ViettelPostTracker'
 import { copyTextSafely } from '../lib/clipboard'
+import { trackPixelPurchase } from '../lib/metaPixel'
 
 export default function OrderSuccessPage() {
   const [searchParams] = useSearchParams()
@@ -180,7 +181,11 @@ export default function OrderSuccessPage() {
 
   // Nếu là đơn thanh toán QR chưa được Admin duyệt, chuyển hướng về đúng bước hiện tại
   useEffect(() => {
-    if (!order || !isBankTransfer) return
+    if (!order) return
+    if (!isBankTransfer || effectivePhase === 'PAID') {
+      trackPixelPurchase(order)
+    }
+    if (!isBankTransfer) return
     if (effectivePhase === 'WAITING_CONFIRMATION') {
       navigate(`/cho-xac-nhan-thanh-toan?orderId=${encodeURIComponent(orderId)}`, {
         state: { order },

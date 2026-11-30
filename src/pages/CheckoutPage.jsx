@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -26,9 +26,11 @@ import {
 } from '../data/checkoutConfig'
 import { submitOrder } from '../lib/orderService'
 import { evaluateCodEligibility } from '../lib/distanceUtils'
+import { trackPixelInitiateCheckout, trackPixelPurchase } from '../lib/metaPixel'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
+  const initiateCheckoutTrackedRef = useRef(false)
   const {
     items,
     subtotal,
@@ -45,6 +47,13 @@ export default function CheckoutPage() {
   useEffect(() => {
     syncFromServerCart?.()
   }, [])
+
+  useEffect(() => {
+    if (!initiateCheckoutTrackedRef.current && items.length > 0) {
+      initiateCheckoutTrackedRef.current = true
+      trackPixelInitiateCheckout(items, subtotal)
+    }
+  }, [items, subtotal])
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false)
 
   // Khôi phục thông tin khách hàng từ lần trước để tránh phải điền lại từ đầu
@@ -349,12 +358,15 @@ export default function CheckoutPage() {
           localStorage.setItem('qns_last_ordered_items', JSON.stringify(items))
         } catch { }
 
-        // 3. Xóa giỏ hàng: Đối với COD xóa ngay, đối với Chuyển khoản (VietQR) bảo lưu giỏ hàng cho đến khi thanh toán thành công
+        // 3. Kích hoạt sự kiện Meta Pixel Purchase ngay khi đặt đơn thành công (có chống trùng theo orderId)
+        trackPixelPurchase(savedOrder)
+
+        // 4. Xóa giỏ hàng: Đối với COD xóa ngay, đối với Chuyển khoản (VietQR) bảo lưu giỏ hàng cho đến khi thanh toán thành công
         if (formData.paymentMethod !== 'BANK_TRANSFER') {
           clearCart()
         }
 
-        // 4. Chuyển hướng theo phương thức thanh toán
+        // 5. Chuyển hướng theo phương thức thanh toán
         if (formData.paymentMethod === 'BANK_TRANSFER') {
           navigate(`/thanh-toan-chuyen-khoan?orderId=${result.orderId}`, {
             state: { order: savedOrder },
