@@ -125,6 +125,8 @@ app.use(
 app.use(
   helmet({
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy:
       process.env.NODE_ENV === 'production'
         ? {
@@ -137,6 +139,8 @@ app.use(
                 'https://accounts.google.com/gsi/client',
                 'https://challenges.cloudflare.com',
                 'https://connect.facebook.net',
+                'https://*.facebook.com',
+                'https://*.fbcdn.net',
               ],
               frameSrc: [
                 "'self'",
@@ -144,6 +148,8 @@ app.use(
                 'https://accounts.google.com/gsi/',
                 'https://challenges.cloudflare.com',
                 'https://www.facebook.com',
+                'https://*.facebook.com',
+                'https://connect.facebook.net',
               ],
               connectSrc: [
                 "'self'",
@@ -154,6 +160,7 @@ app.use(
                 'https://graph.facebook.com',
                 'https://connect.facebook.net',
                 'https://www.facebook.com',
+                'https://*.facebook.com',
               ],
               imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
               styleSrc: [
@@ -162,8 +169,11 @@ app.use(
                 'https://accounts.google.com',
                 'https://accounts.google.com/gsi/style',
                 'https://fonts.googleapis.com',
+                'https://connect.facebook.net',
+                'https://*.facebook.com',
+                'https://*.fbcdn.net',
               ],
-              fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+              fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://*.fbcdn.net'],
             },
           }
         : false,
