@@ -35,6 +35,8 @@ function StarRating({ rating = 5, size = 'sm', onDark = false }) {
 }
 
 const INITIAL_REVIEW_COUNT = 4
+// Tạm thời ẩn ảnh chụp feedback trong section reviews của PDP (đổi thành true khi muốn hiển thị lại)
+const SHOW_REVIEW_PHOTOS = false
 
 function useColumnCount() {
   const getCount = () => {
@@ -62,7 +64,7 @@ function useColumnCount() {
 }
 
 function ReviewCard({ review, idx, onOpenPhoto }) {
-  const photo = review.photos?.[0] || review.photo || null
+  const photo = SHOW_REVIEW_PHOTOS ? (review.photos?.[0] || review.photo || null) : null
 
   const formattedDate = useMemo(() => {
     const rawDate = review.createdAt || review.date
@@ -187,7 +189,7 @@ export default function ProductReviews({ product }) {
     let hasPhoto = false
     if (filterType === '5star') rating = 5
     else if (filterType === '4star') rating = 4
-    else if (filterType === 'photo') hasPhoto = true
+    else if (SHOW_REVIEW_PHOTOS && filterType === 'photo') hasPhoto = true
     return { rating, hasPhoto }
   }, [filterType])
 
@@ -483,7 +485,7 @@ export default function ProductReviews({ product }) {
 
                   {[
                     { key: 'all', label: 'Tất cả' },
-                    { key: 'photo', label: 'Có ảnh' },
+                    ...(SHOW_REVIEW_PHOTOS ? [{ key: 'photo', label: 'Có ảnh' }] : []),
                     { key: '5star', label: '5 sao' },
                     { key: '4star', label: '4 sao' },
                   ].map((filter) => (
@@ -569,7 +571,7 @@ export default function ProductReviews({ product }) {
 
         {/* ─── 4. Photo Zoom Modal ─── */}
         <AnimatePresence>
-          {activePhotoModal && (
+          {SHOW_REVIEW_PHOTOS && activePhotoModal && (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
               onClick={() => setActivePhotoModal(null)}
