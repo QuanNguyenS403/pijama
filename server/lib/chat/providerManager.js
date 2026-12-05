@@ -101,12 +101,20 @@ function isCircuitOpen(providerName) {
 /**
  * Ghi nhận lỗi khi gọi provider để kích hoạt Circuit Breaker nếu cần
  */
-function recordProviderFailure(providerName) {
+function recordProviderFailure(providerName, err = null) {
   const state = circuitState[providerName]
   if (!state) return
   const now = Date.now()
   state.failures += 1
   state.lastFailure = now
+
+  // Lỗi chặn vùng địa lý (vd: Gemini 400 FAILED_PRECONDITION trên Render region) -> mở mạch 24 giờ để chuyển thẳng fallback
+  const msg = String(err?.message || '')
+  if (/User location is not supported|FAILED_PRECONDITION/i.test(msg)) {
+    state.openUntil = now + 24 * 60 * 60 * 1000
+    console.warn(`⚡ [CIRCUIT BREAKER] Provider [${providerName}] bị giới hạn khu vực máy chủ — chuyển thẳng sang Fallback trong 24 giờ.`)
+    return
+  }
 
   // Nếu gặp 2 lỗi liên tiếp trong vòng 5 phút -> mở mạch 120 giây (2 phút)
   if (state.failures >= 2) {
@@ -230,7 +238,7 @@ export async function generateChatResponse({
       }
     } catch (err) {
       console.warn(`⚠️ [CHAT PRIMARY ERROR] Provider [${primaryProvider}] thất bại:`, err.message)
-      recordProviderFailure(primaryProvider)
+      recordProviderFailure(primaryProvider, err)
     }
   } else {
     console.warn(`⚡ [CIRCUIT OPEN] Bỏ qua [${primaryProvider}], chuyển thẳng sang Fallback [${fallbackProvider}].`)
@@ -243,6 +251,10 @@ export async function generateChatResponse({
       recordProviderSuccess(fallbackProvider)
       incrementTodayRequestCount(result.usage?.totalTokens || 0)
 
+      if (cacheKey && cacheKey.length >= 4 && result.text) {
+        responseCache.set(cacheKey, { text: result.text, timestamp: Date.now() })
+      }
+
       return {
         text: result.text,
         usedTier: 'tier-1-fallback',
@@ -251,7 +263,7 @@ export async function generateChatResponse({
       }
     } catch (err) {
       console.warn(`⚠️ [CHAT FALLBACK ERROR] Provider [${fallbackProvider}] thất bại:`, err.message)
-      recordProviderFailure(fallbackProvider)
+      recordProviderFailure(fallbackProvider, err)
     }
   }
 

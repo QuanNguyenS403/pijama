@@ -10,7 +10,7 @@ export async function generateGroq({
   system,
   messages = [],
   maxTokens = 350,
-  model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  model = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b',
 }) {
   if (!apiKey) {
     throw new Error('GROQ_API_KEY_MISSING')
@@ -41,7 +41,12 @@ export async function generateGroq({
       model,
       messages: formattedMessages,
       temperature: 0.65,
-      max_tokens: maxTokens,
+      max_completion_tokens: Math.max(Number(maxTokens) || 350, 600),
+      ...(/qwen/i.test(model)
+        ? { reasoning_effort: 'none' }
+        : /gpt-oss/i.test(model)
+          ? { reasoning_effort: 'low' }
+          : {}),
     }),
   })
 
