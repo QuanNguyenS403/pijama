@@ -16,6 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { formatVND } from '../../data/checkoutConfig'
+import { getAccessToken } from '../../lib/apiClient'
 import { syncBatchOrders, getSavedOrders, purgeCancelledOrdersFromStorage, restoreOrderItemsToCart } from '../../lib/orderSync'
 import { copyTextSafely } from '../../lib/clipboard'
 
@@ -135,8 +136,13 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
         })
       }
 
-      // 1. Kiểm tra nếu có phiên đăng nhập của tài khoản
-      const authRes = await fetch('/api/auth/my-orders', { credentials: 'include' }).catch(() => null)
+      // 1. Chỉ gọi /api/auth/my-orders nếu có phiên khách hàng cục bộ (tránh 401 console spam cho khách vãng lai)
+      const hasCustomerSession =
+        Boolean(getAccessToken()) ||
+        Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('qns_customer_account'))
+      const authRes = hasCustomerSession
+        ? await fetch('/api/auth/my-orders', { credentials: 'include' }).catch(() => null)
+        : null
       if (authRes && authRes.ok) {
         const authData = await authRes.json()
         if (authData.success && Array.isArray(authData.orders)) {

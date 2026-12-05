@@ -24,6 +24,7 @@ export default function LoyaltyCheckoutPerks({
   const [preview, setPreview] = useState(null)
   const [isRedeemOpen, setIsRedeemOpen] = useState(false)
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
+  const [registerInitialMode, setRegisterInitialMode] = useState('enroll')
 
   // Fetch member profile if available
   const fetchMember = async () => {
@@ -109,14 +110,20 @@ export default function LoyaltyCheckoutPerks({
           <div className="flex items-center gap-2.5 text-[11px]">
             <button
               type="button"
-              onClick={() => setIsRegisterOpen(true)}
+              onClick={() => {
+                setRegisterInitialMode('login')
+                setIsRegisterOpen(true)
+              }}
               className="font-medium text-[#8C7E74] hover:text-[#631521] underline cursor-pointer"
             >
               Đã là hội viên?
             </button>
             <button
               type="button"
-              onClick={() => setIsRegisterOpen(true)}
+              onClick={() => {
+                setRegisterInitialMode('enroll')
+                setIsRegisterOpen(true)
+              }}
               className="font-semibold text-[#631521] hover:underline cursor-pointer"
             >
               Đăng ký hội viên (SĐT + OTP)
@@ -233,6 +240,7 @@ export default function LoyaltyCheckoutPerks({
       <LoyaltyRegisterModal
         isOpen={isRegisterOpen}
         onClose={() => setIsRegisterOpen(false)}
+        initialMode={registerInitialMode}
         initialPhone={customerPhone}
         initialEmail={customerEmail}
         initialName={customerName}

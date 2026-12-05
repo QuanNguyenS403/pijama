@@ -33,7 +33,7 @@ export const SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": "/images/reviews/review-red-3.jpg",
-    "text": "Cho shop 4 sao rưỡi nha (mà web chỉ cho bấm 4 hoặc 5 sao nên để 4 sao góp ý nhẹ nè). Điểm cộng to đùng là thiết kế cổ V lệch nhìn rất có gu, mặc lên người nhẹ nhàng dễ chịu lắm. Điểm trừ nhỏ là nếu lộn mặt trái ra soi kỹ thì đường may bên trong ở mức trung bình thui, chưa được sắc nét từng milimet đâu. Cơ mà mặc bên ngoài thì lên dáng vẫn xinh xắn, vẫn đáng để quay lại mua tiếp nha!"
+    "text": "Cho shop 4 sao rưỡi nha (mà web chỉ cho bấm 4 hoặc 5 sao nên để 4 sao góp ý nhẹ nè). Điểm cộng to đùng là thiết kế cổ bẻ cổ điển nhìn rất có gu, mặc lên người nhẹ nhàng dễ chịu lắm. Điểm trừ nhỏ là nếu lộn mặt trái ra soi kỹ thì đường may bên trong ở mức trung bình thui, chưa được sắc nét từng milimet đâu. Cơ mà mặc bên ngoài thì lên dáng vẫn xinh xắn, vẫn đáng để quay lại mua tiếp nha!"
   },
   {
     "id": "rv-4",

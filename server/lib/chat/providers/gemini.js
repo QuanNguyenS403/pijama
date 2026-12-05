@@ -11,7 +11,7 @@ export async function generateGemini({
   system,
   messages = [],
   maxTokens = 350,
-  model = 'gemini-2.0-flash',
+  model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
 }) {
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY_MISSING')
@@ -50,7 +50,7 @@ export async function generateGemini({
 
   const res = await fetchWithResilience(url, {
     provider: 'gemini',
-    timeoutMs: 4500,
+    timeoutMs: 7000,
     retries: 0,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

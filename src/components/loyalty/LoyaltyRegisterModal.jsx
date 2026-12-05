@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Phone, User, AlertCircle, Loader2, ShieldCheck, ArrowLeft } from 'lucide-react'
 import { TierBadge } from './LoyaltyBadges'
@@ -7,11 +8,12 @@ export default function LoyaltyRegisterModal({
   isOpen,
   onClose,
   onSuccess,
+  initialMode = 'enroll',
   initialPhone = '',
   initialName = '',
   initialEmail = '',
 }) {
-  const [mode, setMode] = useState('enroll') // 'enroll' | 'login'
+  const [mode, setMode] = useState(initialMode === 'login' ? 'login' : 'enroll') // 'enroll' | 'login'
   const [step, setStep] = useState(1) // 1: Thông tin & SĐT, 2: Nhập OTP
   const [fullName, setFullName] = useState(initialName)
   const [phone, setPhone] = useState(initialPhone)
@@ -20,6 +22,7 @@ export default function LoyaltyRegisterModal({
 
   useEffect(() => {
     if (!isOpen) return
+    setMode(initialMode === 'login' ? 'login' : 'enroll')
     if (initialName && !fullName) setFullName(initialName)
     if (initialPhone && !phone) setPhone(initialPhone)
     if (initialEmail && !email) setEmail(initialEmail)
@@ -44,7 +47,7 @@ export default function LoyaltyRegisterModal({
         })
         .catch(() => {})
     }
-  }, [isOpen, initialName, initialPhone, initialEmail])
+  }, [isOpen, initialMode, initialName, initialPhone, initialEmail])
   const [combinedConsent, setCombinedConsent] = useState(false)
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
@@ -217,7 +220,7 @@ export default function LoyaltyRegisterModal({
     }
   }
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
         <motion.div
@@ -415,8 +418,9 @@ export default function LoyaltyRegisterModal({
               </form>
             )}
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+      </motion.div>
+    </div>
+  </AnimatePresence>
   )
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent
 }

@@ -346,7 +346,7 @@ export default function OrderSuccessPage() {
                         <span>⏳</span> Đơn hàng chuyển khoản QR đang chờ xác nhận
                       </p>
                       <p className="text-[#4A3F38] font-normal leading-relaxed">
-                        Vui lòng hoàn tất quét mã QR, tải lên ảnh chuyển khoản thành công và bấm Thanh toán để admin xác nhận đơn hàng.
+                        Vui lòng hoàn tất quét mã QR, tải lên ảnh chuyển khoản thành công và bấm Hoàn Tất &amp; Gửi Chờ Đối Soát để admin xác nhận đơn hàng.
                       </p>
                       <Link
                         to={`/thanh-toan-chuyen-khoan?orderId=${encodeURIComponent(orderId)}`}

@@ -1,9 +1,18 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { apiClient } from '../lib/apiClient'
+import { apiClient, getAccessToken } from '../lib/apiClient'
 import { trackPixelAddToCart } from '../lib/metaPixel'
 
 const MAX_ITEM_QTY = 20
+
+function hasLocalCustomerSession() {
+  if (getAccessToken()) return true
+  try {
+    return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('qns_customer_account'))
+  } catch {
+    return false
+  }
+}
 
 const useCartStore = create(
   persist(
@@ -13,24 +22,6 @@ const useCartStore = create(
       appliedVoucher: null,
       deliveryOption: 'COMBINED',
       serverSyncEnabled: false,
-
-      get totalItems() {
-        return get().items.reduce((sum, item) => sum + item.quantity, 0)
-      },
-
-      get subtotal() {
-        return get().items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-      },
-
-      get freeShippingProgress() {
-        const sub = get().items.reduce((s, i) => s + i.price * i.quantity, 0)
-        return Math.min(100, (sub / get().freeShippingThreshold) * 100)
-      },
-
-      get remainingForFreeShipping() {
-        const sub = get().items.reduce((s, i) => s + i.price * i.quantity, 0)
-        return Math.max(0, get().freeShippingThreshold - sub)
-      },
 
       addItem: (item) => {
         const addQty = Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1)))
@@ -109,6 +100,10 @@ const useCartStore = create(
 
       syncFromServerCart: async () => {
         if (typeof fetch !== 'function') return null
+        if (!hasLocalCustomerSession()) {
+          if (get().serverSyncEnabled) set({ serverSyncEnabled: false })
+          return null
+        }
         try {
           const res = await apiClient('/api/cart', { method: 'GET' })
           if (!res.ok) {
@@ -139,6 +134,12 @@ const useCartStore = create(
     {
       name: 'quannguyens-cart',
       version: 2,
+      partialize: (state) => ({
+        items: state.items,
+        freeShippingThreshold: state.freeShippingThreshold,
+        appliedVoucher: state.appliedVoucher,
+        deliveryOption: state.deliveryOption,
+      }),
       migrate: (persistedState) => {
         if (!persistedState || typeof persistedState !== 'object') {
           return {

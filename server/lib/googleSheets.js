@@ -9,9 +9,9 @@ async function getSheetsFactory() {
         import('google-auth-library'),
       ])
       const sheets = sheetsMod.sheets || sheetsMod.default?.sheets
-      const GoogleAuth = authMod.GoogleAuth || authMod.default?.GoogleAuth
-      if (typeof sheets === 'function' && typeof GoogleAuth === 'function') {
-        cachedSheetsDeps = { sheets, GoogleAuth }
+      const JWT = authMod.JWT || authMod.default?.JWT
+      if (typeof sheets === 'function' && typeof JWT === 'function') {
+        cachedSheetsDeps = { sheets, JWT }
       }
     } catch {
       // Fallback sang gói đầy đủ nếu cấu trúc subpath thay đổi ở phiên bản googleapis mới
@@ -21,7 +21,7 @@ async function getSheetsFactory() {
       const mod = await import('googleapis')
       cachedSheetsDeps = {
         sheets: mod.google.sheets.bind(mod.google),
-        GoogleAuth: mod.google.auth.GoogleAuth,
+        JWT: mod.google.auth.JWT,
       }
     }
   }
@@ -102,12 +102,10 @@ const getSheetsClient = async () => {
     throw new Error('[NO-REAL-NETWORK] Google Sheets network disabled in isolated test runner')
   }
 
-  const { sheets, GoogleAuth } = await getSheetsFactory()
-  const auth = new GoogleAuth({
-    credentials: {
-      client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-      private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    },
+  const { sheets, JWT } = await getSheetsFactory()
+  const auth = new JWT({
+    email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
   })
   return sheets({ version: 'v4', auth, timeout: SHEETS_REQUEST_TIMEOUT_MS })

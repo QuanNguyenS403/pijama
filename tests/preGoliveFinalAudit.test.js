@@ -288,3 +288,49 @@ describe('Pre-golive: Đánh giá chỉ cho đơn đã thanh toán', () => {
     }
   })
 })
+
+describe('Pre-golive: Giỏ hàng khách vãng lai bền vững sau tải lại trang (Zustand v5 persist)', () => {
+  it('cartStore.js không chứa JS getter gây lỗi hydrate và giữ nguyên items sau tải lại', async () => {
+    const cartSrc = readFileSync(new URL('../src/store/cartStore.js', import.meta.url), 'utf8')
+    assert.equal(/\bget\s+(totalItems|subtotal|freeShippingProgress|remainingForFreeShipping)\s*\(/.test(cartSrc), false)
+    assert.match(cartSrc, /partialize\s*:/)
+
+    const { create } = await import('zustand')
+    const { persist, createJSONStorage } = await import('zustand/middleware')
+    const mem = new Map()
+    const storage = createJSONStorage(() => ({
+      getItem: (k) => mem.get(k) ?? null,
+      setItem: (k, v) => mem.set(k, v),
+      removeItem: (k) => mem.delete(k),
+    }))
+    const makeStore = () =>
+      create(
+        persist(
+          (set) => ({
+            items: [],
+            freeShippingThreshold: 500000,
+            appliedVoucher: null,
+            deliveryOption: 'COMBINED',
+            addItem: (item) => set((state) => ({ items: [...state.items, item] })),
+          }),
+          {
+            name: 'quannguyens-cart',
+            version: 2,
+            storage,
+            partialize: (s) => ({
+              items: s.items,
+              freeShippingThreshold: s.freeShippingThreshold,
+              appliedVoucher: s.appliedVoucher,
+              deliveryOption: s.deliveryOption,
+            }),
+          }
+        )
+      )
+
+    const s1 = makeStore()
+    s1.getState().addItem({ id: 'the-classic-set-red-M', price: 698000, quantity: 1 })
+    const s2 = makeStore()
+    assert.equal(s2.getState().items.length, 1, 'Giỏ hàng khách vãng lai phải giữ nguyên sau khi tải lại trang')
+    assert.equal(s2.getState().items[0].id, 'the-classic-set-red-M')
+  })
+})

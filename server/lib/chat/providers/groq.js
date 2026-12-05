@@ -10,7 +10,7 @@ export async function generateGroq({
   system,
   messages = [],
   maxTokens = 350,
-  model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+  model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
 }) {
   if (!apiKey) {
     throw new Error('GROQ_API_KEY_MISSING')
@@ -30,7 +30,7 @@ export async function generateGroq({
 
   const res = await fetchWithResilience(url, {
     provider: 'groq',
-    timeoutMs: 4000,
+    timeoutMs: 5500,
     retries: 0,
     method: 'POST',
     headers: {
@@ -54,7 +54,9 @@ export async function generateGroq({
   }
 
   const data = await res.json()
-  const text = data.choices?.[0]?.message?.content || ''
+  const text = (data.choices?.[0]?.message?.content || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .trim()
 
   return {
     text: text.trim(),

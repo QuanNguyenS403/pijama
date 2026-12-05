@@ -286,12 +286,12 @@ export default function ProductInfo({
               onClick={handleAddToCart}
               disabled={!canAdd}
               className="w-full text-sm font-bold tracking-wider py-4 shadow-luxury hover:bg-[#4A0D17]"
-              aria-label={product.preOrder?.enabled ? 'Đặt trước ngay' : 'Thêm vào giỏ hàng'}
+              aria-label={product.preOrder?.enabled ? 'Thêm vào giỏ (Đặt trước)' : 'Thêm vào giỏ hàng'}
             >
               <ShoppingBag className="w-4 h-4" />
               {addedState
                 ? (product.preOrder?.enabled ? '✓ Đã Ghi Nhận Đặt Trước' : '✓ Đã Thêm Vào Giỏ')
-                : 'THÊM VÀO GIỎ\u00a0\u00a0'}
+                : (product.preOrder?.enabled ? 'THÊM VÀO GIỎ (ĐẶT TRƯỚC)' : 'THÊM VÀO GIỎ')}
             </Button>
           </motion.div>
 
@@ -305,7 +305,7 @@ export default function ProductInfo({
               aria-label={product.preOrder?.enabled ? 'Đặt trước ngay' : 'Mua ngay'}
             >
               <CreditCard className="w-4 h-4" />
-              {'MUA NGAY\u00a0\u00a0'}
+              {product.preOrder?.enabled ? 'ĐẶT TRƯỚC NGAY' : 'MUA NGAY'}
             </button>
           </motion.div>
 

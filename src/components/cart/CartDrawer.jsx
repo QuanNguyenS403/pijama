@@ -4,9 +4,10 @@ import { X, ShoppingBag, Package } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../../hooks/useCart'
 import CartItemRow from './CartItemRow'
+import FreeShippingBar from './FreeShippingBar'
 
 export default function CartDrawer({ isOpen, onClose }) {
-  const { items, totalItems, removeItem, updateQuantity, syncFromServerCart } = useCart()
+  const { items, totalItems, subtotal, freeShippingProgress, remainingForFreeShipping, removeItem, updateQuantity, syncFromServerCart } = useCart()
 
   useEffect(() => {
     if (isOpen) {
@@ -135,6 +136,7 @@ export default function CartDrawer({ isOpen, onClose }) {
               </div>
             ) : (
               <>
+                <FreeShippingBar progress={freeShippingProgress} remaining={remainingForFreeShipping} />
                 {/* Scrollable items — takes the majority of the drawer */}
                 <div className="flex-1 overflow-y-auto pdp-scrollbar px-6 py-3 divide-y divide-[#E8DFD5]">
                   {items.map((item) => (
@@ -149,7 +151,13 @@ export default function CartDrawer({ isOpen, onClose }) {
                 </div>
 
                 {/* Actions — streamlined checkout button */}
-                <div className="shrink-0 border-t border-[#E8DFD5] bg-[#FAF8F5] px-6 pt-4 pb-4 space-y-2.5">
+                <div className="shrink-0 border-t border-[#E8DFD5] bg-[#FAF8F5] px-6 pt-3.5 pb-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-sm font-sans pb-1">
+                    <span className="text-[#4A3F38]">Tạm tính:</span>
+                    <span className="font-serif text-lg font-bold text-[#631521]">
+                      {new Intl.NumberFormat('vi-VN').format(subtotal)}đ
+                    </span>
+                  </div>
                   <button
                     onClick={handleCheckout}
                     className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-3.5 sm:py-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 shadow-luxury transition-all duration-200 cursor-pointer"

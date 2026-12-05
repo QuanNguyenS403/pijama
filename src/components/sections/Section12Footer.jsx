@@ -48,17 +48,19 @@ export default function Section12Footer() {
   }
 
   const footerNavLinks = [
-    { label: 'Bộ sưu tập', href: '#section-products', isAnchor: true },
-    { label: 'Giới thiệu', href: '#section-dark-contrast', isAnchor: true },
+    { label: 'Bộ sưu tập', href: '/#section-products', hash: '#section-products', isAnchor: true },
+    { label: 'Giới thiệu', href: '/#section-dark-contrast', hash: '#section-dark-contrast', isAnchor: true },
     { label: 'Ưu đãi hội viên', href: '/hoi-vien' },
     { label: 'Chính sách bảo mật', href: '/chinh-sach?tab=privacy' },
     { label: 'Chính sách đổi hàng', href: '/chinh-sach?tab=exchange' },
     { label: 'Chính sách giao hàng', href: '/chinh-sach?tab=shipping' },
   ]
 
-  const handleNavClick = (e, href) => {
-    e.preventDefault()
-    smoothScrollTo(href, { offset: -70, duration: 1.3 })
+  const handleNavClick = (e, link) => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/') {
+      e.preventDefault()
+      smoothScrollTo(link.hash || link.href, { offset: -70, duration: 1.3 })
+    }
   }
 
   return (
@@ -104,7 +106,7 @@ export default function Section12Footer() {
                     {link.isAnchor ? (
                       <a
                         href={link.href}
-                        onClick={(e) => handleNavClick(e, link.href)}
+                        onClick={(e) => handleNavClick(e, link)}
                         className="font-sans text-sm text-white/80 hover:text-[#D4AF37] transition-colors link-underline"
                       >
                         {link.label}

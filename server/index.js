@@ -125,7 +125,7 @@ app.use(
       ) {
         return callback(null, true)
       }
-      return callback(new Error('Chặn bởi chính sách bảo mật CORS của QuanNguyenS'))
+      return callback(null, false)
     },
     credentials: true,
   })
@@ -148,6 +148,7 @@ app.use(
                 'https://accounts.google.com',
                 'https://accounts.google.com/gsi/client',
                 'https://challenges.cloudflare.com',
+                'https://static.cloudflareinsights.com',
                 'https://connect.facebook.net',
                 'https://*.facebook.com',
                 'https://*.fbcdn.net',
@@ -167,11 +168,16 @@ app.use(
                 'https://accounts.google.com/gsi/',
                 'https://www.googleapis.com',
                 'https://challenges.cloudflare.com',
+                'https://cloudflareinsights.com',
+                'https://*.cloudflareinsights.com',
                 'https://graph.facebook.com',
                 'https://connect.facebook.net',
                 'https://www.facebook.com',
                 'https://*.facebook.com',
+                'https://*.conversionsapigateway.com',
+                'https://*.ecs.us-east-1.on.aws',
               ],
+              formAction: ["'self'", 'https://www.facebook.com', 'https://*.facebook.com'],
               imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
               styleSrc: [
                 "'self'",

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Home, ChevronRight, Trash2, ShoppingBag } from 'lucide-react'
 import Header from '../components/layout/Header'
 import CartDrawer from '../components/cart/CartDrawer'
+import FreeShippingBar from '../components/cart/FreeShippingBar'
 import { Toast } from '../components/ui/Toast'
 import Section12Footer from '../components/sections/Section12Footer'
 import { useCart } from '../hooks/useCart'
@@ -14,7 +15,7 @@ function formatPrice(n) {
 }
 
 export default function CartPage() {
-  const { items, totalItems, removeItem, updateQuantity } = useCart()
+  const { items, totalItems, subtotal, shippingFee, freeShippingProgress, remainingForFreeShipping, removeItem, updateQuantity } = useCart()
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const navigate = useNavigate()
@@ -151,7 +152,7 @@ export default function CartPage() {
                         <p className="font-sans text-xs text-[#8C7E74] mt-0.5">Size <span className="font-bold text-[#1A1614]">{item.size}</span></p>
                       </div>
 
-                      <div className="inline-flex border border-[#E8DFD5] bg-white rounded-[2px] items-center self-center">
+                      <div className="w-fit inline-flex border border-[#E8DFD5] bg-white rounded-[2px] items-center self-center">
                         <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-8 h-8 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521]">-</button>
                         <span className="w-9 h-8 flex items-center justify-center border-x border-[#E8DFD5] font-sans text-xs font-bold text-[#1A1614]">{item.quantity}</span>
                         <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="w-8 h-8 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB] hover:text-[#631521]">+</button>
@@ -177,14 +178,41 @@ export default function CartPage() {
               </div>
             </div>
 
-            {/* Right — Checkout button (4 cols) */}
-            <div className="lg:col-span-4 xl:col-span-4 sticky top-24">
-              <button
-                onClick={() => navigate('/checkout')}
-                className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 shadow-luxury transition-all duration-200 cursor-pointer"
-              >
-                Tiến Hành Thanh Toán
-              </button>
+            {/* Right — Summary & Checkout (4 cols) */}
+            <div className="lg:col-span-4 xl:col-span-4 sticky top-24 bg-white rounded-[4px] border border-[#E8DFD5] shadow-sm overflow-hidden">
+              <FreeShippingBar progress={freeShippingProgress} remaining={remainingForFreeShipping} />
+              <div className="p-6 space-y-4">
+                <h2 className="font-serif text-lg font-bold text-[#1A1614] pb-3 border-b border-[#E8DFD5]">
+                  Tóm Tắt Đơn Hàng
+                </h2>
+                <div className="space-y-2.5 text-sm font-sans">
+                  <div className="flex items-center justify-between text-[#4A3F38]">
+                    <span>Tạm tính ({totalItems} sản phẩm)</span>
+                    <span className="font-semibold text-[#1A1614]">{formatPrice(subtotal)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#4A3F38]">
+                    <span>Phí vận chuyển dự kiến</span>
+                    <span className={shippingFee === 0 ? 'font-semibold text-[#2E7D32]' : 'font-semibold text-[#1A1614]'}>
+                      {shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E8DFD5]">
+                    <span className="font-serif font-bold text-base text-[#1A1614]">Tạm tính thanh toán</span>
+                    <span className="font-serif font-bold text-xl text-[#631521]">
+                      {formatPrice(subtotal + shippingFee)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6B5D54] bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] p-2.5 leading-relaxed">
+                    Giảm thêm <strong className="text-[#631521]">10%</strong> khi chọn Chuyển khoản VietQR và áp dụng mã ưu đãi / hạng hội viên ở bước thanh toán.
+                  </p>
+                </div>
+                <button
+                  onClick={() => navigate('/checkout')}
+                  className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 shadow-luxury transition-all duration-200 cursor-pointer"
+                >
+                  Tiến Hành Thanh Toán
+                </button>
+              </div>
             </div>
           </div>
         )}

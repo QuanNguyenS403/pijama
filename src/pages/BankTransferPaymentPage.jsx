@@ -586,7 +586,7 @@ export default function BankTransferPaymentPage() {
                     Cảm ơn {customerName} đã lựa chọn QuanNguyenS
                   </p>
                   <p className="text-xs sm:text-sm font-normal text-[#4A3F38] leading-relaxed">
-                    Vui lòng quét mã QR bên dưới để chuyển khoản (mã QR đã tự động điền sẵn số tiền và nội dung chuyển khoản), sau đó tải lên ảnh chuyển khoản thành công và bấm <strong>Thanh toán</strong> ở cuối trang để gửi yêu cầu xác nhận.
+                    Vui lòng quét mã QR bên dưới để chuyển khoản (mã QR đã tự động điền sẵn số tiền và nội dung chuyển khoản), sau đó tải lên ảnh chuyển khoản thành công và bấm <strong>Hoàn Tất &amp; Gửi Chờ Đối Soát</strong> ở cuối trang để gửi yêu cầu xác nhận.
                   </p>
                 </div>
 
