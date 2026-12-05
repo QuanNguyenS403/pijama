@@ -5,7 +5,8 @@ import os from 'os'
 import crypto from 'crypto'
 import { fileURLToPath } from 'url'
 import multer from 'multer'
-import { orderPersistence } from './orderPersistence.js'
+import { orderPersistence, fetchOrderFromSupabaseById } from './orderPersistence.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
 import { getOrderFromDb } from './accountDb.js'
 import {
   verifyTrackingToken,
@@ -20,6 +21,7 @@ import { logSecurityAudit } from './auditLogger.js'
 import { updateOrderStatusInSheet } from './googleSheets.js'
 import { getTransporter } from './emailConfig.js'
 import { isAutomatedTestEnvironment, isNodeTestRunner } from './emailRecipientGuard.js'
+import { getClientIp } from './clientIp.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -135,6 +137,30 @@ function findOrderRecord(orderId) {
   return orderPersistence.get(cleanId) || getOrderFromDb(cleanId) || null
 }
 
+/**
+ * Tra cứu đơn; nếu chưa có trong RAM/SQLite khi Supabase đang khôi phục thì hỏi trực tiếp Supabase
+ * (tránh trả 404 sai cho khách đã đặt đơn thật).
+ */
+async function resolveOrderRecord(orderId) {
+  const local = findOrderRecord(orderId)
+  if (local) return { order: local, degraded: false }
+  if (isSupabaseRestoreDegraded()) {
+    const sb = await fetchOrderFromSupabaseById(String(orderId || '').trim())
+    if (sb.order) return { order: sb.order, degraded: false }
+    if (sb.error) return { order: null, degraded: true }
+  }
+  return { order: null, degraded: false }
+}
+
+function sendRestoreDegraded(res) {
+  res.setHeader('Retry-After', '15')
+  return res.status(503).json({
+    success: false,
+    code: 'STORAGE_RESTORE_DEGRADED',
+    error: 'Hệ thống đang đồng bộ lại dữ liệu đơn hàng. Vui lòng thử lại sau 15 giây.',
+  })
+}
+
 function isOrderUploadAuthorized(order, { trackingToken, phone, customerAccount, allowPhoneFallback = true }) {
   const orderId = order.orderId || order.id
   const orderPhone = String(order.customer?.phone || order.customerPhone || '').trim()
@@ -188,6 +214,10 @@ async function notifyOwnerProofUploaded(order, imageUrl, note) {
 
   const lastSent = lastProofEmailSentAt.get(orderId) || 0
   if (Date.now() - lastSent < OWNER_NOTIFY_COOLDOWN_MS) return
+  if (lastProofEmailSentAt.size >= 1000) {
+    const oldest = lastProofEmailSentAt.keys().next().value
+    if (oldest !== undefined) lastProofEmailSentAt.delete(oldest)
+  }
   lastProofEmailSentAt.set(orderId, Date.now())
 
   try {
@@ -196,7 +226,7 @@ async function notifyOwnerProofUploaded(order, imageUrl, note) {
     const totalFormatted = Number(order.total || 0).toLocaleString('vi-VN') + 'đ'
     const customerName = escapeHtml(order.customer?.fullName || order.customerName || 'Khách hàng')
     const customerPhone = escapeHtml(order.customer?.phone || order.customerPhone || '')
-    const publicBase = String(process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_SITE_URL || '').replace(/\/+$/, '')
+    const publicBase = String(process.env.PUBLIC_SITE_URL || process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '')
     const signedImageUrl = createSignedProofUrl(imageUrl)
     const fullImageUrl = publicBase ? `${publicBase}${signedImageUrl}` : signedImageUrl
 
@@ -223,7 +253,7 @@ async function notifyOwnerProofUploaded(order, imageUrl, note) {
 
 export async function handleUploadPaymentProof(req, res) {
   try {
-    const clientIp = req.ip || req.connection?.remoteAddress || '127.0.0.1'
+    const clientIp = getClientIp(req)
     const rateCheck = await checkRateLimit(`payment_proof:${clientIp}`, 12, 300)
     if (!rateCheck.allowed) {
       return res.status(429).json({
@@ -252,7 +282,8 @@ export async function handleUploadPaymentProof(req, res) {
       return res.status(400).json({ success: false, error: 'Thiếu mã đơn hàng.' })
     }
 
-    const order = findOrderRecord(orderId)
+    const { order, degraded } = await resolveOrderRecord(orderId)
+    if (degraded) return sendRestoreDegraded(res)
     if (!order) {
       return res.status(404).json({ success: false, error: 'Không tìm thấy đơn hàng trong hệ thống.' })
     }
@@ -383,13 +414,14 @@ export async function handleUploadPaymentProof(req, res) {
   }
 }
 
-export function handleGetPaymentProof(req, res) {
+export async function handleGetPaymentProof(req, res) {
   const orderId = String(req.query?.orderId || '').trim()
   if (!orderId) {
     return res.status(400).json({ success: false, error: 'Thiếu mã đơn hàng.' })
   }
 
-  const order = findOrderRecord(orderId)
+  const { order, degraded } = await resolveOrderRecord(orderId)
+  if (degraded) return sendRestoreDegraded(res)
   if (!order) {
     return res.status(404).json({ success: false, error: 'Không tìm thấy đơn hàng.' })
   }
@@ -421,7 +453,7 @@ export function handleGetPaymentProof(req, res) {
  */
 export async function handleSubmitQrPayment(req, res) {
   try {
-    const clientIp = req.ip || req.connection?.remoteAddress || '127.0.0.1'
+    const clientIp = getClientIp(req)
     const rateCheck = await checkRateLimit(`submit_qr:${clientIp}`, 15, 300)
     if (!rateCheck.allowed) {
       return res.status(429).json({
@@ -435,7 +467,8 @@ export async function handleSubmitQrPayment(req, res) {
       return res.status(400).json({ success: false, error: 'Thiếu mã đơn hàng.' })
     }
 
-    const order = findOrderRecord(orderId)
+    const { order, degraded } = await resolveOrderRecord(orderId)
+    if (degraded) return sendRestoreDegraded(res)
     if (!order) {
       return res.status(404).json({ success: false, error: 'Không tìm thấy đơn hàng trong hệ thống.' })
     }

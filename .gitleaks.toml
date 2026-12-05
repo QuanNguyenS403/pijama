@@ -1,0 +1,39 @@
+title = "QuanNguyenS Backend & Config Secret Scanning Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "qns-telegram-bot-token"
+description = "Telegram Bot API Token (bot<digits>:AA...)"
+regex = '''[0-9]{8,}:AA[A-Za-z0-9_-]{30,}'''
+tags = ["telegram", "secret", "critical"]
+
+[[rules]]
+id = "qns-google-apps-script-webhook"
+description = "Live Google Apps Script Web App Deployment URL"
+regex = '''https://script\.google\.com/macros/s/AKfy[A-Za-z0-9_-]{15,}'''
+tags = ["google-apps-script", "webhook", "critical"]
+
+[[rules]]
+id = "qns-gmail-app-password-spaced"
+description = "Gmail 16-character App Password inside env assignment"
+regex = '''(?i)GMAIL_APP_PASSWORD\s*=\s*["']?[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}["']?'''
+tags = ["gmail", "password", "critical"]
+
+[[rules]]
+id = "qns-supabase-service-role-jwt"
+description = "Supabase Service Role / Anon JWT inside config assignment"
+regex = '''(?i)SUPABASE_(?:SERVICE_ROLE|ANON)_KEY\s*=\s*["']?eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}["']?'''
+tags = ["supabase", "jwt", "critical"]
+
+[allowlist]
+description = "Allow safe test placeholders and CI smoke-test synthetic secrets"
+regexes = [
+  '''ci-smoke-dummy-[a-z0-9-]+''',
+  '''test-bridge-secret-key-64-bytes-vector-1234567890''',
+  '''(?i)REPLACE_ME|CHANGE_ME|YOUR[-_][A-Z_]+|\[[^\]]+\]|xxxx''',
+]
+paths = [
+  '''^\.gitleaks\.toml$''',
+]

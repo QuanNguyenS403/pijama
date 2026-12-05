@@ -2,6 +2,7 @@
 import crypto from 'crypto'
 import { createRateLimiter } from './rateLimiter.js'
 import { revokeAdminTokenDb, isTokenRevokedDb } from './accountDb.js'
+import { getClientIp } from './clientIp.js'
 
 /**
  * Rate limiter cho route Admin Login:
@@ -43,7 +44,7 @@ export function generateAdminSessionToken() {
  */
 export function verifyAdminSessionToken(token) {
   if (!token || typeof token !== 'string') return { isValid: false, error: 'Thiếu admin session token' }
-  if (revokedTokens.has(token) || isTokenRevokedDb(token)) return { isValid: false, error: 'Phiên làm việc đã bị thu hồi' }
+  if (revokedTokens.has(token)) return { isValid: false, error: 'Phiên làm việc đã bị thu hồi' }
 
   const parts = token.split('.')
   if (parts.length !== 2) return { isValid: false, error: 'Định dạng token không hợp lệ' }
@@ -71,6 +72,9 @@ export function verifyAdminSessionToken(token) {
     return { isValid: false, error: 'Phiên làm việc quản trị viên đã hết hạn' }
   }
 
+  // Chỉ tra bảng thu hồi SQLite SAU khi chữ ký HMAC + hạn đã hợp lệ (tránh Bearer rác ép đọc DB)
+  if (isTokenRevokedDb(token)) return { isValid: false, error: 'Phiên làm việc đã bị thu hồi' }
+
   return { isValid: true, expiresAt }
 }
 
@@ -89,7 +93,7 @@ export function requireAdminAuth(req, res, next) {
 
   const result = verifyAdminSessionToken(token)
   if (!result.isValid) {
-    console.warn(`⛔ [SEC-001 BLOCKED] Truy cập trái phép route Admin: ${req.method} ${req.originalUrl || req.url} từ IP ${req.ip}. Lý do: ${result.error}`)
+    console.warn(`⛔ [SEC-001 BLOCKED] Truy cập trái phép route Admin: ${req.method} ${req.originalUrl || req.url} từ IP ${getClientIp(req)}. Lý do: ${result.error}`)
     return res.status(401).json({
       success: false,
       error: 'Unauthorized: Yêu cầu quyền quản trị viên',

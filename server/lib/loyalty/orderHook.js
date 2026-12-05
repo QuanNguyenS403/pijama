@@ -12,6 +12,26 @@ import { recordLedgerEntry, getMemberRollingSpend, getMemberLedgerHistory } from
 import { calculatePointsFromSpend, evaluateMemberTierState } from './tierEngine.js'
 import { normalizeVietnamesePhone } from '../smsService.js'
 import { verifyLoyaltyOtp } from './phoneVerifier.js'
+import { getVoucherByCode, syncVoucherToSupabase } from '../accountDb.js'
+import { enqueueSupabaseWrite } from '../supabaseSync.js'
+
+/**
+ * Đồng bộ voucher lên Supabase theo mã (nền, không bao giờ throw)
+ */
+function enqueueVoucherSync(code) {
+  if (!code) return
+  try {
+    enqueueSupabaseWrite({
+      key: `voucher:${String(code).toUpperCase()}`,
+      label: code,
+      fn: async () => {
+        const row = getVoucherByCode(code)
+        if (!row) return { ok: true, skipped: true }
+        return { ok: await syncVoucherToSupabase(row) }
+      },
+    })
+  } catch (_) {}
+}
 
 /**
  * Xử lý khi đơn hàng chuyển sang DELIVERED (Giao hàng thành công)
@@ -207,6 +227,8 @@ export function issueUpgradeVoucherIfEligible(memberId, tierKey) {
     now.toISOString()
   )
 
+  enqueueVoucherSync(voucherCode)
+
   console.log(`🎁 [UPGRADE VOUCHER] Đã cấp voucher ${voucherCode} (${tierConfig.upgradeVoucherAmount.toLocaleString('vi-VN')}đ) cho hội viên ${maskPhone(member.phone)}`)
   return voucherCode
 }
@@ -254,6 +276,7 @@ export function handleOrderCancelledHook(order) {
       SET status = 'active', reserved_order_id = NULL, reserved_at = NULL
       WHERE UPPER(code) = ? AND reserved_order_id = ? AND used = 0
     `).run(order.voucherCode.trim().toUpperCase(), orderId)
+    enqueueVoucherSync(order.voucherCode.trim())
   }
 
   return { success: true, orderId }

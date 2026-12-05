@@ -112,6 +112,14 @@ const sanitize = (val) => {
 }
 
 async function syncAll() {
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.error('🛑 [SAFETY GUARD] Từ chối chạy sync-sheets.js trong môi trường Production / Render (script sẽ xóa & ghi đè Google Sheets thật).')
+    process.exit(1)
+  }
+  if (!process.argv.includes('--confirm') && process.env.CONFIRM_SYNC_SHEETS !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Script sẽ XÓA và GHI ĐÈ các tab trên Google Sheets thật. Truyền thêm --confirm (hoặc CONFIRM_SYNC_SHEETS=true) để chạy.')
+    process.exit(1)
+  }
   console.log('=============================================================================')
   console.log('🚀 BẮT ĐẦU ĐỒNG BỘ TOÀN DIỆN DỮ LIỆU WEBSITE LÊN GOOGLE SHEETS')
   console.log(`   - Spreadsheet ID: ${SHEET_ID}`)
@@ -221,6 +229,12 @@ async function syncAll() {
     ])
   })
 
+  // Xóa sạch dữ liệu cũ trên tab Catalog trước khi ghi đè 3 sản phẩm hiện tại
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId: SHEET_ID,
+    range: `'${TAB_CATALOG}'!A1:Z1000`,
+  })
+
   // Ghi đè tab Catalog
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEET_ID,
@@ -240,6 +254,10 @@ async function syncAll() {
     localOrders = JSON.parse(fs.readFileSync(ordersStorePath, 'utf-8') || '[]')
   }
   console.log(`   Tìm thấy ${localOrders.length} đơn hàng trong kho lưu trữ dữ liệu website.`)
+  if (localOrders.length === 0 && !process.argv.includes('--allow-empty')) {
+    console.error('🛑 [SAFETY GUARD] Kho đơn hàng cục bộ đang trống — từ chối xóa trắng các tab Đơn Hàng trên Google Sheets. Dùng --allow-empty nếu thực sự muốn làm trống.')
+    process.exit(1)
+  }
 
   // Chuẩn bị dữ liệu cho Tab Đơn Hàng và Tab Chi Tiết SP
   const orderRows = [ORDER_HEADERS]
@@ -313,7 +331,7 @@ async function syncAll() {
       sanitize(dateStr),
       sanitize(timeStr),
       sanitize(customerName),
-      sanitize(phone),
+      sanitize(/^0\d{8,10}$/.test(String(phone).trim()) ? `'${String(phone).trim()}` : phone),
       sanitize(email),
       sanitize(address),
       sanitize(ward),
@@ -375,8 +393,12 @@ async function syncAll() {
     }
   })
 
-  // 3. Ghi dữ liệu vào Tab Đơn Hàng
+  // 3. Xóa dữ liệu cũ và ghi dữ liệu vào Tab Đơn Hàng
   console.log(`\n📝 3. Đang ghi dữ liệu vào tab "${TAB_ORDERS}"...`)
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId: SHEET_ID,
+    range: `'${TAB_ORDERS}'!A1:Z5000`,
+  })
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEET_ID,
     range: `'${TAB_ORDERS}'!A1:Z${orderRows.length}`,
@@ -385,8 +407,12 @@ async function syncAll() {
   })
   console.log(`   ✅ Đã đồng bộ thành công ${orderRows.length - 1} đơn hàng vào tab "${TAB_ORDERS}".`)
 
-  // 4. Ghi dữ liệu vào Tab Chi Tiết SP
+  // 4. Xóa dữ liệu cũ và ghi dữ liệu vào Tab Chi Tiết SP
   console.log(`\n📝 4. Đang ghi dữ liệu vào tab "${TAB_ORDER_PRODUCTS}"...`)
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId: SHEET_ID,
+    range: `'${TAB_ORDER_PRODUCTS}'!A1:Z5000`,
+  })
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEET_ID,
     range: `'${TAB_ORDER_PRODUCTS}'!A1:I${productRows.length}`,

@@ -51,6 +51,18 @@ export default function MessageList({ messages, isTyping, onProductSelect, recen
     return () => cancelAnimationFrame(rafId)
   }, [messages, isTyping])
 
+  // Render **in đậm** thành <strong> (không dùng dangerouslySetInnerHTML)
+  const renderInline = (line) =>
+    line.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+      /^\*\*[^*]+\*\*$/.test(part) ? (
+        <strong key={i} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <React.Fragment key={i}>{part}</React.Fragment>
+      )
+    )
+
   const formatMessageText = (text) => {
     if (!text) return null
     // Tách dòng để render đẹp
@@ -61,7 +73,7 @@ export default function MessageList({ messages, isTyping, onProductSelect, recen
       }
       return (
         <p key={idx} className="leading-relaxed mb-0.5 last:mb-0">
-          {line}
+          {renderInline(line)}
         </p>
       )
     })

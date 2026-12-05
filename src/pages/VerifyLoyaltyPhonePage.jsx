@@ -33,7 +33,13 @@ export default function VerifyLoyaltyPhonePage() {
   const stateVerificationId = location.state?.verificationId || searchParams.get('v') || ''
   const stateTelegramUrl = location.state?.telegramUrl || searchParams.get('tg') || ''
 
+  const statePurpose =
+    (location.state?.purpose || searchParams.get('purpose')) === 'login' ? 'login' : 'enrollment'
+
   const [phone, setPhone] = useState(statePhone)
+  const [purpose, setPurpose] = useState(statePurpose)
+  const [manualPhone, setManualPhone] = useState('')
+  const [manualPhoneError, setManualPhoneError] = useState('')
   const [fullName, setFullName] = useState(stateFullName)
   const [verificationId, setVerificationId] = useState(stateVerificationId)
   const [telegramUrl, setTelegramUrl] = useState(stateTelegramUrl)
@@ -74,6 +80,7 @@ export default function VerifyLoyaltyPhonePage() {
       try {
         const saved = JSON.parse(sessionStorage.getItem('qns_pending_loyalty_verification') || '{}')
         if (saved.phone) setPhone(saved.phone)
+        if (saved.purpose === 'login') setPurpose('login')
         if (saved.fullName) setFullName(saved.fullName)
         if (saved.verificationId) setVerificationId(saved.verificationId)
         if (saved.telegramUrl) setTelegramUrl(saved.telegramUrl)
@@ -102,7 +109,7 @@ export default function VerifyLoyaltyPhonePage() {
       body: JSON.stringify({
         phone: phone.trim(),
         fullName: fullName.trim() || undefined,
-        purpose: 'enrollment',
+        purpose,
       }),
     })
       .then((r) => r.json())
@@ -138,7 +145,21 @@ export default function VerifyLoyaltyPhonePage() {
     return () => {
       isMounted = false
     }
-  }, [phone, fullName, verificationId, searchParams, location.state])
+  }, [phone, fullName, verificationId, purpose, searchParams, location.state])
+
+  // Nhập SĐT thủ công khi truy cập trang mà chưa có số điện thoại
+  const handleRequestOtp = (e) => {
+    e?.preventDefault()
+    const clean = manualPhone.replace(/\s/g, '')
+    if (!/^(0|\+84)[0-9]{9}$/.test(clean)) {
+      setManualPhoneError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)')
+      return
+    }
+    setManualPhoneError('')
+    setError(null)
+    // Việc đặt phone sẽ kích hoạt effect tự động gửi OTP
+    setPhone(clean)
+  }
 
   // Tự động focus vào ô nhập mã
   useEffect(() => {
@@ -211,7 +232,7 @@ export default function VerifyLoyaltyPhonePage() {
         body: JSON.stringify({
           phone: phone.trim(),
           fullName: fullName.trim() || undefined,
-          purpose: 'enrollment',
+          purpose,
         }),
       })
 
@@ -257,7 +278,39 @@ export default function VerifyLoyaltyPhonePage() {
 
     setLoading(true)
 
+    const loginWithOtp = async () => {
+      const loginRes = await fetch('/api/loyalty/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          phone: phone.trim(),
+          otpCode: cleanOtp,
+        }),
+      })
+      const loginData = await loginRes.json()
+      if (loginRes.ok && loginData.success) {
+        sessionStorage.removeItem('qns_pending_loyalty_verification')
+        setSuccessMember(loginData.member)
+        try {
+          window.dispatchEvent(new CustomEvent('customer_auth_changed'))
+        } catch {}
+        return { ok: true }
+      }
+      return { ok: false, error: loginData.error }
+    }
+
     try {
+      // 0. Luồng đăng nhập hội viên cũ: không tạo mới, chỉ đăng nhập bằng OTP
+      if (purpose === 'login') {
+        const result = await loginWithOtp()
+        if (!result.ok) {
+          setError(result.error || 'Mã xác minh không chính xác hoặc đã hết hạn.')
+        }
+        setLoading(false)
+        return
+      }
+
       // 1. Gửi lệnh kích hoạt hội viên kèm mã OTP
       const res = await fetch('/api/loyalty/enroll', {
         method: 'POST',
@@ -275,21 +328,9 @@ export default function VerifyLoyaltyPhonePage() {
       const data = await res.json()
 
       // Nếu đã là hội viên từ trước: chuyển sang chế độ đăng nhập để kích hoạt phiên
-      if (!res.ok && data.code === 'ALREADY_MEMBER') {
-        const loginRes = await fetch('/api/loyalty/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            phone: phone.trim(),
-            otpCode: cleanOtp,
-          }),
-        })
-
-        const loginData = await loginRes.json()
-        if (loginRes.ok && loginData.success) {
-          sessionStorage.removeItem('qns_pending_loyalty_verification')
-          setSuccessMember(loginData.member)
+      if (!res.ok && (data.code === 'ALREADY_MEMBER' || data.code === 'RECORD_NOT_FOUND')) {
+        const result = await loginWithOtp()
+        if (result.ok) {
           setLoading(false)
           return
         }
@@ -382,15 +423,43 @@ export default function VerifyLoyaltyPhonePage() {
                       Xác Minh Số Điện Thoại
                     </h1>
                     <p className="text-xs sm:text-sm text-[#6C5F54] max-w-md mx-auto leading-relaxed">
-                      Mã xác nhận bảo mật đã được gửi tới tài khoản Telegram gắn với số điện thoại{' '}
-                      <strong className="text-[#631521] font-mono text-sm sm:text-base font-bold">
-                        {formatMaskedPhone(phone)}
-                      </strong>
+                      {phone ? (
+                        <>
+                          Mã xác nhận bảo mật đã được gửi tới tài khoản Telegram gắn với số điện thoại{' '}
+                          <strong className="text-[#631521] font-mono text-sm sm:text-base font-bold">
+                            {formatMaskedPhone(phone)}
+                          </strong>
+                        </>
+                      ) : (
+                        'Nhập số điện thoại hội viên để nhận mã xác thực qua Telegram.'
+                      )}
                     </p>
                   </div>
 
                   {/* NÚT BẤM CTA: MỞ TELEGRAM LẤY MÃ NGAY */}
-                  {sendingInitialOtp ? (
+                  {!phone ? (
+                    <form onSubmit={handleRequestOtp} className="space-y-3">
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={manualPhone}
+                        onChange={(e) => setManualPhone(e.target.value)}
+                        placeholder="Số điện thoại (VD: 0901234567)"
+                        className="w-full py-3 px-4 text-center text-base font-mono bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
+                      />
+                      {manualPhoneError && (
+                        <p className="text-[11px] text-center text-[#9B1C1C]">{manualPhoneError}</p>
+                      )}
+                      <button
+                        type="submit"
+                        className="w-full py-3 bg-[#631521] hover:bg-[#4A0D17] text-white rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                      >
+                        <Send className="w-4 h-4 text-[#D4AF37]" />
+                        <span>Nhận mã xác thực</span>
+                      </button>
+                    </form>
+                  ) : sendingInitialOtp ? (
                     <div className="p-4 bg-[#FAF5F0] border border-[#D4AF37]/50 rounded-[4px] flex items-center gap-3">
                       <Loader2 className="w-5 h-5 text-[#631521] animate-spin shrink-0" />
                       <div className="text-xs text-[#2C201A]">
@@ -480,6 +549,7 @@ export default function VerifyLoyaltyPhonePage() {
                     </motion.div>
                   )}
 
+                  {phone && (<>
                   {/* FORM NHẬP 6 CHỮ SỐ */}
                   <form onSubmit={handleVerify} className="space-y-4">
                     <div>
@@ -551,6 +621,7 @@ export default function VerifyLoyaltyPhonePage() {
                       Đổi số điện thoại khác
                     </Link>
                   </div>
+                  </>)}
                 </div>
               </motion.div>
             ) : (

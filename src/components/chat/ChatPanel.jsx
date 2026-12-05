@@ -98,21 +98,26 @@ export default function ChatPanel({ isOpen, onClose }) {
   }
 
   // Tiếp nhận thông báo khi khách gửi thành công ý kiến / phàn nàn / yêu cầu
-  const handleFeedbackSubmitted = ({ type, name, phone }) => {
+  const handleFeedbackSubmitted = ({ feedbackId, type, name, phone, email }) => {
     const typeMap = {
       suggestion: 'đóng góp ý kiến',
       complaint: 'phàn nàn / khiếu nại',
       request: 'yêu cầu riêng',
     }
     const typeText = typeMap[type] || 'ý kiến'
+    const contactNote = phone
+      ? ` và sẽ liên hệ hỗ trợ qua số ${phone}`
+      : email
+        ? ` và sẽ phản hồi qua email ${email}`
+        : ''
+    const refNote = feedbackId ? ` (Mã tham chiếu: ${feedbackId})` : ''
     const botMsg = {
       id: `msg_fb_${Date.now()}`,
       role: 'assistant',
-      content: `Dạ em xin chân thành cảm ơn ${name || 'anh/chị'} đã gửi ${typeText}! Ban Quản Trị QuanNguyenS đã tiếp nhận và sẽ liên hệ hỗ trợ chu đáo qua số ${phone} ạ.`,
+      content: `Dạ em xin chân thành cảm ơn ${name || 'anh/chị'} đã gửi ${typeText}${refNote}! Ban Quản Trị QuanNguyenS đã lưu ghi nhận${contactNote} ạ.`,
       time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
     }
     setMessages((prev) => [...prev, botMsg])
-    setShowFeedback(false)
   }
 
   // Gửi tin nhắn với độ trễ tối thiểu 2 giây như nhân viên thật đang soạn
@@ -182,7 +187,7 @@ export default function ChatPanel({ isOpen, onClose }) {
           message: query,
           history: historyPayload,
         }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(14000),
       })
 
       const data = await res.json()

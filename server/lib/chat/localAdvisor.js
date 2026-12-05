@@ -64,9 +64,7 @@ function extractBodyMeasurements(text) {
 function adviseSize(weight, height) {
   if (!weight && !height) return null
 
-  const daybreakSizes = getProductBySlugOrId('feliz-set')?.sizes?.join(', ') || 'S, M'
-  const stillwaterSizes = getProductBySlugOrId('galaxia-set')?.sizes?.join(', ') || 'S, M'
-  const blancaSizes = getProductBySlugOrId('blanca-set')?.sizes?.join(', ') || getProductBySlugOrId('the-hearth-set')?.sizes?.join(', ') || 'S, M'
+  const blancaSizes = getProductBySlugOrId('blanca-set')?.sizes?.join(', ') || 'S, M'
 
   if (weight && weight <= 50) {
     return {
@@ -183,14 +181,11 @@ export function generateLocalAdvisorResponse(message, context = {}) {
 
   // 3. Hỏi chi tiết mẫu FELIZ SET (Màu Đỏ)
   if (
-    norm.includes('daybreak') ||
     norm.includes('feliz') ||
     norm.includes('mau do') ||
     norm.includes('set do') ||
     norm.includes('bo do') ||
-    norm.includes('soc hong') ||
-    norm.includes('mau hong') ||
-    ((norm.includes('490') || norm.includes('698') || norm.includes('798')) && !norm.includes('blanca') && !norm.includes('hearth') && !norm.includes('stillwater'))
+    norm.includes('698')
   ) {
     return {
       reply:
@@ -215,15 +210,12 @@ export function generateLocalAdvisorResponse(message, context = {}) {
 
   // 4. Hỏi chi tiết mẫu GALAXIA SET (Caro Navy)
   if (
-    norm.includes('stillwater') ||
     norm.includes('galaxia') ||
     norm.includes('caro navy') ||
     norm.includes('caro') ||
     norm.includes('navy') ||
     norm.includes('co v') ||
-    norm.includes('550') ||
-    norm.includes('498') ||
-    norm.includes('598') || norm.includes('658')
+    norm.includes('498')
   ) {
     return {
       reply:
@@ -241,7 +233,7 @@ export function generateLocalAdvisorResponse(message, context = {}) {
         price: 498000,
         slug: 'galaxia-set',
         preOrder: false,
-        image: '/images/hero-slide-02.jpg',
+        image: '/images/classic-set-navy-main.jpg',
       },
     }
   }
@@ -249,18 +241,14 @@ export function generateLocalAdvisorResponse(message, context = {}) {
   // 5. Hỏi chi tiết mẫu BLANCA SET (Sắc Trắng)
   if (
     norm.includes('blanca') ||
-    norm.includes('hearth') ||
     norm.includes('mau trang') ||
     norm.includes('set trang') ||
     norm.includes('bo trang') ||
     norm.includes('pure white') ||
     norm.includes('white') ||
-    norm.includes('soc nau') ||
-    norm.includes('mau nau') ||
     norm.includes('wide leg') ||
     norm.includes('ong rong') ||
-    norm.includes('989') ||
-    norm.includes('750')
+    norm.includes('989')
   ) {
     return {
       reply:
@@ -397,7 +385,7 @@ export function generateLocalAdvisorResponse(message, context = {}) {
         price: 498000,
         slug: 'galaxia-set',
         preOrder: false,
-        image: '/images/hero-slide-02.jpg',
+        image: '/images/classic-set-navy-main.jpg',
       },
     }
   }

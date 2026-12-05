@@ -110,6 +110,95 @@ export const CLIENT_LANDMARKS = {
   'nội bài': 33.5,
 }
 
+// 3b. Địa chỉ Hà Nội 2 cấp (bỏ trống Quận/Huyện): đối chiếu theo Phường/Xã để chặn lách luật COD 30km
+// Chỉ đối chiếu với trường Phường/Xã (không dùng địa chỉ chi tiết để tránh trùng tên đường như "Trần Hưng Đạo")
+function stripTones(str = '') {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+}
+
+function includesTermOrAscii(text, term) {
+  if (!text || !term) return false
+  if (text.includes(term)) return true
+  const asciiTerm = stripTones(term)
+  if (asciiTerm.includes(' ') || asciiTerm.length >= 5) {
+    return stripTones(text).includes(asciiTerm)
+  }
+  return false
+}
+
+const HANOI_FAR_SUBURBAN_TERMS = [
+  'ba vì', 'quảng oai', 'vật lại', 'cổ đô', 'cẩm đà', 'suối hai', 'bất bạt', 'yên bài', 'minh châu', 'tây đằng',
+  'minh quang', 'tản lĩnh', 'vân hòa', 'sơn tây', 'tùng thiện', 'đoài phương', 'đường lâm', 'trung hưng',
+  'phúc thọ', 'phúc lộc', 'hát môn', 'thạch thất', 'liên quan', 'hòa lạc', 'yên xuân', 'tây phương', 'hạ bằng',
+  'quốc oai', 'kiều phú', 'phú cát', 'hưng đạo', 'chương mỹ', 'chúc sơn', 'xuân mai', 'miếu môn', 'phú nghĩa',
+  'quảng bị', 'trần phú', 'hòa phú', 'ứng hòa', 'vân đình', 'ứng thiên', 'hòa xá', 'mỹ đức', 'hương sơn',
+  'phúc sơn', 'hồng sơn', 'mỹ lâm', 'đại nghĩa', 'phú xuyên', 'phượng dực', 'chuyên mỹ', 'đại xuyên', 'sóc sơn',
+  'nội bài', 'trung giã', 'kim anh', 'đa phúc', 'minh phú', 'mê linh', 'quang minh', 'yên lãng', 'tiến thắng',
+  'chi đông',
+]
+const HANOI_NEAR_SUBURBAN_TERMS = [
+  'gia lâm', 'bát tràng', 'phù đổng', 'thuận an', 'kiêu kỵ', 'đa tốn', 'dương xá', 'cổ bi', 'ninh hiệp',
+  'đông anh', 'thiên lộc', 'vĩnh thanh', 'phúc thịnh', 'thư lâm', 'hải bối', 'vĩnh ngọc', 'cổ loa', 'xuân canh',
+  'đông hội', 'thanh trì', 'đại thanh', 'ngọc hồi', 'nam phù', 'tân triều', 'tứ hiệp', 'ngũ hiệp', 'vĩnh quỳnh',
+  'tả thanh oai', 'thường tín', 'thượng phúc', 'chương dương', 'hồng vân', 'nhị khê', 'duyên thái', 'văn bình',
+  'thanh oai', 'bình minh', 'tam hưng', 'dân hòa', 'cự khê', 'bích hòa', 'hoài đức', 'dương hòa', 'sơn đồng',
+  'an khánh', 'an thượng', 'vân côn', 'la phù', 'di trạch', 'vân canh', 'đan phượng', 'ô diên', 'liên minh',
+  'thị trấn phùng', 'tân lập', 'tân hội',
+]
+const HANOI_INNER_WARD_TERMS = [
+  'vĩnh tuy', 'minh khai', 'bạch mai', 'phố huế', 'trương định', 'tương mai', 'định công', 'đại kim', 'giáp bát',
+  'yên sở', 'lĩnh nam', 'cửa nam', 'tràng tiền', 'hàng bạc', 'hàng bông', 'hàng đào', 'cát linh', 'văn miếu',
+  'láng', 'ô chợ dừa', 'kim liên', 'phương mai', 'khâm thiên', 'trung liệt', 'láng hạ', 'ngọc hà', 'giảng võ',
+  'đội cấn', 'liễu giai', 'thành công', 'kim mã', 'phú thượng', 'nhật tân', 'quảng an', 'xuân la', 'yên phụ',
+  'bưởi', 'thụy khuê', 'hồng hà', 'bồ đề', 'việt hưng', 'phúc lợi', 'ngọc thụy', 'sài đồng', 'thạch bàn',
+  'dịch vọng', 'nghĩa đô', 'nghĩa tân', 'mai dịch', 'quan hoa', 'yên hòa', 'trung hòa', 'khương đình',
+  'phương liệt', 'nhân chính', 'thượng đình', 'khương trung', 'dương nội', 'yên nghĩa', 'phú lương', 'kiến hưng',
+  'văn quán', 'mộ lao', 'phúc la', 'hà cầu', 'quang trung', 'la khê', 'vạn phúc', 'tây tựu', 'phú diễn',
+  'xuân đỉnh', 'đông ngạc', 'thượng cát', 'cổ nhuế', 'mỹ đình', 'tây mỗ', 'đại mỗ', 'xuân phương', 'cầu diễn',
+  'mễ trì', 'trung văn',
+]
+
+function wardMatchesAny(ward, terms) {
+  return terms.some((t) => includesTermOrAscii(ward, t))
+}
+
+/**
+ * Hà Nội, Quận/Huyện bỏ trống (địa chỉ 2 cấp): quyết định theo Phường/Xã, fail-closed nếu không xác thực được.
+ * @returns {{distanceKm:number, matchedName:string, precision:string, confidence:number}}
+ */
+function resolveHanoiBlankDistrict(raw) {
+  const ward = String(raw.ward || '')
+  const address = String(raw.address || '')
+  if (!ward && !address) {
+    return {
+      precision: 'CITY_CENTER_FALLBACK',
+      distanceKm: 5.5,
+      confidence: 0.8,
+      matchedName: 'Trung tâm Hà Nội',
+      lat: 21.0285,
+      lng: 105.8542,
+    }
+  }
+  if (wardMatchesAny(ward, HANOI_FAR_SUBURBAN_TERMS)) {
+    return { precision: 'WARD_LEVEL_FAR', distanceKm: 42.0, confidence: 0.85, matchedName: 'Xã/huyện ngoại thành xa (>30km)', lat: null, lng: null, isFarProvince: true }
+  }
+  if (wardMatchesAny(ward, HANOI_NEAR_SUBURBAN_TERMS)) {
+    return { precision: 'WARD_LEVEL_NEAR', distanceKm: 18.5, confidence: 0.8, matchedName: 'Vùng ven đô (<30km)', lat: null, lng: null }
+  }
+  if (/(^|\s)(xã|thị trấn)\s/.test(ward)) {
+    return { precision: 'UNVERIFIED_RURAL_FALLBACK', distanceKm: 35.0, confidence: 0.5, matchedName: 'Xã chưa xác thực cự ly', lat: null, lng: null, isFarProvince: true }
+  }
+  if (/^phường\s/.test(ward) || wardMatchesAny(ward, HANOI_INNER_WARD_TERMS)) {
+    return { precision: 'WARD_LEVEL_INNER', distanceKm: 8.5, confidence: 0.8, matchedName: 'Phường nội thành Hà Nội', lat: null, lng: null }
+  }
+  return { precision: 'UNVERIFIED_WARD_FALLBACK', distanceKm: 35.0, confidence: 0.5, matchedName: 'Phường/Xã chưa xác thực cự ly', lat: null, lng: null, isFarProvince: true }
+}
+
 /**
  * Phân tích địa chỉ và tính toán khoảng cách so với kho Hai Bà Trưng, Hà Nội bằng AI Multi-Agent Logic
  * @param {Object} param0 { address, ward, district, city }
@@ -212,7 +301,7 @@ export function evaluateCodEligibility({ address = '', ward = '', district = '',
   // Tìm quận huyện phù hợp
   let matchedDistrictKey = null
   for (const districtKey of Object.keys(HANOI_DISTRICTS_DISTANCE)) {
-    if (normDistrict.includes(districtKey) || fullText.includes(districtKey)) {
+    if (includesTermOrAscii(normDistrict, districtKey) || includesTermOrAscii(fullText, districtKey)) {
       matchedDistrictKey = districtKey
       break
     }
@@ -243,27 +332,48 @@ export function evaluateCodEligibility({ address = '', ward = '', district = '',
     }
   }
 
-  // Nếu khách chưa nhập cụ thể quận huyện tại Hà Nội -> Mặc định trung tâm Hà Nội (~5km)
-  if (!normDistrict || normDistrict.length < 2) {
+  // Địa chỉ 2 cấp (Quận/Huyện bỏ trống) hoặc Quận/Huyện lạ: đối chiếu Phường/Xã, fail-closed nếu không xác thực được
+  const blank = resolveHanoiBlankDistrict({ address: normAddress, ward: normWard })
+  const destinationText = `${address ? address + ', ' : ''}${ward ? ward + ', ' : ''}${district ? district + ', ' : ''}${city}`
+  const buildResult = (info, method) => {
+    const allowed = info.distanceKm <= SHOP_ORIGIN.maxCodRadiusKm
     return {
-      distanceKm: 4.5,
-      isCodAllowed: true,
+      distanceKm: info.distanceKm,
+      isCodAllowed: allowed,
+      needsMoreInfo: false,
       maxCodRadiusKm: SHOP_ORIGIN.maxCodRadiusKm,
       origin: SHOP_ORIGIN.address,
-      destination: city,
-      message: 'Vui lòng nhập quận/huyện để kiểm tra cự ly chính xác.',
-      method: 'hanoi_city_center',
+      destination: destinationText,
+      message: allowed
+        ? `Địa chỉ cách kho Hai Bà Trưng, Hà Nội ~${info.distanceKm}km (Đủ điều kiện Ship COD).`
+        : 'Không xác thực được địa chỉ nằm trong bán kính 30km hoặc địa chỉ vượt quá 30km (không hỗ trợ Ship COD). Vui lòng thanh toán qua VietQR.',
+      method,
     }
   }
 
-  // Mặc định bán kính 30km Hà Nội nếu quận chưa khớp
-  return {
-    distanceKm: 8.5,
-    isCodAllowed: true,
-    maxCodRadiusKm: SHOP_ORIGIN.maxCodRadiusKm,
-    origin: SHOP_ORIGIN.address,
-    destination: `${district}, ${city}`,
-    message: 'Địa chỉ nằm trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội (Hỗ trợ Ship COD).',
-    method: 'hanoi_fallback',
+  if (blank.precision === 'WARD_LEVEL_FAR' || blank.precision === 'WARD_LEVEL_NEAR') {
+    return buildResult(blank, 'hanoi_ward_resolver')
   }
+
+  const hasDistrictText = normDistrict.replace(/quận|huyện|thị xã|thành phố|hà nội|ha noi/g, '').trim().length > 0
+  if (hasDistrictText) {
+    return buildResult({ distanceKm: 35.0 }, 'hanoi_unverified_district')
+  }
+
+  // Nếu khách chưa nhập cụ thể phường/xã hoặc quận/huyện tại Hà Nội -> Chưa đủ dữ liệu để kết luận COD
+  if ((!normDistrict || normDistrict.length < 2) && (!normWard || normWard.length < 2)) {
+    return {
+      distanceKm: null,
+      isCodAllowed: true,
+      needsMoreInfo: true,
+      maxCodRadiusKm: SHOP_ORIGIN.maxCodRadiusKm,
+      origin: SHOP_ORIGIN.address,
+      destination: city,
+      message: 'Vui lòng nhập Phường/Xã hoặc Quận/Huyện để kiểm tra chính xác điều kiện Ship COD (bán kính 30km).',
+      method: 'hanoi_needs_more_info',
+    }
+  }
+
+  // Phường nội thành → cho phép COD; Xã/Phường lạ chưa xác thực → fail-closed
+  return buildResult(blank, 'hanoi_ward_resolver')
 }

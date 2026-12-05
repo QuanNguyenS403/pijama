@@ -109,6 +109,76 @@ export const NEARBY_PROVINCES_MAP = {
   'tp bắc ninh':{ dist: 35.0, lat: 21.1825, lng: 106.0725, allowed: false },
 }
 
+// 3b. Địa chỉ Hà Nội 2 cấp (bỏ trống Quận/Huyện): đối chiếu theo Phường/Xã để chặn lách luật COD 30km
+// Chỉ đối chiếu với trường Phường/Xã (không dùng địa chỉ chi tiết để tránh trùng tên đường như "Trần Hưng Đạo")
+const HANOI_FAR_SUBURBAN_TERMS = [
+  'ba vì', 'quảng oai', 'vật lại', 'cổ đô', 'cẩm đà', 'suối hai', 'bất bạt', 'yên bài', 'minh châu', 'tây đằng',
+  'minh quang', 'tản lĩnh', 'vân hòa', 'sơn tây', 'tùng thiện', 'đoài phương', 'đường lâm', 'trung hưng',
+  'phúc thọ', 'phúc lộc', 'hát môn', 'thạch thất', 'liên quan', 'hòa lạc', 'yên xuân', 'tây phương', 'hạ bằng',
+  'quốc oai', 'kiều phú', 'phú cát', 'hưng đạo', 'chương mỹ', 'chúc sơn', 'xuân mai', 'miếu môn', 'phú nghĩa',
+  'quảng bị', 'trần phú', 'hòa phú', 'ứng hòa', 'vân đình', 'ứng thiên', 'hòa xá', 'mỹ đức', 'hương sơn',
+  'phúc sơn', 'hồng sơn', 'mỹ lâm', 'đại nghĩa', 'phú xuyên', 'phượng dực', 'chuyên mỹ', 'đại xuyên', 'sóc sơn',
+  'nội bài', 'trung giã', 'kim anh', 'đa phúc', 'minh phú', 'mê linh', 'quang minh', 'yên lãng', 'tiến thắng',
+  'chi đông',
+]
+const HANOI_NEAR_SUBURBAN_TERMS = [
+  'gia lâm', 'bát tràng', 'phù đổng', 'thuận an', 'kiêu kỵ', 'đa tốn', 'dương xá', 'cổ bi', 'ninh hiệp',
+  'đông anh', 'thiên lộc', 'vĩnh thanh', 'phúc thịnh', 'thư lâm', 'hải bối', 'vĩnh ngọc', 'cổ loa', 'xuân canh',
+  'đông hội', 'thanh trì', 'đại thanh', 'ngọc hồi', 'nam phù', 'tân triều', 'tứ hiệp', 'ngũ hiệp', 'vĩnh quỳnh',
+  'tả thanh oai', 'thường tín', 'thượng phúc', 'chương dương', 'hồng vân', 'nhị khê', 'duyên thái', 'văn bình',
+  'thanh oai', 'bình minh', 'tam hưng', 'dân hòa', 'cự khê', 'bích hòa', 'hoài đức', 'dương hòa', 'sơn đồng',
+  'an khánh', 'an thượng', 'vân côn', 'la phù', 'di trạch', 'vân canh', 'đan phượng', 'ô diên', 'liên minh',
+  'thị trấn phùng', 'tân lập', 'tân hội',
+]
+const HANOI_INNER_WARD_TERMS = [
+  'vĩnh tuy', 'minh khai', 'bạch mai', 'phố huế', 'trương định', 'tương mai', 'định công', 'đại kim', 'giáp bát',
+  'yên sở', 'lĩnh nam', 'cửa nam', 'tràng tiền', 'hàng bạc', 'hàng bông', 'hàng đào', 'cát linh', 'văn miếu',
+  'láng', 'ô chợ dừa', 'kim liên', 'phương mai', 'khâm thiên', 'trung liệt', 'láng hạ', 'ngọc hà', 'giảng võ',
+  'đội cấn', 'liễu giai', 'thành công', 'kim mã', 'phú thượng', 'nhật tân', 'quảng an', 'xuân la', 'yên phụ',
+  'bưởi', 'thụy khuê', 'hồng hà', 'bồ đề', 'việt hưng', 'phúc lợi', 'ngọc thụy', 'sài đồng', 'thạch bàn',
+  'dịch vọng', 'nghĩa đô', 'nghĩa tân', 'mai dịch', 'quan hoa', 'yên hòa', 'trung hòa', 'khương đình',
+  'phương liệt', 'nhân chính', 'thượng đình', 'khương trung', 'dương nội', 'yên nghĩa', 'phú lương', 'kiến hưng',
+  'văn quán', 'mộ lao', 'phúc la', 'hà cầu', 'quang trung', 'la khê', 'vạn phúc', 'tây tựu', 'phú diễn',
+  'xuân đỉnh', 'đông ngạc', 'thượng cát', 'cổ nhuế', 'mỹ đình', 'tây mỗ', 'đại mỗ', 'xuân phương', 'cầu diễn',
+  'mễ trì', 'trung văn',
+]
+
+function wardMatchesAny(ward, terms) {
+  return terms.some((t) => includesTermOrAscii(ward, t))
+}
+
+/**
+ * Hà Nội, Quận/Huyện bỏ trống (địa chỉ 2 cấp): quyết định theo Phường/Xã, fail-closed nếu không xác thực được.
+ * @returns {{distanceKm:number, matchedName:string, precision:string, confidence:number}}
+ */
+function resolveHanoiBlankDistrict(raw) {
+  const ward = String(raw.ward || '')
+  const address = String(raw.address || '')
+  if (!ward && !address) {
+    return {
+      precision: 'CITY_CENTER_FALLBACK',
+      distanceKm: 5.5,
+      confidence: 0.8,
+      matchedName: 'Trung tâm Hà Nội',
+      lat: 21.0285,
+      lng: 105.8542,
+    }
+  }
+  if (wardMatchesAny(ward, HANOI_FAR_SUBURBAN_TERMS)) {
+    return { precision: 'WARD_LEVEL_FAR', distanceKm: 42.0, confidence: 0.85, matchedName: 'Xã/huyện ngoại thành xa (>30km)', lat: null, lng: null, isFarProvince: true }
+  }
+  if (wardMatchesAny(ward, HANOI_NEAR_SUBURBAN_TERMS)) {
+    return { precision: 'WARD_LEVEL_NEAR', distanceKm: 18.5, confidence: 0.8, matchedName: 'Vùng ven đô (<30km)', lat: null, lng: null }
+  }
+  if (/(^|\s)(xã|thị trấn)\s/.test(ward)) {
+    return { precision: 'UNVERIFIED_RURAL_FALLBACK', distanceKm: 35.0, confidence: 0.5, matchedName: 'Xã chưa xác thực cự ly', lat: null, lng: null, isFarProvince: true }
+  }
+  if (/^phường\s/.test(ward) || wardMatchesAny(ward, HANOI_INNER_WARD_TERMS)) {
+    return { precision: 'WARD_LEVEL_INNER', distanceKm: 8.5, confidence: 0.8, matchedName: 'Phường nội thành Hà Nội', lat: null, lng: null }
+  }
+  return { precision: 'UNVERIFIED_WARD_FALLBACK', distanceKm: 35.0, confidence: 0.5, matchedName: 'Phường/Xã chưa xác thực cự ly', lat: null, lng: null, isFarProvince: true }
+}
+
 // 4. Các tỉnh thành xa toàn quốc (Cự ly đường bộ ước tính từ Hà Nội)
 export const PROVINCES_LONG_DISTANCE_MAP = {
   'hồ chí minh': 1680,
@@ -421,13 +491,15 @@ class SpatialGeocodingAgent {
           isFarProvince: true,
         }
       }
+      const blank = resolveHanoiBlankDistrict(raw)
       return {
-        precision: 'CITY_CENTER_FALLBACK',
-        lat: 21.0285,
-        lng: 105.8542,
-        directDistanceKm: 5.5,
-        confidence: 0.80,
-        matchedName: 'Trung tâm Hà Nội',
+        precision: blank.precision,
+        lat: blank.lat,
+        lng: blank.lng,
+        directDistanceKm: blank.distanceKm,
+        confidence: blank.confidence,
+        matchedName: blank.matchedName,
+        ...(blank.isFarProvince ? { isFarProvince: true } : {}),
       }
     }
 

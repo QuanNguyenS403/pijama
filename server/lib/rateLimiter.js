@@ -1,8 +1,11 @@
 /**
  * Lightweight IP-based Sliding Window Rate Limiter Middleware
- * Sử dụng req.ip an toàn (đã qua trust proxy 1), chống giả mạo X-Forwarded-For
+ * Sử dụng getClientIp(req) hỗ trợ Cloudflare (khi TRUST_CLOUDFLARE=true) & giới hạn kích thước Map chống OOM.
  */
+import { getClientIp } from './clientIp.js'
+
 const requestRecords = new Map()
+const MAX_RATE_LIMIT_KEYS = 10000
 
 // Dọn dẹp cache IP cũ định kỳ mỗi 5 phút
 const cleanupInterval = setInterval(() => {
@@ -36,11 +39,7 @@ export function createRateLimiter({
   keyGenerator = null,
 } = {}) {
   return (req, res, next) => {
-    // Lấy địa chỉ IP thật tin cậy của client từ Express trust proxy
-    let ip = req.ip || req.socket?.remoteAddress || 'unknown-ip'
-    if (process.env.NODE_ENV !== 'production' && req.headers['x-forwarded-for'] && !req.app?.get('trust proxy')) {
-      ip = req.headers['x-forwarded-for'].split(',')[0].trim()
-    }
+    const ip = getClientIp(req)
     const identifier = typeof keyGenerator === 'function' ? keyGenerator(req) : ip
     const key = `${req.baseUrl || req.path}:${identifier}`
     const now = Date.now()
@@ -72,6 +71,10 @@ export function createRateLimiter({
     }
 
     timestamps.push(now)
+    if (!requestRecords.has(key) && requestRecords.size >= MAX_RATE_LIMIT_KEYS) {
+      const oldestKey = requestRecords.keys().next().value
+      if (oldestKey !== undefined) requestRecords.delete(oldestKey)
+    }
     requestRecords.set(key, timestamps)
     if (typeof next === 'function') {
       next()

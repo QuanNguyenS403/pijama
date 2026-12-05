@@ -83,10 +83,11 @@ export async function sendReviewInviteEmail(order, options = {}) {
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Cảm nhận của bạn về ${productName} — QuanNguyenS</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 40px 15px;">
@@ -95,7 +96,7 @@ export async function sendReviewInviteEmail(order, options = {}) {
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     QuanNguyenS
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">

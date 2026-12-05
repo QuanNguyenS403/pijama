@@ -723,6 +723,10 @@ export default function AccountPage() {
                   <h1 className="text-xl sm:text-2xl font-bold text-[#1A1614] text-center tracking-normal uppercase mb-2">
                     ĐĂNG KÝ TÀI KHOẢN
                   </h1>
+                  <p className="text-xs text-[#6B5D54] text-center mb-3 leading-relaxed">
+                    Dùng Email hoặc Google để lưu đơn hàng &amp; nhận mã chào mừng. (Tích điểm hội viên sử dụng SĐT + OTP riêng tại{' '}
+                    <Link to="/hoi-vien" className="text-[#631521] font-semibold underline">Chương trình Hội viên</Link>.)
+                  </p>
                   <p className="text-xs sm:text-sm text-[#333333] text-center mb-6">
                     Bạn đã có tài khoản ?{' '}
                     <button

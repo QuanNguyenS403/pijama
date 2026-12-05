@@ -1,5 +1,6 @@
 // server/lib/adminOrdersHandler.js
-import { orderPersistence } from './orderPersistence.js'
+import { orderPersistence, fetchOrderFromSupabaseById } from './orderPersistence.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
 import { searchOrdersFromSheet, updateOrderStatusInSheet } from './googleSheets.js'
 import { sendConfirmedEmail, sendShippedEmail, sendCancelledEmail } from './emailStatusUpdates.js'
 import { broadcastOrderUpdate } from './orderEvents.js'
@@ -205,6 +206,15 @@ export async function handleSyncBatchOrders(orderIds = []) {
     return { success: true, orders: [] }
   }
 
+  if (isSupabaseRestoreDegraded()) {
+    return {
+      success: false,
+      status: 503,
+      code: 'STORAGE_RESTORE_DEGRADED',
+      error: 'Hệ thống đang đồng bộ dữ liệu đơn hàng, vui lòng thử lại sau giây lát.',
+    }
+  }
+
   const resultOrders = []
   const missingIds = []
 
@@ -217,10 +227,28 @@ export async function handleSyncBatchOrders(orderIds = []) {
     }
   }
 
+  // Thử tra cứu trực tiếp từ Supabase trước khi gọi Google Sheets
+  let sheetLookupIds = missingIds
   if (missingIds.length > 0) {
+    sheetLookupIds = []
+    for (const id of missingIds) {
+      try {
+        const sbRes = await fetchOrderFromSupabaseById(id)
+        if (sbRes?.order) {
+          resultOrders.push(formatPublicBatchSyncOrder(sbRes.order))
+          continue
+        }
+      } catch (err) {
+        console.warn('handleSyncBatchOrders supabase lookup error:', err.message)
+      }
+      sheetLookupIds.push(id)
+    }
+  }
+
+  if (sheetLookupIds.length > 0) {
     try {
       const { searchOrdersByIdsFromSheet } = await import('./googleSheets.js')
-      const sheetOrders = await searchOrdersByIdsFromSheet(missingIds)
+      const sheetOrders = await searchOrdersByIdsFromSheet(sheetLookupIds)
       for (const order of sheetOrders) {
         if (order && (order.orderId || order.id)) {
           const formatted = formatPublicBatchSyncOrder(order)

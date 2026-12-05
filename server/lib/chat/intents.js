@@ -152,7 +152,7 @@ export function processTier0Intent(message, context = {}) {
       handled: true,
       intentName: 'POLICY_SHIPPING',
       reply:
-        'Dạ QuanNguyenS MIỄN PHÍ VẬN CHUYỂN toàn quốc cho đơn hàng từ 500.000đ trở lên ạ! Đơn dưới 500.000đ áp dụng phí ship đồng giá tiêu chuẩn 30.000đ.\n\n• Nội thành Hà Nội: 1–2 ngày làm việc.\n• Tỉnh thành khác: 2–4 ngày làm việc.\n• Dòng đặt may thủ công (Pre-order): 7–10 ngày làm việc.\nĐặc biệt, quý khách được đồng kiểm gói hàng cùng nhân viên bưu tá trước khi nhận nhé ạ!' +
+        'Dạ QuanNguyenS MIỄN PHÍ VẬN CHUYỂN toàn quốc cho đơn hàng từ 500.000đ trở lên ạ! Đơn dưới 500.000đ áp dụng phí ship đồng giá tiêu chuẩn 30.000đ.\n\n• Hàng có sẵn: 2–4 ngày làm việc kể từ khi xác nhận đơn.\n• Dòng đặt may thủ công (Pre-order): 7–10 ngày làm việc.\n• Đơn hỗn hợp chọn giao tách 2 đợt phụ thu thêm 30.000đ.\nĐặc biệt, quý khách được đồng kiểm gói hàng cùng nhân viên bưu tá trước khi nhận nhé ạ!' +
         upsellNote,
       quickReplies: ['Chính sách đổi trả', 'Xem mẫu sleepwear', 'Thanh toán VietQR'],
       usedTier: 'tier-0',
@@ -198,7 +198,7 @@ export function processTier0Intent(message, context = {}) {
       handled: true,
       intentName: 'POLICY_RETURN',
       reply:
-        'Dạ QuanNguyenS cam kết đồng hành cùng trải nghiệm của anh/chị với chính sách đổi trả trong vòng 30 ngày kể từ khi nhận hàng nếu có bất kỳ điểm nào chưa ưng ý về chất lượng vải hay đường may. Trong trường hợp cần chỉnh sửa thông tin hoặc đổi size trước khi xuất kho, anh/chị có thể báo shop trong vòng 1 giờ sau khi đặt hàng nhé ạ!',
+        'Dạ QuanNguyenS hỗ trợ đổi hàng 01 lần trong 07 ngày (miễn phí ship 2 chiều nếu lỗi NSX; khách chịu phí ship 2 chiều nếu đổi theo nhu cầu) và trả hàng gửi yêu cầu trong 03 ngày (gửi lại trong 02 ngày) theo đúng chính sách của shop ạ.',
       quickReplies: ['Tư vấn chọn size chuẩn', 'Hotline hỗ trợ', 'Gặp chủ shop'],
       usedTier: 'tier-0',
     }

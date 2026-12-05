@@ -1,3 +1,5 @@
+import { fetchWithResilience, redactSecretsInText } from '../../httpClient.js'
+
 /**
  * Google Gemini Provider (Free Tier via Google AI Studio)
  * Sử dụng native fetch, không yêu cầu thư viện bên ngoài.
@@ -46,16 +48,18 @@ export async function generateGemini({
     },
   }
 
-  const res = await fetch(url, {
+  const res = await fetchWithResilience(url, {
+    provider: 'gemini',
+    timeoutMs: 4500,
+    retries: 0,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(4500),
   })
 
   if (!res.ok) {
     const errorBody = await res.text()
-    const error = new Error(`Gemini API Error ${res.status}: ${errorBody.slice(0, 300)}`)
+    const error = new Error(redactSecretsInText(`Gemini API Error ${res.status}: ${errorBody.slice(0, 300)}`))
     error.status = res.status
     error.provider = 'gemini'
     throw error

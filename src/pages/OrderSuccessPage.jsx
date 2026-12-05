@@ -30,7 +30,6 @@ export default function OrderSuccessPage() {
   // Lấy dữ liệu order từ location state, sessionStorage hoặc kho lưu trữ bảo vệ
   // Trạng thái xác thực độc lập từ máy chủ (WP7 / Invariant I1)
   const [serverPhase, setServerPhase] = useState(null)
-  const [isValidatingServer, setIsValidatingServer] = useState(true)
 
   const [order, setOrder] = useState(() => {
     if (location.state?.order) return location.state.order
@@ -237,16 +236,20 @@ export default function OrderSuccessPage() {
               {isBankTransfer && effectivePhase !== 'PAID' ? (
                 effectivePhase === 'EXPIRED' ? 'MÃ QR HẾT HIỆU LỰC' :
                 'CHƯA HOÀN TẤT THANH TOÁN'
+              ) : order?.status === 'PENDING' ? (
+                'ĐÃ TIẾP NHẬN ĐƠN HÀNG'
               ) : (
-                'XÁC NHẬN ĐƠN HÀNG'
+                'ĐÃ XÁC NHẬN ĐƠN HÀNG'
               )}
             </span>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-wide relative z-10">
               {isBankTransfer && effectivePhase !== 'PAID' ? (
                 effectivePhase === 'EXPIRED' ? 'Đơn Hàng Chưa Hoàn Tất' :
                 'Đang Chờ Chuyển Khoản'
+              ) : order?.status === 'PENDING' ? (
+                'Đã Nhận Đơn — Chờ Shop Xác Nhận'
               ) : (
-                'Đặt Hàng Thành Công!'
+                'Đơn Hàng Đã Được Xác Nhận!'
               )}
             </h1>
             <div className="inline-flex items-center gap-2 mt-3 bg-black/25 px-4 py-1.5 rounded-full border border-white/20 relative z-10">
@@ -323,7 +326,7 @@ export default function OrderSuccessPage() {
                         <span>🎉</span> Đơn hàng đã giao nhận thành công!
                       </p>
                       <p className="text-[#1B5E20] font-normal leading-relaxed">
-                        Cảm ơn quý khách đã tin tưởng và đồng hành cùng QuanNguyenS. Toàn bộ nội dung đơn hàng, sản phẩm và hóa đơn bảo hành được lưu trữ trọn đời trên hệ thống và thiết bị của bạn.
+                        Cảm ơn quý khách đã tin tưởng và đồng hành cùng QuanNguyenS. Toàn bộ nội dung đơn hàng, sản phẩm và hóa đơn điện tử được lưu trữ trên hệ thống và thiết bị của bạn.
                       </p>
                     </div>
                   ) : order.status === 'CANCELLED' ? (
@@ -353,10 +356,24 @@ export default function OrderSuccessPage() {
                       </Link>
                     </div>
                   ) : (
-                    <p className="text-xs sm:text-sm font-normal text-[#4A3F38] leading-relaxed">
-                      Hệ thống đã tự động gửi email xác nhận kèm hóa đơn chi tiết tới địa chỉ{' '}
-                      <strong className="text-[#631521] font-semibold">{customerEmail || 'email của bạn'}</strong>. Vui lòng kiểm tra hộp thư (hoặc mục Spam/Quảng cáo).
-                    </p>
+                    <div className="space-y-3">
+                      <p className="text-xs sm:text-sm font-normal text-[#4A3F38] leading-relaxed">
+                        {order?.status === 'PENDING'
+                          ? 'Hệ thống đã tiếp nhận đơn hàng của bạn và gửi email thông báo tới '
+                          : 'Hệ thống đã gửi email xác nhận kèm chi tiết đơn hàng tới địa chỉ '}
+                        <strong className="text-[#631521] font-semibold">{customerEmail || 'email của bạn'}</strong>. Vui lòng kiểm tra hộp thư (hoặc mục Spam/Quảng cáo).
+                      </p>
+                      {!isBankTransfer && (
+                        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-[3px] p-3.5 text-xs text-[#78350F] text-left">
+                          <p className="font-bold text-[#92400E] mb-0.5">
+                            Thanh toán khi nhận hàng (COD): {formatVND(total)}
+                          </p>
+                          <p className="leading-relaxed">
+                            Bạn vui lòng chuẩn bị đúng số tiền <strong>{formatVND(total)}</strong> để thanh toán cho nhân viên giao hàng khi nhận kiện hàng.
+                          </p>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -399,7 +416,7 @@ export default function OrderSuccessPage() {
                   <div className="flex items-center justify-between border-b border-[#E8DFD5] pb-3 flex-wrap gap-2">
                     <div>
                       <span className="font-sans text-xs font-bold uppercase tracking-wider text-[#631521]">
-                        Xác Nhận Đơn Hàng
+                        Thông Tin Đơn Hàng
                       </span>
                       <span className="text-xs font-mono text-[#8C7E74] ml-3">
                         {order.orderDateVN || 'Vừa xong'}
@@ -410,27 +427,27 @@ export default function OrderSuccessPage() {
                     <div>
                       {order.status === 'CANCELLED' ? (
                         <span className="bg-[#FFEBEE] text-[#C62828] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FFCDD2]">
-                          ⚫ Đã Hủy
+                          Đã Hủy
                         </span>
                       ) : order.status === 'SHIPPED' ? (
                         <span className="bg-[#FFEDD5] text-[#EA580C] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FED7AA]">
-                          🟠 Đang giao shipper
+                          Đang giao shipper
                         </span>
                       ) : order.status === 'PROCESSING' ? (
                         <span className="bg-[#EDE9FE] text-[#7C3AED] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#DDD6FE]">
-                          🟣 Đang đóng gói
+                          Đang đóng gói
                         </span>
                       ) : order.status === 'CONFIRMED' ? (
                         <span className="bg-[#DBEAFE] text-[#2563EB] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#BFDBFE]">
-                          🔵 Đã xác nhận
+                          Đã xác nhận đơn
                         </span>
                       ) : order.status === 'DELIVERED' ? (
                         <span className="bg-[#DCFCE7] text-[#16A34A] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#BBF7D0]">
-                          🟢 Đã giao thành công
+                          Đã giao thành công
                         </span>
                       ) : (
                         <span className="bg-[#FEF3C7] text-[#D97706] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FDE68A]">
-                          🟡 Chờ xác nhận
+                          Đã nhận đơn · Chờ shop xác nhận
                         </span>
                       )}
                     </div>
@@ -440,7 +457,7 @@ export default function OrderSuccessPage() {
                   {order.items && order.items.length > 0 && (
                     <div className="space-y-3">
                       {order.items.map((item, idx) => {
-                        const isItemPreOrder = isPreOrderItem(item) || Boolean(item.productName?.toUpperCase().includes('BLANCA'))
+                        const isItemPreOrder = isPreOrderItem(item)
                         return (
                           <div key={idx} className="flex justify-between items-start text-xs sm:text-sm">
                             <div className="pr-4">
@@ -463,11 +480,11 @@ export default function OrderSuccessPage() {
                     </div>
                   )}
 
-                  {/* Shipping Fee & Discount Rows */}
-                  {Number(order.shippingFee || 0) > 0 && (
+                  {/* Subtotal, Discount & Shipping Rows */}
+                  {Number(order.subtotal || 0) > 0 && (
                     <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
-                      <span>Phí vận chuyển{order.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
-                      <span className="font-medium">{formatVND(order.shippingFee)}</span>
+                      <span>Tạm tính (tiền hàng)</span>
+                      <span className="font-medium">{formatVND(order.subtotal)}</span>
                     </div>
                   )}
 
@@ -484,6 +501,11 @@ export default function OrderSuccessPage() {
                       </span>
                     </div>
                   )}
+
+                  <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
+                    <span>Phí vận chuyển{order.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
+                    <span className="font-medium">{Number(order.shippingFee || 0) === 0 ? 'Miễn phí' : formatVND(order.shippingFee)}</span>
+                  </div>
 
                   {/* Total Row */}
                   <div className="border-t border-[#E8DFD5] pt-3 flex justify-between items-baseline">
@@ -541,15 +563,13 @@ export default function OrderSuccessPage() {
                 {(() => {
                   const hasPreOrder = !!(
                     order.hasPreOrder ||
-                    order.items?.some(
-                      (i) => isPreOrderItem(i) || Boolean(i.productName?.toUpperCase().includes('BLANCA'))
-                    )
+                    order.items?.some((i) => isPreOrderItem(i))
                   )
                   const preOrderNames = (order.items || [])
-                    .filter((i) => isPreOrderItem(i) || Boolean(i.productName?.toUpperCase().includes('BLANCA')))
+                    .filter((i) => isPreOrderItem(i))
                     .map((i) => i.productName || i.name)
                     .filter((v, idx, arr) => v && arr.indexOf(v) === idx)
-                  const preOrderDisplay = preOrderNames.length > 0 ? preOrderNames.join(' & ') : 'BLANCA SET'
+                  const preOrderDisplay = preOrderNames.length > 0 ? preOrderNames.join(' & ') : 'Sản phẩm Đặt Trước'
                   const isSplitShipping = order.deliveryOption === 'SPLIT_SHIPPING'
                   return (
                     <div

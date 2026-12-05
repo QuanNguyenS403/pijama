@@ -4,10 +4,9 @@ import { X, ShoppingBag, Package } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../../hooks/useCart'
 import CartItemRow from './CartItemRow'
-import CartSummary from './CartSummary'
 
 export default function CartDrawer({ isOpen, onClose }) {
-  const { items, totalItems, subtotal, freeShippingProgress, remainingForFreeShipping, shippingFee, removeItem, updateQuantity, syncFromServerCart } = useCart()
+  const { items, totalItems, removeItem, updateQuantity, syncFromServerCart } = useCart()
 
   useEffect(() => {
     if (isOpen) {
@@ -57,7 +56,7 @@ export default function CartDrawer({ isOpen, onClose }) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="fixed top-0 right-0 bottom-0 z-[91] w-full sm:w-[450px] md:w-[480px] bg-[#FAF8F5] border-l border-[#E8DFD5] shadow-2xl flex flex-col"
+            className="fixed top-0 right-0 bottom-0 z-[91] w-full sm:w-[540px] md:w-[600px] lg:w-[660px] bg-[#FAF8F5] border-l border-[#E8DFD5] shadow-2xl flex flex-col"
             role="dialog"
             aria-modal="true"
             aria-label="Giỏ hàng của bạn"
@@ -149,19 +148,16 @@ export default function CartDrawer({ isOpen, onClose }) {
                   ))}
                 </div>
 
-                {/* Summary + actions — compact and streamlined */}
-                <div className="shrink-0 border-t border-[#E8DFD5] bg-[#FAF8F5]">
-                  <CartSummary
-                    subtotal={subtotal}
-                    shippingFee={shippingFee}
-                    freeShippingProgress={freeShippingProgress}
-                    remainingForFreeShipping={remainingForFreeShipping}
-                    onCheckout={handleCheckout}
-                    showVoucher
-                    isDrawer
-                  />
+                {/* Actions — streamlined checkout button */}
+                <div className="shrink-0 border-t border-[#E8DFD5] bg-[#FAF8F5] px-6 pt-4 pb-4 space-y-2.5">
+                  <button
+                    onClick={handleCheckout}
+                    className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-3.5 sm:py-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 shadow-luxury transition-all duration-200 cursor-pointer"
+                  >
+                    Tiến Hành Thanh Toán
+                  </button>
 
-                  <div className="px-6 pb-4 pt-1 bg-[#FAF8F5] text-center">
+                  <div className="text-center">
                     <button
                       onClick={onClose}
                       className="w-full text-center text-xs font-sans font-bold text-[#631521] uppercase tracking-wider hover:underline py-1 transition-colors cursor-pointer"

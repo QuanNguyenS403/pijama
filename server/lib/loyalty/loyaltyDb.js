@@ -1,17 +1,22 @@
 // server/lib/loyalty/loyaltyDb.js
 import crypto from 'crypto'
-import { getDb } from '../accountDb.js'
+import { getDb, mirrorExtendedRow } from '../accountDb.js'
 import { getSupabase, isSupabaseConfigured } from '../supabaseClient.js'
 import { isAutomatedTestEnvironment, isNodeTestRunner } from '../emailRecipientGuard.js'
 import { normalizeVietnamesePhone } from '../smsService.js'
 import { LOYALTY_TIERS, TIER_ORDER } from './loyaltyConfig.js'
+import { enqueueSupabaseWrite } from '../supabaseSync.js'
 
-async function syncLoyaltyMemberToSupabase(member) {
-  if (!member || !member.id || !member.phone) return
-  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return
-  if (!isSupabaseConfigured()) return
+export function isExtendedSupabaseMirrorEnabled() {
+  return String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() === 'true'
+}
+
+export async function syncLoyaltyMemberToSupabase(member) {
+  if (!member || !member.id || !member.phone) return { ok: false, error: 'missing_member' }
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return { ok: true, skipped: true }
+  if (!isSupabaseConfigured()) return { ok: true, skipped: true }
   const client = getSupabase()
-  if (!client) return
+  if (!client) return { ok: false, error: 'no_supabase_client' }
   try {
     const metaJson = JSON.stringify({
       tier: member.tier || 'MEMBER',
@@ -36,9 +41,74 @@ async function syncLoyaltyMemberToSupabase(member) {
       created_at: member.created_at || new Date().toISOString(),
       updated_at: member.updated_at || new Date().toISOString(),
     }
-    await client.from('users').upsert(payload, { onConflict: 'id' })
+    const { error } = await client.from('users').upsert(payload, { onConflict: 'id' })
+    if (error) {
+      console.warn('⚠️ [SUPABASE LOYALTY SYNC] Lỗi đồng bộ hội viên (users):', error.message)
+      return { ok: false, error: error.message }
+    }
+
+    if (isExtendedSupabaseMirrorEnabled()) {
+      const extRes = await client.from('loyalty_members').upsert(
+        {
+          id: member.id,
+          phone: member.phone,
+          phone_verified_at: member.phone_verified_at || null,
+          account_id: member.account_id || null,
+          full_name: member.full_name || 'Khách hàng thân thiết',
+          email: member.email || null,
+          birth_day: member.birth_day || null,
+          birth_month: member.birth_month || null,
+          tier: member.tier || 'MEMBER',
+          tier_changed_at: member.tier_changed_at || member.created_at || new Date().toISOString(),
+          status: member.status || 'active',
+          consent_version: member.consent_version || '1.0.0',
+          consent_at: member.consent_at || member.created_at || new Date().toISOString(),
+          marketing_opt_in: member.marketing_opt_in ? 1 : 0,
+          created_at: member.created_at || new Date().toISOString(),
+          updated_at: member.updated_at || new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      )
+      if (extRes?.error) {
+        console.warn('⚠️ [SUPABASE LOYALTY EXT SYNC] Lỗi đồng bộ loyalty_members:', extRes.error.message)
+        return { ok: false, error: extRes.error.message }
+      }
+    }
+
+    return { ok: true }
   } catch (err) {
     console.warn('⚠️ [SUPABASE LOYALTY SYNC] Lỗi đồng bộ hội viên:', err?.message || err)
+    return { ok: false, error: err?.message || 'exception' }
+  }
+}
+
+export async function syncLoyaltyLedgerEntryToSupabase(entry) {
+  if (!entry || !entry.id || !isExtendedSupabaseMirrorEnabled()) return { ok: true, skipped: true }
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return { ok: true, skipped: true }
+  if (!isSupabaseConfigured()) return { ok: true, skipped: true }
+  const client = getSupabase()
+  if (!client) return { ok: false, error: 'no_supabase_client' }
+  try {
+    const { error } = await client.from('loyalty_ledger').upsert(
+      {
+        id: entry.id,
+        member_id: entry.member_id,
+        type: entry.type,
+        points_delta: Number(entry.points_delta || 0),
+        spend_delta: Number(entry.spend_delta || 0),
+        order_id: entry.order_id || null,
+        idempotency_key: entry.idempotency_key,
+        reason: entry.reason || '',
+        actor: entry.actor || 'system',
+        created_at: entry.created_at || new Date().toISOString(),
+        meta: entry.meta || null,
+      },
+      { onConflict: 'idempotency_key' }
+    )
+    if (error) return { ok: false, error: error.message }
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err?.message || 'exception' }
   }
 }
 
@@ -270,6 +340,26 @@ export function saveTelegramUser({ telegramId, phone, username = null, firstName
       updated_at = excluded.updated_at
   `).run(String(telegramId), cleanPhone, username, firstName, lastName, now, now)
 
+  try {
+    const saved = db.prepare('SELECT * FROM loyalty_telegram_users WHERE telegram_id = ?').get(String(telegramId))
+    if (saved) {
+      mirrorExtendedRow({
+        table: 'loyalty_telegram_users',
+        key: String(saved.telegram_id),
+        onConflict: 'telegram_id',
+        row: {
+          telegram_id: String(saved.telegram_id),
+          phone: saved.phone,
+          username: saved.username,
+          first_name: saved.first_name || '',
+          last_name: saved.last_name || '',
+          created_at: saved.created_at,
+          updated_at: saved.updated_at,
+        },
+      })
+    }
+  } catch (_) {}
+
   return { telegramId: String(telegramId), phone: cleanPhone }
 }
 
@@ -355,7 +445,11 @@ export function createMember({
 
   const created = getMemberById(id)
   if (created) {
-    syncLoyaltyMemberToSupabase(created).catch(() => {})
+    enqueueSupabaseWrite({
+      key: `loyalty_member:${created.id}`,
+      label: `loyalty:${created.id}`,
+      fn: () => syncLoyaltyMemberToSupabase(created),
+    })
   }
   return created
 }
@@ -416,7 +510,11 @@ export function updateMember(id, updates) {
   db.prepare(`UPDATE loyalty_members SET ${fields.join(', ')} WHERE id = ?`).run(...values)
   const created = getMemberById(id)
   if (created) {
-    syncLoyaltyMemberToSupabase(created).catch(() => {})
+    enqueueSupabaseWrite({
+      key: `loyalty_member:${created.id}`,
+      label: `loyalty:${created.id}`,
+      fn: () => syncLoyaltyMemberToSupabase(created),
+    })
   }
   return created
 }
@@ -429,6 +527,16 @@ export function linkMemberAccount(memberId, accountId) {
     new Date().toISOString(),
     memberId
   )
+  if (result.changes > 0) {
+    const updated = getMemberById(memberId)
+    if (updated) {
+      enqueueSupabaseWrite({
+        key: `loyalty_member:${updated.id}`,
+        label: `loyalty:${updated.id}`,
+        fn: () => syncLoyaltyMemberToSupabase(updated),
+      })
+    }
+  }
   return result.changes > 0
 }
 
@@ -460,6 +568,15 @@ export function anonymizeAndCloseMember(id, reason = 'Khách yêu cầu xóa tà
     title: `Đã đóng tài khoản hội viên và ẩn danh hóa dữ liệu cá nhân`,
     details: JSON.stringify({ reason, previousPhoneMasked: maskPhone(member.phone) }),
   })
+
+  const anonymized = getMemberById(id)
+  if (anonymized) {
+    enqueueSupabaseWrite({
+      key: `loyalty_member:${anonymized.id}`,
+      label: `loyalty:${anonymized.id}`,
+      fn: () => syncLoyaltyMemberToSupabase(anonymized),
+    })
+  }
 
   return true
 }

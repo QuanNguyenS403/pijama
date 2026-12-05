@@ -88,7 +88,7 @@ Gam màu Đỏ biểu trưng cho năng lượng Hỏa — biểu tượng của 
       "Hạn chế sử dụng máy sấy nóng và ủi ở nhiệt độ thích hợp.",
     ],
 
-    returnPolicy: "Hỗ trợ đổi trả trong 30 ngày — Áp dụng theo chính sách đổi trả & cam kết chất lượng QuanNguyenS — Liên hệ hotline 0973 486 218",
+    returnPolicy: "Đổi hàng 01 lần trong 07 ngày · Trả hàng gửi yêu cầu trong 03 ngày theo chính sách QuanNguyenS — Hotline 0973 486 218",
 
     highlights: [
       "Feliz Top gây ấn tượng với kiểu dáng suông rộng thoải mái, phần cổ bẻ cổ điển cùng những đường viền chỉ nổi chạy dọc tà và cổ tay áo đầy tinh tế. Điểm đắt giá nhất nằm ở bề mặt chất liệu mềm rủ với những mảng họa tiết ẩn chìm, tạo hiệu ứng thị giác loang nhẹ đầy chiều sâu khi bắt sáng.",
@@ -207,7 +207,7 @@ Họa tiết Caro Navy mang đậm năng lượng hành Thủy — biểu trưng
       "Không ngâm bột giặt có chất tẩy mạnh để tránh loang màu vải.",
       "Hạn chế sử dụng máy sấy nóng và ủi ở nhiệt độ thích hợp.",
     ],
-    returnPolicy: 'Hỗ trợ đổi trả trong 30 ngày — Áp dụng theo chính sách đổi trả & cam kết chất lượng QuanNguyenS — Liên hệ hotline 0973 486 218',
+    returnPolicy: 'Đổi hàng 01 lần trong 07 ngày · Trả hàng gửi yêu cầu trong 03 ngày theo chính sách QuanNguyenS — Hotline 0973 486 218',
     highlights: [
       'Galaxia set nổi bật với kiểu dáng oversize phóng khoáng, mang đậm hơi thở "phương Tây" đầy tự do và hiện đại. Điểm nhấn đầu tiên nằm ở Galaxia Top rộng kết hợp cùng phần cổ Pyjama cổ điển, được viền trắng tinh tế chạy dọc nếp áo và túi ngực, tạo nên sự cân bằng hoàn hảo giữa nét truyền thống và hiện đại .',
       'Kết hợp cùng là Galaxia Pants ống suông rộng , giúp kéo dài đôi chân và hoàn thiện một tổng thể phóng khoáng, thời thượng. Điểm đắt giá của GALAXIA SET còn nằm ở hoạ tiết caro mờ ảo trên nền vải xanh thẫm - một sự biến tấu vừa cổ điển vừa hiện đại, không quá nổi bật nhưng lại vô cùng hút mắt bởi hiệu ứng thị giác mờ nhẹ, mang lại cảm giác dễ chịu và tạo chiều sâu cho trang phục. Một thiết kế tối giản, đậm chất "chic" và không lỗi mốt, hứa hẹn sẽ là sự lựa chọn hoàn hảo cho những ai yêu thích phong cách tối giản mà vẫn " chất " của QuanNguyenS.',
@@ -298,7 +298,7 @@ Gam màu Trắng đại diện cho năng lượng hành Kim — biểu trưng ch
       "Không ngâm bột giặt có chất tẩy mạnh để tránh loang màu vải.",
       "Hạn chế sử dụng máy sấy nóng và ủi ở nhiệt độ thích hợp.",
     ],
-    returnPolicy: 'Hỗ trợ đổi trả trong 30 ngày — Áp dụng theo chính sách đổi trả & cam kết chất lượng QuanNguyenS — Liên hệ hotline 0973 486 218',
+    returnPolicy: 'Đổi hàng 01 lần trong 07 ngày · Trả hàng gửi yêu cầu trong 03 ngày theo chính sách QuanNguyenS — Hotline 0973 486 218',
     highlights: [
       'Sắc Trắng tinh khôi mang năng lượng hành Kim — thanh khiết, tươi mới, xua tan muộn phiền và đón nhận may mắn',
       'Chất vải Tencel tự nhiên thượng hạng — độ rủ thướt tha, mềm mướt và thoáng khí vượt trội',

@@ -12,10 +12,12 @@
  */
 
 import crypto from 'crypto'
-import { appendOrderToSheet } from './googleSheets.js'
 import { sendCustomerEmail } from './emailCustomer.js'
 import { sendOwnerEmail } from './emailOwner.js'
-import { orderPersistence } from './orderPersistence.js'
+import { orderPersistence, fetchOrderFromSupabaseById } from './orderPersistence.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
+import { broadcastOrderUpdate } from './orderEvents.js'
+import { formatAdminOrder } from './adminOrdersHandler.js'
 import {
   PAYMENT_QR_TTL_SECONDS,
   PAYMENT_CLAIM_GRACE_SECONDS,
@@ -34,9 +36,6 @@ export const processedTransactionIds = {
   has: (id) => orderPersistence.isTxProcessed(id),
   add: (id) => orderPersistence.addProcessedTx(id),
 }
-
-// Bộ nhớ chống spam email claim chủ shop (1 email / 10 phút / đơn)
-const lastClaimEmailSentAt = new Map()
 
 /**
  * Trích xuất và khớp mã đơn hàng từ nội dung chuyển khoản
@@ -216,6 +215,18 @@ export async function handlePaymentWebhook(req) {
 
     // Trường hợp có mã đơn nhưng không tồn tại trong hệ thống
     if (matchResult.outcome === 'ORDER_NOT_FOUND' || !matchedOrderId) {
+      // Supabase đang khôi phục: đơn có thể chưa nạp vào RAM -> trả 503 để cổng thanh toán tự retry (không nuốt giao dịch)
+      if (matchedOrderId && isSupabaseRestoreDegraded()) {
+        await fetchOrderFromSupabaseById(matchedOrderId).catch(() => null)
+        return {
+          status: 503,
+          data: {
+            success: false,
+            code: 'STORAGE_RESTORE_DEGRADED',
+            message: 'Hệ thống đang khôi phục dữ liệu đơn hàng, vui lòng gửi lại webhook sau ít giây.',
+          },
+        }
+      }
       console.warn(`⛔ [WEBHOOK NOT FOUND] Đơn hàng ${matchedOrderId} không tồn tại trong hệ thống.`)
       recordPaymentTransaction({
         txId,
@@ -299,8 +310,7 @@ export async function handlePaymentWebhook(req) {
         outcome: 'LATE_AFTER_EXPIRY',
         receivedAt,
       })
-
-      // Gửi cảnh báo cho chủ shop
+      processedTransactionIds.add(txId)
       sendOwnerEmail({
         ...order,
         notes: `[CẢNH BÁO TIỀN VỀ TRỄ] Khách hàng vừa chuyển ${amountIn}đ cho đơn ${matchedOrderId} nhưng đơn này ĐÃ BỊ HỦY / HẾT HẠN. Mã GD: ${txId}. Vui lòng kiểm tra sao kê để quyết định khôi phục đơn hoặc hoàn tiền cho khách.`,
@@ -330,6 +340,7 @@ export async function handlePaymentWebhook(req) {
         outcome: 'AMOUNT_MISMATCH',
         receivedAt,
       })
+      processedTransactionIds.add(txId)
 
       sendOwnerEmail({
         ...order,
@@ -382,11 +393,13 @@ export async function handlePaymentWebhook(req) {
         .catch((err) => console.error('Lỗi gửi email chủ shop:', err.message))
     }
 
-    // Cập nhật Google Sheets
-    appendOrderToSheet({
-      ...order,
-      status: 'ĐÃ THANH TOÁN (VIETQR)',
-    }).catch((err) => console.warn('Lỗi ghi Sheets:', err.message))
+    // markOrderPaid đã cập nhật dòng đơn trên Google Sheets (updateOrderStatusInSheet) -> KHÔNG append thêm (tránh nhân đôi đơn).
+    // Phát SSE để trang chờ thanh toán của khách & Admin nhận trạng thái tức thì.
+    try {
+      broadcastOrderUpdate(formatAdminOrder(order))
+    } catch (bcErr) {
+      console.warn('Lỗi phát SSE sau khi xác nhận thanh toán:', bcErr?.message || bcErr)
+    }
 
     return {
       status: 200,

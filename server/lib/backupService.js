@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { isRenderEnvironment } from './shopConfig.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -27,9 +28,13 @@ export function ensureBackupDir() {
  */
 export async function performDatabaseBackup() {
   const dataDir = getDataDir()
+  const isEphemeralRender = isRenderEnvironment() && !String(process.env.DATA_DIR || '').trim()
+  if (isEphemeralRender) {
+    console.warn('⚠️ [BACKUP] Bản sao lưu hiện ghi vào ổ tạm Render (sẽ mất khi spin-down/redeploy). Chỉ có tác dụng ngắn hạn trong chu kỳ chạy hiện tại.')
+  }
   const backupDir = ensureBackupDir()
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const results = { ordersStore: false, processedTx: false, accountsDb: false, timestamp, backupDir }
+  const results = { ordersStore: false, processedTx: false, accountsDb: false, ephemeralStorageWarning: isEphemeralRender, timestamp, backupDir }
 
   // 1. Sao lưu orders_store.json
   const ordersFile = process.env.ORDER_STORE_FILE

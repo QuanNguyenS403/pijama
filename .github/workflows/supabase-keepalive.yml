@@ -1,0 +1,39 @@
+# Supabase Free Tier Keep-Alive (SOẠN SẴN — CHƯA BẬT LỊCH TỰ ĐỘNG)
+# Mục tiêu: Supabase gói Free tự tạm dừng (pause) sau 7 ngày không có truy vấn.
+# Hướng dẫn kích hoạt:
+# 1. Vào GitHub Repo -> Settings -> Secrets and variables -> Actions -> thêm:
+#    - SUPABASE_URL: https://<project-ref>.supabase.co
+#    - SUPABASE_SERVICE_ROLE_KEY (BẮT BUỘC dùng service_role: role anon đã bị REVOKE trên public.orders
+#      nên sẽ nhận 401/403 và không tính là hoạt động DB)
+# 2. Bỏ dấu `#` ở khối `schedule:` bên dưới nếu muốn chạy tự động 5 ngày/lần.
+# 3. Chỉ gửi 1 truy vấn GET nhẹ định kỳ, không spam.
+
+name: Supabase Keep-Alive (Draft)
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+  # Bỏ comment 2 dòng dưới đây khi đã nạp SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY vào GitHub Secrets:
+  # schedule:
+  #   - cron: '0 2 */5 * *'
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lightweight Supabase REST Ping
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "${SB_URL}" ] || [ -z "${SB_KEY}" ]; then
+            echo "Chưa cấu hình SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY trong GitHub Secrets — bỏ qua."
+            exit 0
+          fi
+          STATUS_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${SB_KEY}" \
+            -H "Authorization: Bearer ${SB_KEY}" \
+            "${SB_URL%/}/rest/v1/orders?select=id&limit=1")
+          echo "Supabase REST ping HTTP status: ${STATUS_CODE}"
+          test "${STATUS_CODE}" -ge 200 -a "${STATUS_CODE}" -lt 300

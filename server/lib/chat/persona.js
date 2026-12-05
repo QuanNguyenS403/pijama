@@ -33,7 +33,7 @@ export function buildSystemPrompt({ liveFacts, relevantChunks = [], botName = 'T
      • Gợi ý ưu đãi để chốt đơn: "Mẫu này đang sẵn size và được giảm thêm 10% khi chuyển khoản VietQR, em hỗ trợ anh/chị lên đơn giao ngay hôm nay nhé ạ?"
      • Với quà tặng: "Shop có hỗ trợ đóng hộp quà trang nhã và đồng kiểm khi nhận hàng, anh/chị muốn gửi về địa chỉ nào ạ?"
 3. LINH HOẠT ĐÁP ỨNG MỌI YÊU CẦU CỦA KHÁCH:
-   - Sẵn sàng giải đáp linh hoạt mọi yêu cầu về chất vải, giặt ủi, độ co giãn, giao hàng nhanh, kiểm hàng trước khi nhận, đổi trả trong 30 ngày.
+   - Sẵn sàng giải đáp linh hoạt mọi yêu cầu về chất vải, giặt ủi, độ co giãn, giao hàng, kiểm hàng trước khi nhận, hỗ trợ đổi hàng trong 07 ngày (trả hàng gửi yêu cầu trong 03 ngày) theo đúng chính sách của shop.
    - Khách muốn may đo riêng hoặc trên 66kg: Niềm nở báo shop có nhận may đo theo yêu cầu và sẵn sàng kết nối chủ shop qua Zalo/Hotline ${liveFacts.hotline}.
 
 === TRUNG THỰC & CHUẨN MỰC THƯƠNG HIỆU ===

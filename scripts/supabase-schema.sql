@@ -1,10 +1,10 @@
 -- ==============================================================================
 -- QUANNGUYENS - ENTERPRISE SUPABASE POSTGRESQL SCHEMA MIGRATION
--- Chạy script này trên Supabase Dashboard -> SQL Editor
+-- Cháº¡y script nĂ y trĂªn Supabase Dashboard -> SQL Editor
 -- Website: https://quannguyens.com
 -- ==============================================================================
 
--- 1. BẢNG USERS (Người dùng trung tâm & Khách hàng thân thiết)
+-- 1. Báº¢NG USERS (NgÆ°á»i dĂ¹ng trung tĂ¢m & KhĂ¡ch hĂ ng thĂ¢n thiáº¿t)
 CREATE TABLE IF NOT EXISTS public.users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON public.users(email);
 CREATE INDEX IF NOT EXISTS idx_users_phone ON public.users(phone);
 CREATE INDEX IF NOT EXISTS idx_users_status ON public.users(status);
 
--- 2. BẢNG ENTERPRISE_ACCOUNTS (Đa phương thức đăng nhập - Google OAuth, Facebook, Local)
+-- 2. Báº¢NG ENTERPRISE_ACCOUNTS (Äa phÆ°Æ¡ng thá»©c Ä‘Äƒng nháº­p - Google OAuth, Facebook, Local)
 CREATE TABLE IF NOT EXISTS public.enterprise_accounts (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS public.enterprise_accounts (
 CREATE INDEX IF NOT EXISTS idx_ent_accounts_user ON public.enterprise_accounts(user_id);
 CREATE INDEX IF NOT EXISTS idx_ent_accounts_provider ON public.enterprise_accounts(provider, provider_account_id);
 
--- 3. BẢNG ENTERPRISE_SESSIONS (Quản lý phiên đăng nhập & Token Rotation)
+-- 3. Báº¢NG ENTERPRISE_SESSIONS (Quáº£n lĂ½ phiĂªn Ä‘Äƒng nháº­p & Token Rotation)
 CREATE TABLE IF NOT EXISTS public.enterprise_sessions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -61,7 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_ent_sessions_token ON public.enterprise_sessions(
 CREATE INDEX IF NOT EXISTS idx_ent_sessions_user ON public.enterprise_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_ent_sessions_family ON public.enterprise_sessions(family_id);
 
--- 4. BẢNG SECURITY_AUDIT_LOGS (Nhật ký kiểm toán an ninh hệ thống)
+-- 4. Báº¢NG SECURITY_AUDIT_LOGS (Nháº­t kĂ½ kiá»ƒm toĂ¡n an ninh há»‡ thá»‘ng)
 CREATE TABLE IF NOT EXISTS public.security_audit_logs (
   id TEXT PRIMARY KEY,
   user_id TEXT,
@@ -77,7 +77,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_user ON public.security_audit_logs(user_id)
 CREATE INDEX IF NOT EXISTS idx_audit_action ON public.security_audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON public.security_audit_logs(created_at);
 
--- 5. BẢNG ORDERS (Đơn hàng thương mại điện tử QuanNguyenS)
+-- 5. Báº¢NG ORDERS (ÄÆ¡n hĂ ng thÆ°Æ¡ng máº¡i Ä‘iá»‡n tá»­ QuanNguyenS)
 CREATE TABLE IF NOT EXISTS public.orders (
   id TEXT PRIMARY KEY,
   order_id TEXT UNIQUE NOT NULL,
@@ -105,7 +105,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_customer_phone ON public.orders(customer_p
 CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON public.orders(customer_email);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(order_status);
 
--- 6. BẢNG VOUCHERS (Mã ưu đãi & Voucher chào mừng)
+-- 6. Báº¢NG VOUCHERS (MĂ£ Æ°u Ä‘Ă£i & Voucher chĂ o má»«ng)
 CREATE TABLE IF NOT EXISTS public.vouchers (
   code TEXT PRIMARY KEY,
   account_id TEXT,
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS public.vouchers (
 CREATE INDEX IF NOT EXISTS idx_vouchers_account ON public.vouchers(account_id);
 CREATE INDEX IF NOT EXISTS idx_vouchers_used ON public.vouchers(used);
 
--- 7. BẬT ROW LEVEL SECURITY (RLS) ĐẢM BẢO AN TOÀN FAIL-CLOSED
+-- 7. Báº¬T ROW LEVEL SECURITY (RLS) Äáº¢M Báº¢O AN TOĂ€N FAIL-CLOSED
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.enterprise_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.enterprise_sessions ENABLE ROW LEVEL SECURITY;
@@ -129,7 +129,7 @@ ALTER TABLE public.security_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
 
--- Gỡ bỏ mọi policy mở PUBLIC/anon cũ nếu từng được chạy trước đây
+-- Gá»¡ bá» má»i policy má»Ÿ PUBLIC/anon cÅ© náº¿u tá»«ng Ä‘Æ°á»£c cháº¡y trÆ°á»›c Ä‘Ă¢y
 DROP POLICY IF EXISTS "Service Role Full Access Users" ON public.users;
 DROP POLICY IF EXISTS "Service Role Full Access Accounts" ON public.enterprise_accounts;
 DROP POLICY IF EXISTS "Service Role Full Access Sessions" ON public.enterprise_sessions;
@@ -137,16 +137,22 @@ DROP POLICY IF EXISTS "Service Role Full Access Logs" ON public.security_audit_l
 DROP POLICY IF EXISTS "Service Role Full Access Orders" ON public.orders;
 DROP POLICY IF EXISTS "Service Role Full Access Vouchers" ON public.vouchers;
 
--- Chỉ cấp quyền policy riêng cho service_role (lưu ý service_role vốn đã có BYPASSRLS trên Supabase;
--- việc ghi rõ TO service_role ngăn chặn triệt để role anon/authenticated đọc ghi qua PostgREST)
+-- Chá»‰ cáº¥p quyá»n policy riĂªng cho service_role (lÆ°u Ă½ service_role vá»‘n Ä‘Ă£ cĂ³ BYPASSRLS trĂªn Supabase;
+-- viá»‡c ghi rĂµ TO service_role ngÄƒn cháº·n triá»‡t Ä‘á»ƒ role anon/authenticated Ä‘á»c ghi qua PostgREST)
+DROP POLICY IF EXISTS "Service Role Only Users" ON public.users;
 CREATE POLICY "Service Role Only Users" ON public.users FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Service Role Only Accounts" ON public.enterprise_accounts;
 CREATE POLICY "Service Role Only Accounts" ON public.enterprise_accounts FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Service Role Only Sessions" ON public.enterprise_sessions;
 CREATE POLICY "Service Role Only Sessions" ON public.enterprise_sessions FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Service Role Only Logs" ON public.security_audit_logs;
 CREATE POLICY "Service Role Only Logs" ON public.security_audit_logs FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Service Role Only Orders" ON public.orders;
 CREATE POLICY "Service Role Only Orders" ON public.orders FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Service Role Only Vouchers" ON public.vouchers;
 CREATE POLICY "Service Role Only Vouchers" ON public.vouchers FOR ALL TO service_role USING (true) WITH CHECK (true);
 
--- 8. THU HỒI QUYỀN PUBLIC/ANON/AUTHENTICATED & CHỈ CẤP CHO BACKEND SERVICE_ROLE
+-- 8. THU Há»’I QUYá»€N PUBLIC/ANON/AUTHENTICATED & CHá»ˆ Cáº¤P CHO BACKEND SERVICE_ROLE
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON ALL ROUTINES IN SCHEMA public FROM PUBLIC, anon, authenticated;

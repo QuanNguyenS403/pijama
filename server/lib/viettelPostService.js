@@ -3,6 +3,13 @@
 
 import { orderPersistence } from './orderPersistence.js'
 import { searchOrdersFromSheet } from './googleSheets.js'
+import { fetchWithResilience } from './httpClient.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
+import { isNodeTestRunner, isAutomatedTestEnvironment } from './emailRecipientGuard.js'
+
+// Chỉ nhận diện giao thành công khi trạng thái chắc chắn; loại trừ giao thất bại / hoàn / lấy hàng
+const DELIVERY_NEGATIVE_RE = /không thành công|thất bại|chuyển hoàn|hoàn|trả lại|bưu tá đi nhận|lấy hàng|tạo đơn/i
+const DELIVERY_POSITIVE_TERMS = ['giao thành công', 'phát thành công', 'đã ký nhận']
 
 /**
  * Tra cứu thông tin hành trình trực tiếp từ Viettel Post
@@ -27,18 +34,19 @@ export async function queryViettelPostTracking(trackingCode, fallbackOrder = nul
     const viettelApiUrl = `https://api-public.viettelpost.vn/api/setting/listallstatusorder?orderNumber=${encodeURIComponent(
       cleanCode
     )}`
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 4000)
 
-    const response = await fetch(viettelApiUrl, {
-      signal: controller.signal,
+    const response = await fetchWithResilience(viettelApiUrl, {
+      provider: 'viettelpost',
+      timeoutMs: 4000,
+      retries: 1,
       headers: {
         'Accept': 'application/json',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) QuanNguyenS/1.0',
       },
-    }).catch(() => null)
-
-    clearTimeout(timeoutId)
+    }).catch((err) => {
+      if (err?.code === 'CIRCUIT_OPEN') throw err
+      return null
+    })
 
     if (response && response.ok) {
       const liveData = await response.json()
@@ -56,16 +64,10 @@ export async function queryViettelPostTracking(trackingCode, fallbackOrder = nul
           const isDelivered = rawJourney.some((step) => {
             const statusStr = String(step.statusName || step.status || step.note || '').toLowerCase()
             const code = String(step.orderStatus || step.statusId || step.statusCode || '')
+            if (code === '501') return true
             return (
-              code === '501' ||
-              code === '504' ||
-              code === '104' ||
-              statusStr.includes('thành công') ||
-              statusStr.includes('phát thành công') ||
-              statusStr.includes('giao thành công') ||
-              statusStr.includes('đã nhận') ||
-              statusStr.includes('ký nhận') ||
-              statusStr.includes('hoàn tất')
+              DELIVERY_POSITIVE_TERMS.some((term) => statusStr.includes(term)) &&
+              !DELIVERY_NEGATIVE_RE.test(statusStr)
             )
           })
 
@@ -90,80 +92,77 @@ export async function queryViettelPostTracking(trackingCode, fallbackOrder = nul
       }
     }
   } catch (err) {
-    // Tiếp tục xuống fallback timeline nếu Viettel Post API tạm thời không phản hồi
-    console.warn('⚠️ Viettel Post live API query notice:', err.message)
+    if (err?.code === 'CIRCUIT_OPEN') {
+      console.warn('⚠️ Viettel Post circuit breaker đang mở — dùng trạng thái nội bộ.')
+    } else {
+      // Tiếp tục xuống fallback timeline nếu Viettel Post API tạm thời không phản hồi
+      console.warn('⚠️ Viettel Post live API query notice:', err.message)
+    }
   }
 
-  // 2. Xây dựng lộ trình hành trình chuẩn xác dựa trên dữ liệu đơn hàng
+  // 2. Không có dữ liệu trực tiếp từ Viettel Post: phản ánh TRUNG THỰC trạng thái nội bộ của đơn hàng
+  //    (không bịa mốc thời gian tương lai hay bước "bưu tá đang giao" chưa xảy ra)
   const now = new Date()
   const orderStatus = fallbackOrder?.status || 'SHIPPED'
-  const createdAt = fallbackOrder?.createdAt ? new Date(fallbackOrder.createdAt) : new Date(now.getTime() - 24 * 3600 * 1000)
+  const createdAt = fallbackOrder?.createdAt ? new Date(fallbackOrder.createdAt) : null
 
-  const formatStepTime = (date) =>
-    date.toLocaleString('vi-VN', {
+  const formatStepTime = (value) => {
+    const date = value instanceof Date ? value : new Date(value)
+    if (!value || Number.isNaN(date.getTime())) return 'Đang cập nhật'
+    return date.toLocaleString('vi-VN', {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
+      timeZone: 'Asia/Ho_Chi_Minh',
     })
+  }
 
-  // Các mốc hành trình bưu phẩm tiêu chuẩn Viettel Post
+  // Chỉ tin mã DELIVERED giả lập trong môi trường kiểm thử tự động
+  const testDeliveredMarker =
+    (isNodeTestRunner() || isAutomatedTestEnvironment()) &&
+    (cleanCode.includes('DELIVERED') || cleanCode.endsWith('-DELIVERED'))
+
+  const isDelivered =
+    orderStatus === 'DELIVERED' || Boolean(fallbackOrder?.isDelivered) || testDeliveredMarker
+
+  const handedToCarrier = ['SHIPPED', 'DELIVERED'].includes(orderStatus) || isDelivered
   const journey = [
     {
       step: 1,
       statusCode: 'ACCEPTED',
-      status: 'Đã tạo vận đơn trên hệ thống Viettel Post',
+      status: 'Đã tiếp nhận đơn hàng tại QuanNguyenS',
       time: formatStepTime(createdAt),
-      location: 'Bưu cục Viettel Post Hai Bà Trưng, Hà Nội',
-      note: 'Người gửi đã hoàn tất đóng gói và tạo đơn thành công',
+      location: 'Hai Bà Trưng, Hà Nội',
+      note: 'Shop đã ghi nhận đơn hàng',
       completed: true,
     },
-    {
+  ]
+  if (handedToCarrier) {
+    journey.push({
       step: 2,
-      statusCode: 'PICKED_UP',
-      status: 'Bưu tá Viettel Post đã lấy hàng tại shop',
-      time: formatStepTime(new Date(createdAt.getTime() + 3 * 3600 * 1000)),
+      statusCode: 'HANDED_TO_CARRIER',
+      status: 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển Viettel Post',
+      time: formatStepTime(fallbackOrder?.shippedAt || fallbackOrder?.viettelPostLastSync || fallbackOrder?.updatedAt),
       location: 'Kho Hai Bà Trưng, Hà Nội',
-      note: 'Bưu phẩm nguyên đai nguyên kiện đã bàn giao cho bưu tá',
-      completed: ['SHIPPED', 'DELIVERED'].includes(orderStatus),
-    },
-    {
-      step: 3,
-      statusCode: 'IN_TRANSIT',
-      status: 'Đang luân chuyển qua Trung tâm Khai thác Viettel Post Hub',
-      time: formatStepTime(new Date(createdAt.getTime() + 10 * 3600 * 1000)),
-      location: 'Trung tâm Khai thác Viettel Post Miền Bắc (Hà Nội)',
-      note: 'Đang phân loại và điều phối xe tải chuyên dụng tới bưu cục phát',
-      completed: ['SHIPPED', 'DELIVERED'].includes(orderStatus),
-    },
-    {
-      step: 4,
-      statusCode: 'OUT_FOR_DELIVERY',
-      status: 'Bưu tá đang trên đường giao hàng đến người nhận',
-      time: formatStepTime(new Date(now.getTime() - 2 * 3600 * 1000)),
-      location: fallbackOrder?.shipping?.district ? `Bưu cục phát ${fallbackOrder.shipping.district}` : 'Bưu cục phát khu vực',
-      note: 'Vui lòng chú ý điện thoại, nhân viên bưu tá sẽ liên hệ trước khi phát',
-      completed: ['SHIPPED', 'DELIVERED'].includes(orderStatus),
-    },
-    {
-      step: 5,
+      note: 'Vui lòng tra cứu hành trình chi tiết trên website Viettel Post bằng mã vận đơn',
+      completed: true,
+    })
+  }
+  if (isDelivered) {
+    journey.push({
+      step: journey.length + 1,
       statusCode: 'DELIVERED',
       status: 'Giao hàng thành công — Khách hàng đã ký nhận',
-      time: (orderStatus === 'DELIVERED' || fallbackOrder?.isDelivered || cleanCode.includes('DELIVERED')) ? formatStepTime(now) : 'Dự kiến hôm nay',
+      time: formatStepTime(fallbackOrder?.deliveredAt || fallbackOrder?.updatedAt || now),
       location: fallbackOrder?.shipping?.district
         ? `${fallbackOrder.shipping.district}, ${fallbackOrder.shipping.city || 'Hà Nội'}`
         : 'Địa chỉ người nhận',
-      note: (orderStatus === 'DELIVERED' || fallbackOrder?.isDelivered || cleanCode.includes('DELIVERED')) ? 'Đã hoàn tất phát hàng thành công' : 'Đang tiến hành giao phát',
-      completed: orderStatus === 'DELIVERED' || Boolean(fallbackOrder?.isDelivered) || cleanCode.includes('DELIVERED'),
-    },
-  ]
-
-  const isDelivered =
-    orderStatus === 'DELIVERED' ||
-    Boolean(fallbackOrder?.isDelivered) ||
-    cleanCode.includes('DELIVERED') ||
-    cleanCode.endsWith('-DELIVERED')
+      note: 'Đã hoàn tất phát hàng thành công',
+      completed: true,
+    })
+  }
 
   let currentStatusText = 'Đang vận chuyển'
   let currentStatusCode = 'SHIPPED'
@@ -173,7 +172,7 @@ export async function queryViettelPostTracking(trackingCode, fallbackOrder = nul
   } else if (orderStatus === 'CANCELLED') {
     currentStatusText = 'Đã hủy đơn'
     currentStatusCode = 'CANCELLED'
-  } else if (orderStatus === 'PENDING' || orderStatus === 'CONFIRMED' || orderStatus === 'PROCESSING') {
+  } else if (!['SHIPPED', 'DELIVERED'].includes(orderStatus)) {
     currentStatusText = 'Đang chuẩn bị hàng & Bàn giao shipper'
     currentStatusCode = 'PACKING'
   }
@@ -406,13 +405,7 @@ export async function syncSingleOrderWithViettelPost(orderId, { forceDeliver = f
   // Tra cứu hành trình thực tế từ Viettel Post
   const trackingData = await queryViettelPostTracking(trackingCode || `VT${orderId.replace(/[^0-9]/g, '')}`, order)
 
-  const isDeliveredByViettel =
-    forceDeliver ||
-    trackingData.isDelivered ||
-    trackingData.currentStatusCode === 'DELIVERED' ||
-    String(trackingData.currentStatus || '').toLowerCase().includes('thành công') ||
-    String(trackingData.currentStatus || '').toLowerCase().includes('đã nhận') ||
-    String(trackingData.currentStatus || '').toLowerCase().includes('ký nhận')
+  const isDeliveredByViettel = forceDeliver || trackingData.isDelivered || trackingData.currentStatusCode === 'DELIVERED'
 
   if (isDeliveredByViettel) {
     const { handleAdminOrderAction } = await import('./adminOrdersHandler.js')
@@ -435,14 +428,20 @@ export async function syncSingleOrderWithViettelPost(orderId, { forceDeliver = f
   }
 
   // Cập nhật mốc hành trình mới nhất từ Viettel Post vào thông tin đơn hàng
-  order.viettelPostStatus = trackingData.currentStatus || 'Đang vận chuyển'
-  order.viettelPostLocation = trackingData.journey?.[trackingData.journey.length - 1]?.location || ''
+  const nextViettelStatus = trackingData.currentStatus || 'Đang vận chuyển'
+  const nextViettelLocation = trackingData.journey?.[trackingData.journey.length - 1]?.location || ''
+  const changed =
+    order.viettelPostStatus !== nextViettelStatus || order.viettelPostLocation !== nextViettelLocation
   order.viettelPostLastSync = new Date().toISOString()
-  orderPersistence.set(orderId, order)
+  if (changed) {
+    order.viettelPostStatus = nextViettelStatus
+    order.viettelPostLocation = nextViettelLocation
+    orderPersistence.set(orderId, order)
 
-  const { broadcastOrderUpdate } = await import('./orderEvents.js')
-  const { formatAdminOrder } = await import('./adminOrdersHandler.js')
-  broadcastOrderUpdate(formatAdminOrder(order))
+    const { broadcastOrderUpdate } = await import('./orderEvents.js')
+    const { formatAdminOrder } = await import('./adminOrdersHandler.js')
+    broadcastOrderUpdate(formatAdminOrder(order))
+  }
 
   return {
     success: true,
@@ -460,6 +459,17 @@ export async function syncSingleOrderWithViettelPost(orderId, { forceDeliver = f
  * Tự động đồng bộ toàn bộ đơn hàng đang giao (SHIPPED) với Viettel Post
  */
 export async function syncAllShippedOrdersWithViettelPost() {
+  if (isSupabaseRestoreDegraded()) {
+    return {
+      success: false,
+      skipped: true,
+      reason: 'STORAGE_RESTORE_DEGRADED',
+      totalShipped: 0,
+      deliveredCount: 0,
+      message: 'Tạm hoãn đồng bộ Viettel Post vì dữ liệu khôi phục từ Supabase đang ở trạng thái degraded.',
+    }
+  }
+
   const allOrders = orderPersistence.getAll()
   const shippedOrders = allOrders.filter((o) => {
     const carrier = String(o.carrier || 'Viettel Post').toLowerCase()
@@ -478,14 +488,22 @@ export async function syncAllShippedOrdersWithViettelPost() {
   let deliveredCount = 0
   const syncResults = []
 
-  for (const order of shippedOrders) {
+  for (let i = 0; i < shippedOrders.length; i++) {
+    const order = shippedOrders[i]
     try {
       const res = await syncSingleOrderWithViettelPost(order.orderId)
       syncResults.push(res)
       if (res.delivered) {
         deliveredCount++
       }
+      if (i < shippedOrders.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 150))
+      }
     } catch (err) {
+      if (err?.code === 'CIRCUIT_OPEN') {
+        console.warn('⚠️ [VIETTEL POST AUTO-SYNC] Circuit breaker đang mở, tạm dừng chu kỳ hiện tại.')
+        break
+      }
       console.warn(`Lỗi đồng bộ Viettel Post đơn #${order.orderId}:`, err.message)
     }
   }

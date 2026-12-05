@@ -1,3 +1,6 @@
+import { fetchWithResilience } from './httpClient.js'
+import { notifyOwnerCriticalIssue } from './ownerAlertService.js'
+
 /**
  * Dịch vụ xác thực Cloudflare Turnstile Captcha
  */
@@ -37,7 +40,11 @@ export async function verifyTurnstileToken(token, clientIp = '') {
     formData.append('response', token)
     if (clientIp) formData.append('remoteip', clientIp)
 
-    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    const response = await fetchWithResilience('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      provider: 'cloudflare_turnstile',
+      timeoutMs: 5000,
+      retries: 1,
+      retryable: true,
       method: 'POST',
       body: formData,
       headers: {
@@ -45,6 +52,9 @@ export async function verifyTurnstileToken(token, clientIp = '') {
       },
     })
 
+    if (!response.ok) {
+      throw new Error(`Turnstile HTTP ${response.status}`)
+    }
     const data = await response.json()
     if (data.success) {
       return { success: true }
@@ -57,6 +67,12 @@ export async function verifyTurnstileToken(token, clientIp = '') {
     }
   } catch (err) {
     console.error('Turnstile verification error:', err.message)
+    notifyOwnerCriticalIssue({
+      key: 'turnstile_unreachable',
+      title: 'Cloudflare Turnstile siteverify lỗi kết nối',
+      message: `Lỗi xác thực Turnstile (${err.message}). Đang fail-open tạm để không chặn khách đặt hàng.`,
+      severity: 'MEDIUM',
+    }).catch(() => {})
     // Fail-open có kiểm soát khi mạng kết nối Cloudflare trục trặc để không chặn khách hàng mua hàng
     return { success: true, fallback: true }
   }

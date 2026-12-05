@@ -13,7 +13,7 @@ import Header from '../components/layout/Header'
 import CartDrawer from '../components/cart/CartDrawer'
 import VoucherInput from '../components/cart/VoucherInput'
 import LoyaltyCheckoutPerks from '../components/loyalty/LoyaltyCheckoutPerks'
-import { calculateOrderTotals } from '../lib/pricingCalculator'
+import { calculateOrderTotals, FREE_SHIP_THRESHOLD } from '../lib/pricingCalculator'
 import { isPreOrderItem, getDisplayColorName } from '../lib/productUtils'
 import Section12Footer from '../components/sections/Section12Footer'
 import { useCart } from '../hooks/useCart'
@@ -140,6 +140,11 @@ export default function CheckoutPage() {
     // Nếu vượt quá 30km và khách đang để COD -> Tự động chuyển mặc định sang VietQR
     if (!localCheck.isCodAllowed && formData.paymentMethod === 'COD') {
       setFormData((prev) => ({ ...prev, paymentMethod: 'BANK_TRANSFER' }))
+    }
+
+    // Nếu chưa đủ dữ liệu địa chỉ (chỉ mới chọn Hà Nội, chưa có Phường/Xã hoặc Quận/Huyện), chưa gọi API server ghi đè
+    if (localCheck.needsMoreInfo) {
+      return undefined
     }
 
     // 2. Gọi API server (Google Maps API + Fallback) để tính toán chính xác
@@ -576,7 +581,7 @@ export default function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider text-[#4A3F38] mb-1.5">
-                          Quận / Huyện <span className="text-[#631521]">*</span>
+                          Quận / Huyện <span className="text-[11px] font-normal normal-case text-[#8C7E74]">(không bắt buộc nếu dùng địa chỉ 2 cấp)</span>
                         </label>
                         <input
                           type="text"
@@ -584,7 +589,7 @@ export default function CheckoutPage() {
                           value={formData.district}
                           onChange={(e) => handleInputChange('district', e.target.value)}
                           onBlur={() => handleBlur('district')}
-                          placeholder="Ví dụ: Quận Hai Bà Trưng"
+                          placeholder="Ví dụ: Quận Hai Bà Trưng (hoặc bỏ trống)"
                           className={`w-full px-3.5 py-2.5 bg-[#FAF8F5] border text-base sm:text-sm rounded-[2px] focus:bg-white focus:outline-none transition-colors ${errors.district && touched.district
                             ? 'border-[#631521] focus:ring-1 focus:ring-[#631521]'
                             : 'border-[#E8DFD5] focus:border-[#631521]'
@@ -739,7 +744,7 @@ export default function CheckoutPage() {
                                   )}
                                   {isCod && !isCodDisabled && (
                                     <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] border border-[#A5D6A7] text-[10px] font-bold px-2 py-0.5 rounded-[2px]">
-                                      Áp dụng cho khu vực Hà Nội
+                                      {codStatus.needsMoreInfo ? 'Kiểm tra theo địa chỉ (≤ 30km)' : 'Áp dụng trong bán kính 30km'}
                                     </span>
                                   )}
                                   {hasDiscount && (
@@ -917,39 +922,19 @@ export default function CheckoutPage() {
                     />
                   </div>
 
-                  {/* Price Calculations */}
+                  {/* Price Calculations (theo đúng thứ tự tính lũy tiến của hệ thống) */}
                   <div className="space-y-2.5 pt-4 border-t border-[#E8DFD5] text-xs font-sans">
                     <div className="flex justify-between text-[#4A3F38]">
-                      <span>Tạm tính</span>
+                      <span>Tạm tính (tiền hàng)</span>
                       <span className="font-medium">{formatVND(subtotal)}</span>
                     </div>
 
-                    <div className="flex justify-between text-[#4A3F38]">
-                      <span>Phí vận chuyển tiêu chuẩn</span>
-                      <span>
-                        {pricingTotals.baseShippingFee === 0 ? (
-                          <span className="text-[#2E7D32] font-semibold">
-                            Miễn phí {appliedVoucher?.freeShipping && subtotal < 500000 ? '(Voucher)' : '(Đơn từ 500k)'}
-                          </span>
-                        ) : (
-                          formatVND(pricingTotals.baseShippingFee)
-                        )}
-                      </span>
-                    </div>
-
-                    {pricingTotals.splitShippingFee > 0 && (
-                      <div className="flex justify-between text-[#4A3F38]">
-                        <span>Phụ phí tách giao đợt 2 (Pre-order)</span>
-                        <span className="font-medium text-[#631521]">+{formatVND(pricingTotals.splitShippingFee)}</span>
-                      </div>
-                    )}
-
-                    {/* Loyalty Tier Discount Breakdown */}
+                    {/* 1. Loyalty Tier Discount Breakdown */}
                     {tierDiscountAmount > 0 && (
                       <div className="flex justify-between items-center bg-[#FAF5F0] px-2.5 py-1.5 rounded-[2px] border border-[#D4AF37]/50 text-[#631521]">
                         <span className="font-medium flex items-center gap-1">
                           <Gift className="w-3.5 h-3.5" />
-                          Ưu đãi Hạng Hội Viên (-{pricingTotals.tierDiscountPercent}%)
+                          Ưu đãi Hạng Hội Viên (-{pricingTotals.tierDiscountPercent}% trên tạm tính)
                         </span>
                         <span className="font-serif font-bold text-sm">
                           -{formatVND(tierDiscountAmount)}
@@ -957,7 +942,7 @@ export default function CheckoutPage() {
                       </div>
                     )}
 
-                    {/* Voucher Discount Breakdown */}
+                    {/* 2. Voucher Discount Breakdown */}
                     {voucherDiscount > 0 && (
                       <div className="flex justify-between items-center bg-[#FAF5F0] px-2.5 py-1.5 rounded-[2px] border border-[#D4AF37]/50 text-[#631521]">
                         <span className="font-medium flex items-center gap-1.5">
@@ -979,18 +964,43 @@ export default function CheckoutPage() {
                       </div>
                     )}
 
-                    {/* Bank Transfer 10% Discount Breakdown */}
+                    {/* 3. Bank Transfer 10% Discount Breakdown */}
                     {bankTransferDiscount > 0 && (
                       <div className="flex justify-between items-center bg-[#E8F5E9] px-2.5 py-1.5 rounded-[2px] border border-[#C8E6C9] text-[#2E7D32]">
                         <span className="font-medium flex items-center gap-1">
                           <Gift className="w-3.5 h-3.5" />
-                          Ưu đãi Chuyển khoản VietQR (-10% phần còn lại)
+                          Ưu đãi Chuyển khoản VietQR (-10% tiền hàng còn lại)
                         </span>
                         <span className="font-serif font-bold text-sm">
                           -{formatVND(bankTransferDiscount)}
                         </span>
                       </div>
                     )}
+
+                    {/* 4. Shipping Fee */}
+                    <div className="flex justify-between text-[#4A3F38]">
+                      <span>Phí vận chuyển tiêu chuẩn</span>
+                      <span>
+                        {pricingTotals.baseShippingFee === 0 ? (
+                          <span className="text-[#2E7D32] font-semibold">
+                            Miễn phí {appliedVoucher?.freeShipping && subtotal < FREE_SHIP_THRESHOLD ? '(Voucher)' : `(Đơn từ ${formatVND(FREE_SHIP_THRESHOLD)})`}
+                          </span>
+                        ) : (
+                          formatVND(pricingTotals.baseShippingFee)
+                        )}
+                      </span>
+                    </div>
+
+                    {pricingTotals.splitShippingFee > 0 && (
+                      <div className="flex justify-between text-[#4A3F38]">
+                        <span>Phụ phí tách giao đợt 2 (Pre-order)</span>
+                        <span className="font-medium text-[#631521]">+{formatVND(pricingTotals.splitShippingFee)}</span>
+                      </div>
+                    )}
+
+                    <p className="text-[11px] text-[#8C7E74] leading-relaxed">
+                      Freeship áp dụng cho đơn có tạm tính trước giảm giá từ {formatVND(FREE_SHIP_THRESHOLD)}. Tối đa 01 mã voucher/đơn; ưu đãi VietQR 10% tính trên tiền hàng còn lại, không tính trên phí vận chuyển.
+                    </p>
 
                     <div className="flex justify-between items-baseline pt-3 mt-3 border-t border-[#E8DFD5]">
                       <span className="font-serif text-sm font-bold text-[#1A1614] uppercase tracking-wider">

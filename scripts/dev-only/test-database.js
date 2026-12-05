@@ -13,6 +13,15 @@ dotenv.config({ path: path.join(rootDir, '.env.local') })
 dotenv.config({ path: path.join(rootDir, '.env') })
 
 async function runDatabaseDiagnostics() {
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.error('🛑 [SAFETY GUARD] Từ chối chạy test-database.js trong môi trường Production / Render.')
+    process.exit(1)
+  }
+  if (!process.argv.includes('--confirm') && process.env.CONFIRM_RUN_DEV_SCRIPT !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Script chạm DB & dịch vụ thật. Truyền thêm --confirm (hoặc CONFIRM_RUN_DEV_SCRIPT=true) để chạy.')
+    process.exit(1)
+  }
+
   console.log('====================================================================')
   console.log('🔍 BÁO CÁO KIỂM TRA TOÀN DIỆN HỆ THỐNG CƠ SỞ DỮ LIỆU (QuanNguyenS)')
   console.log('   Thời gian thực hiện:', new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }))

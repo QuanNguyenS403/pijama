@@ -20,6 +20,15 @@ function decodeJwtPayload(token) {
 }
 
 async function deepCheck() {
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.error('🛑 [SAFETY GUARD] Từ chối chạy script kiểm tra Supabase trong môi trường Production / Render.')
+    process.exit(1)
+  }
+  if (!process.argv.includes('--confirm') && process.env.CONFIRM_RUN_DEV_SCRIPT !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Script kết nối tới Supabase thật. Truyền thêm cờ --confirm (hoặc CONFIRM_RUN_DEV_SCRIPT=true) để chạy.')
+    process.exit(1)
+  }
+
   console.log('========================================================')
   console.log('🔍 KIỂM TRA CHI TIẾT CẤU HÌNH & KẾT NỐI SUPABASE DATABASE')
   console.log('========================================================\n')

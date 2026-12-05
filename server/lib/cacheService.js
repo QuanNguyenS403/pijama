@@ -7,6 +7,32 @@ let isRedisConnected = false
 const memoryCache = new Map()
 const memoryTimers = new Map()
 const memorySlidingWindows = new Map()
+const MAX_MEMORY_CACHE_KEYS = 2000
+const MAX_SLIDING_WINDOW_KEYS = 10000
+
+const PROTECTED_RATE_KEY_RE = /^ratelimit:(?:login|global_|reg_hourly|pwd_hourly)/
+
+function evictOldestIfNeeded(map, maxSize, onEvict = null, isProtected = null) {
+  if (map.size < maxSize) return
+  // Khi đầy: dọn trước các cửa sổ sliding window đã hết hạn (không đụng tới key còn hiệu lực)
+  if (map === memorySlidingWindows) {
+    const now = Date.now()
+    for (const [k, ts] of map.entries()) {
+      if (!ts.some((t) => now - t < 3600000)) map.delete(k)
+    }
+    if (map.size < maxSize) return
+  }
+  let victim
+  for (const k of map.keys()) {
+    if (typeof isProtected === 'function' && isProtected(k)) continue
+    victim = k
+    break
+  }
+  if (victim !== undefined) {
+    map.delete(victim)
+    if (typeof onEvict === 'function') onEvict(victim)
+  }
+}
 
 // Dọn dẹp sliding window memory định kỳ mỗi 5 phút
 const windowCleanup = setInterval(() => {
@@ -84,6 +110,14 @@ export async function cacheSet(key, value, ttlSeconds = 300) {
     memoryTimers.delete(key)
   }
 
+  if (!memoryCache.has(key)) {
+    evictOldestIfNeeded(memoryCache, MAX_MEMORY_CACHE_KEYS, (k) => {
+      if (memoryTimers.has(k)) {
+        clearTimeout(memoryTimers.get(k))
+        memoryTimers.delete(k)
+      }
+    })
+  }
   memoryCache.set(key, serialized)
 
   if (ttlSeconds > 0) {
@@ -168,6 +202,9 @@ export async function checkRateLimit(key, maxRequests = 10, windowSeconds = 60) 
     }
 
     timestamps.push(now)
+    if (!memorySlidingWindows.has(recordKey)) {
+      evictOldestIfNeeded(memorySlidingWindows, MAX_SLIDING_WINDOW_KEYS, null, (k) => PROTECTED_RATE_KEY_RE.test(k))
+    }
     memorySlidingWindows.set(recordKey, timestamps)
 
     return {
@@ -204,6 +241,9 @@ export async function checkRateLimit(key, maxRequests = 10, windowSeconds = 60) 
       return { allowed: false, remaining: 0, retryAfter: Math.max(1, retryAfter) }
     }
     timestamps.push(now)
+    if (!memorySlidingWindows.has(recordKey)) {
+      evictOldestIfNeeded(memorySlidingWindows, MAX_SLIDING_WINDOW_KEYS, null, (k) => PROTECTED_RATE_KEY_RE.test(k))
+    }
     memorySlidingWindows.set(recordKey, timestamps)
     return {
       allowed: true,

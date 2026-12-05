@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Check, Loader2, Sparkles } from 'lucide-react'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 
 export default function VoucherInput({ onApply, currentSubtotal = 0, accountId = null, initialVoucher = null }) {
   const [code, setCode] = useState(initialVoucher?.code || '')
@@ -89,8 +90,9 @@ export default function VoucherInput({ onApply, currentSubtotal = 0, accountId =
         onApply?.(data.voucher)
       } else {
         setStatus('error')
-        setMessage(data.error || 'Mã ưu đãi không hợp lệ hoặc đã được sử dụng')
         onApply?.(null)
+        const reason = data.error || 'Mã ưu đãi không hợp lệ hoặc đã được sử dụng.'
+        setMessage(`${reason} (Các ưu đãi tự động khác như Freeship từ ${Number(FREE_SHIP_THRESHOLD).toLocaleString('vi-VN')}đ, hạng hội viên hoặc giảm 10% VietQR vẫn giữ nguyên hiệu lực.)`)
       }
     } catch {
       setStatus('error')
@@ -113,7 +115,7 @@ export default function VoucherInput({ onApply, currentSubtotal = 0, accountId =
               ({suggestedVoucher.kind === 'amount' && suggestedVoucher.discountAmount
                 ? `-${Number(suggestedVoucher.discountAmount).toLocaleString('vi-VN')}đ`
                 : `-${suggestedVoucher.discountPercent || 10}%`}
-              {suggestedVoucher.freeShipping ? ' + Freeship' : ' · Freeship đơn từ 500k'})
+              {suggestedVoucher.freeShipping ? ' + Freeship' : ` · Freeship đơn từ ${Number(FREE_SHIP_THRESHOLD).toLocaleString('vi-VN')}đ`})
             </span>
           </div>
           <button

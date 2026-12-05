@@ -1,3 +1,5 @@
+import { fetchWithResilience } from './httpClient.js'
+
 /**
  * Xác thực Google Identity Services ID Token chính thức qua googleapis
  * Kiểm tra chữ ký số mật mã, audience (Client ID), issuer, expiry và email_verified
@@ -128,7 +130,11 @@ export async function verifyFacebookAccessToken(accessToken, { appIdOverride = n
   const appAccessToken = `${appId}|${appSecret}`
   const debugUrl = `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appAccessToken)}`
 
-  const debugRes = await fetch(debugUrl)
+  const debugRes = await fetchWithResilience(debugUrl, {
+    provider: 'facebook_oauth',
+    timeoutMs: 5000,
+    retries: 1,
+  })
   if (!debugRes.ok) {
     throw new Error('Không thể kết nối tới Meta Graph API để kiểm tra token')
   }
@@ -149,7 +155,11 @@ export async function verifyFacebookAccessToken(accessToken, { appIdOverride = n
 
   // 2. Lấy profile chính thức từ server sau khi token hợp lệ
   const profileUrl = `https://graph.facebook.com/v19.0/${encodeURIComponent(userId)}?fields=id,name,email,picture&access_token=${encodeURIComponent(accessToken)}`
-  const profileRes = await fetch(profileUrl)
+  const profileRes = await fetchWithResilience(profileUrl, {
+    provider: 'facebook_oauth',
+    timeoutMs: 5000,
+    retries: 1,
+  })
   if (!profileRes.ok) {
     throw new Error('Không thể lấy thông tin profile người dùng từ Facebook')
   }

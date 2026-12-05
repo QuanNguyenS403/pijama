@@ -14,7 +14,6 @@ import { hashClientMetadata } from './authCrypto.js'
 import { isLoyaltyEnabled, LOYALTY_RULES, LOYALTY_TIERS } from './loyalty/loyaltyConfig.js'
 import {
   getMemberById,
-  getMemberByPhone,
   getMemberByAccountId,
   updateMember,
   anonymizeAndCloseMember,
@@ -49,6 +48,9 @@ import {
   getTelegramConfigDiagnostics,
   validateTelegramWebhookSecret,
 } from './loyalty/otpProviders/index.js'
+import { isProductionEnv } from './shopConfig.js'
+import { getClientIp } from './clientIp.js'
+import { redactSecretsInText } from './httpClient.js'
 
 /**
  * Middleware phân giải phiên Hội viên từ Cookie hoặc Bearer Token
@@ -86,10 +88,8 @@ export function resolveLoyaltyMember(req, res, next) {
 
   // Fallback: nếu đã có customerAccount từ session trước đó
   if (req.customerAccount) {
-    let member = req.customerAccount.id ? getLoyaltyDb().prepare('SELECT * FROM loyalty_members WHERE account_id = ?').get(req.customerAccount.id) : null
-    if (!member && req.customerAccount.phone) {
-      member = getMemberByPhone(req.customerAccount.phone)
-    }
+    // Chỉ tin account_id đã liên kết; KHÔNG fallback theo SĐT chưa xác minh (chống chiếm quyền hội viên)
+    const member = req.customerAccount.id ? getLoyaltyDb().prepare('SELECT * FROM loyalty_members WHERE account_id = ?').get(req.customerAccount.id) : null
     if (member && member.status === 'active') {
       req.loyaltyMember = member
       return next()
@@ -159,7 +159,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
     try {
       const { phone, email, fullName, purpose: rawPurpose = 'enrollment', turnstileToken } = req.body || {}
       const purpose = rawPurpose === 'enroll' ? 'enrollment' : rawPurpose
-      const clientIp = req.ip || req.socket?.remoteAddress || ''
+      const clientIp = getClientIp(req)
       const userAgent = req.headers['user-agent'] || ''
 
       // Xác minh Cloudflare Turnstile Captcha
@@ -257,7 +257,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       const consentToTerms = req.body?.consentToTerms ?? req.body?.consentTerms
       const ageConsent = req.body?.ageConsent ?? req.body?.consentAge
 
-      const clientIp = req.ip || req.socket?.remoteAddress || ''
+      const clientIp = getClientIp(req)
       const userAgent = req.headers['user-agent'] || ''
       const accountId = req.customerAccount?.id || null
 
@@ -306,7 +306,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
     try {
       const { phone } = req.body || {}
       const otpCode = req.body?.otpCode || req.body?.otp
-      const clientIp = req.ip || req.socket?.remoteAddress || ''
+      const clientIp = getClientIp(req)
       const userAgent = req.headers['user-agent'] || ''
 
       const result = await authenticateMemberByOtp({
@@ -390,7 +390,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: memberId,
         action: 'LOYALTY_SET_BIRTHDAY',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         details: { birthDay: d, birthMonth: m },
       })
 
@@ -409,7 +409,8 @@ export function registerLoyaltyEndpoints(app, options = {}) {
   app.post('/api/loyalty/redeem-points', verifyCsrfOrigin, resolveLoyaltyMember, requireLoyaltyAuth, (req, res) => {
     try {
       const memberId = req.loyaltyMember.id || req.loyaltyMember.member_id
-      const { points = 10, orderId = null, otpCode = null, stepUpVerified = false } = req.body || {}
+      const { points = 10, orderId = null } = req.body || {}
+      const otpCode = req.body?.otpCode || req.body?.otp || null
 
       const result = redeemPointsForVoucher({
         memberId,
@@ -417,7 +418,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         orderId,
         phone: req.loyaltyMember.phone,
         otpCode,
-        stepUpVerified,
+        stepUpVerified: false, // KHÔNG bao giờ tin cờ do client gửi lên
       })
 
       if (!result.success) {
@@ -428,7 +429,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: memberId,
         action: 'LOYALTY_REDEEM',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { points, voucherCode: result.voucher?.code },
       })
@@ -525,7 +526,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: memberId,
         action: 'LOYALTY_CLOSE_ACCOUNT',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { reason },
       })
@@ -657,7 +658,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: req.params.id,
         action: 'ADMIN_UNMASK_PHONE',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { memberId: member.id, adminSession: req.adminSession?.token?.slice(0, 8) },
       })
@@ -724,7 +725,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: memberId,
         action: 'ADMIN_POINTS_ADJUST',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { pointsDelta, reason },
       })
@@ -773,7 +774,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         userId: req.params.id,
         action: 'ADMIN_MEMBER_STATUS_CHANGE',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { newStatus: status, reason },
       })
@@ -831,7 +832,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       logSecurityAudit({
         action: 'ADMIN_EXPORT_LOYALTY_CSV',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { count: members.length },
       })
@@ -893,10 +894,10 @@ export function registerLoyaltyEndpoints(app, options = {}) {
             }
           }
           if (!liveTelegram.ok) {
-            liveTelegram.error = meData?.description || whData?.description || 'Telegram API trả về lỗi'
+            liveTelegram.error = redactSecretsInText(meData?.description || whData?.description || 'Telegram API trả về lỗi')
           }
         } catch (tgErr) {
-          liveTelegram.error = tgErr?.message || 'Không thể kết nối Telegram API'
+          liveTelegram.error = redactSecretsInText(tgErr?.message || 'Không thể kết nối Telegram API')
         }
       }
 
@@ -912,10 +913,21 @@ export function registerLoyaltyEndpoints(app, options = {}) {
 
   app.post('/api/telegram/webhook', async (req, res) => {
     const webhookSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim()
-    if (webhookSecret) {
+    const enforceWebhookSecret =
+      isProductionEnv() ||
+      String(process.env.TELEGRAM_WEBHOOK_ENFORCE_SECRET || '').trim().toLowerCase() === 'true'
+    if (!webhookSecret) {
+      if (enforceWebhookSecret) {
+        console.warn('🛑 [TELEGRAM WEBHOOK] Từ chối request vì TELEGRAM_WEBHOOK_SECRET chưa được cấu hình (fail-closed).')
+        return res.status(503).json({ ok: false, error: 'Webhook secret is not configured' })
+      }
+    } else {
       const secretCheck = validateTelegramWebhookSecret(webhookSecret)
       if (!secretCheck.valid) {
         console.warn('⚠️ [TELEGRAM WEBHOOK SECRET CONFIG WARNING]:', secretCheck.message)
+        if (enforceWebhookSecret) {
+          return res.status(503).json({ ok: false, error: 'Webhook secret configuration is invalid' })
+        }
       }
       const rawHeader = req.headers['x-telegram-bot-api-secret-token']
       const providedSecret = String(Array.isArray(rawHeader) ? rawHeader[0] : (rawHeader || ''))
@@ -936,28 +948,35 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       const result = await handleTelegramWebhookUpdate(update)
       return res.status(200).json({ ok: true, result })
     } catch (err) {
-      console.warn('⚠️ [TELEGRAM WEBHOOK ERROR]:', err?.message || err)
+      console.warn('⚠️ [TELEGRAM WEBHOOK ERROR]:', redactSecretsInText(err?.message || err))
       return res.status(200).json(
-        process.env.NODE_ENV === 'production' ? { ok: true } : { ok: true, error: err?.message }
+        isProductionEnv() ? { ok: true } : { ok: true, error: redactSecretsInText(err?.message || 'Error') }
       )
     }
   })
 
-  // ── K. KIỂM TRA TRẠNG THÁI XÁC THỰC SĐT (PUBLIC) ────────────────
-  app.get('/api/loyalty/phone/status', (req, res) => {
+  // ── K. KIỂM TRA TRẠNG THÁI XÁC THỰC SĐT (PUBLIC, CÓ RATE LIMIT) ────────────
+  app.get('/api/loyalty/phone/status', loyaltyVerifyIpLimiter, (req, res) => {
     try {
       const { v: verificationId, phone } = req.query || {}
       const db = getLoyaltyDb()
       let record = null
 
       if (verificationId) {
+        const cleanVId = String(verificationId).trim()
+        if (!/^vcode_[a-zA-Z0-9_-]{4,80}$/.test(cleanVId)) {
+          return res.status(400).json({ success: false, error: 'Mã phiên xác thực không hợp lệ' })
+        }
         record = db
           .prepare(
             'SELECT id, phone, expires_at, attempts, max_attempts, verified, telegram_chat_id, created_at FROM loyalty_phone_verifications WHERE id = ?'
           )
-          .get(String(verificationId))
+          .get(cleanVId)
       } else if (phone) {
         const cleanPhone = normalizeVietnamesePhone(phone)
+        if (!cleanPhone || !isValidVietnamesePhone(cleanPhone)) {
+          return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ' })
+        }
         record = db
           .prepare(
             'SELECT id, phone, expires_at, attempts, max_attempts, verified, telegram_chat_id, created_at FROM loyalty_phone_verifications WHERE phone = ? ORDER BY created_at DESC LIMIT 1'
@@ -970,17 +989,20 @@ export function registerLoyaltyEndpoints(app, options = {}) {
       }
 
       const now = Date.now()
-      return res.status(200).json({
+      const payload = {
         success: true,
-        id: record.id,
         phone: maskPhone(record.phone),
         delivered: Boolean(record.telegram_chat_id),
         verified: Boolean(record.verified),
         isExpired: now > record.expires_at,
         expiresInSeconds: Math.max(0, Math.ceil((record.expires_at - now) / 1000)),
-      })
+      }
+      // Chỉ trả id khi truy vấn bằng mã phiên (?v=...); truy vấn theo SĐT không được lộ id phiên
+      if (verificationId) payload.id = record.id
+      return res.status(200).json(payload)
     } catch (err) {
-      return res.status(500).json({ success: false, error: err?.message })
+      console.warn('⚠️ [LOYALTY PHONE STATUS ERROR]:', redactSecretsInText(err?.message || err))
+      return res.status(500).json({ success: false, error: 'Không thể kiểm tra trạng thái xác thực lúc này' })
     }
   })
 

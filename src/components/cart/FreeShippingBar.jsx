@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 
 export default function FreeShippingBar({ progress, remaining }) {
   const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n)
@@ -8,10 +9,12 @@ export default function FreeShippingBar({ progress, remaining }) {
     <div className="px-5 py-3.5 bg-[#F5F0EB] border-b border-[#E8DFD5]">
       <p className="font-sans text-xs text-[#1A1614] mb-2 font-medium">
         {isFree ? (
-          <span className="text-[#631521] font-bold">🎉 Chúc mừng! Bạn được MIỄN PHÍ giao hàng</span>
+          <span className="text-[#631521] font-bold">
+            Chúc mừng! Đơn từ {fmt(FREE_SHIP_THRESHOLD)}đ được MIỄN PHÍ giao hàng
+          </span>
         ) : (
           <>
-            Còn <span className="font-bold text-[#631521]">{fmt(remaining)}đ</span> nữa để được giao hàng miễn phí
+            Còn <span className="font-bold text-[#631521]">{fmt(remaining)}đ</span> (tạm tính trước giảm) để được giao hàng miễn phí
           </>
         )}
       </p>

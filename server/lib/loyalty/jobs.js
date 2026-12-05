@@ -3,6 +3,8 @@ import { getLoyaltyDb, getMemberById, updateMember, createAlert, maskPhone } fro
 import { recordLedgerEntry, getMemberPointsBalance, getMemberRollingSpend } from './ledger.js'
 import { evaluateMemberTierState } from './tierEngine.js'
 import { LOYALTY_TIERS, LOYALTY_RULES } from './loyaltyConfig.js'
+import { getVoucherByCode, syncVoucherToSupabase } from '../accountDb.js'
+import { enqueueSupabaseWrite } from '../supabaseSync.js'
 
 /**
  * Xử lý hạ hạng và hết hạn điểm thưởng khi quá 365 ngày không mua hàng (A5, A6).
@@ -116,9 +118,13 @@ export function processBirthdayVouchers(now = new Date()) {
     const existing = db
       .prepare(`
         SELECT * FROM vouchers 
-        WHERE member_id = ? AND source = 'birthday' AND expires_at >= ? AND created_at >= ?
+        WHERE member_id = ?
+          AND (
+            (source = 'birthday' AND expires_at >= ? AND created_at >= ?)
+            OR code LIKE ?
+          )
       `)
-      .get(member.id, nowDate.toISOString(), `${currentYear}-01-01T00:00:00.000Z`)
+      .get(member.id, nowDate.toISOString(), `${currentYear}-01-01T00:00:00.000Z`, `BDAY-${currentYear}-%`)
 
     if (existing) {
       summary.skippedAlreadyIssued++
@@ -149,6 +155,17 @@ export function processBirthdayVouchers(now = new Date()) {
     )
 
     summary.vouchersIssued++
+    try {
+      enqueueSupabaseWrite({
+        key: `voucher:${String(voucherCode).toUpperCase()}`,
+        label: voucherCode,
+        fn: async () => {
+          const row = getVoucherByCode(voucherCode)
+          if (!row) return { ok: true, skipped: true }
+          return { ok: await syncVoucherToSupabase(row) }
+        },
+      })
+    } catch (_) {}
     console.log(`🎂 [BIRTHDAY VOUCHER] Cấp voucher sinh nhật ${voucherCode} (${discountAmount.toLocaleString('vi-VN')}đ) cho hội viên ${maskPhone(member.phone)}`)
   }
 

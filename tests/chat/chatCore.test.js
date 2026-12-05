@@ -28,10 +28,10 @@ test('knowledgeBase: Chuẩn hóa tiếng Việt và truy xuất chính xác the
   assert.ok(chunksShip.length > 0, 'Phải tìm thấy chunk liên quan')
   assert.equal(chunksShip[0].topic, 'shipping', 'Top chunk phải là chính sách giao hàng')
 
-  const chunksProduct = retrieveKnowledge('bộ pijama sọc hồng nắng sớm giá bao nhiêu', 2)
+  const chunksProduct = retrieveKnowledge('bộ pijama feliz đỏ giá bao nhiêu', 2)
   assert.ok(chunksProduct.length > 0)
   assert.equal(chunksProduct[0].topic, 'product')
-  assert.match(chunksProduct[0].title, /(DAYBREAK|Feliz)/i)
+  assert.match(chunksProduct[0].title, /Feliz/i)
 })
 
 test('liveFacts: Cung cấp đúng thông tin voucher và ngưỡng freeship từ hệ thống', () => {

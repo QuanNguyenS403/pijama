@@ -19,6 +19,7 @@ const OrderSuccessPage = lazy(() => import('./pages/OrderSuccessPage'))
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'))
 const AdminBroadcastPage = lazy(() => import('./pages/admin/AdminBroadcastPage'))
 const AdminMembersPage = lazy(() => import('./pages/admin/AdminMembersPage'))
+const AdminFeedbacksPage = lazy(() => import('./pages/admin/AdminFeedbacksPage'))
 const AdminLoginGate = lazy(() => import('./pages/admin/AdminLoginGate'))
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="/admin/orders" element={<AdminLoginGate><AdminOrdersPage /></AdminLoginGate>} />
             <Route path="/admin/broadcast" element={<AdminLoginGate><AdminBroadcastPage /></AdminLoginGate>} />
             <Route path="/admin/members" element={<AdminLoginGate><AdminMembersPage /></AdminLoginGate>} />
+            <Route path="/admin/feedbacks" element={<AdminLoginGate><AdminFeedbacksPage /></AdminLoginGate>} />
             <Route path="/tai-khoan" element={<PageTransition><AccountPage /></PageTransition>} />
             <Route path="/hoi-vien" element={<PageTransition><LoyaltyPage /></PageTransition>} />
             <Route path="/uu-dai-hoi-vien" element={<PageTransition><LoyaltyRegisterPage /></PageTransition>} />

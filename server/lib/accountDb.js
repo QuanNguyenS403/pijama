@@ -8,6 +8,7 @@ import { hashOtpCode, generateSalt, verifyOtpCode, hashSessionToken, hashClientM
 import { runEnterpriseMigrations } from './schemaMigration.js'
 import { getSupabase, isSupabaseConfigured } from './supabaseClient.js'
 import { isAutomatedTestEnvironment, isNodeTestRunner, extractEmailAddress } from './emailRecipientGuard.js'
+import { enqueueSupabaseWrite, paginatedSupabaseSelect } from './supabaseSync.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -34,7 +35,13 @@ function resolveAccountDbPath() {
         return resolvedEnvDb
       }
     }
-    return path.join(os.tmpdir(), `qns-test-${process.pid}`, 'accounts.test.db')
+    const isolatedDir =
+      globalThis.__QNS_TEST_ISOLATION_DIR ||
+      (globalThis.__QNS_TEST_ISOLATION_DIR = path.join(
+        os.tmpdir(),
+        `qns-test-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      ))
+    return path.join(isolatedDir, 'accounts.test.db')
   }
   return envDbRaw ? path.resolve(envDbRaw) : path.resolve(dataDir, 'accounts.db')
 }
@@ -277,6 +284,22 @@ function migrateSchema(database) {
   }
   if (!voucherCols.includes('reserved_at')) {
     database.exec('ALTER TABLE vouchers ADD COLUMN reserved_at TEXT')
+  }
+  const extendedVoucherCols = [
+    ['kind', "TEXT DEFAULT 'percent'"],
+    ['discount_amount', 'INTEGER DEFAULT 0'],
+    ['min_subtotal', 'INTEGER DEFAULT 0'],
+    ['expires_at', 'TEXT'],
+    ['member_id', 'TEXT'],
+    ['source', "TEXT DEFAULT 'welcome'"],
+    ['issued_by', "TEXT DEFAULT 'system'"],
+  ]
+  for (const [colName, colDef] of extendedVoucherCols) {
+    if (!voucherCols.includes(colName)) {
+      try {
+        database.exec(`ALTER TABLE vouchers ADD COLUMN ${colName} ${colDef}`)
+      } catch (_) {}
+    }
   }
 
   // F. Bảng danh sách hủy đăng ký marketing
@@ -574,7 +597,7 @@ export function markAccountVerified(id, { marketingOptIn = null } = {}) {
   database.prepare(query).run(...params)
   const updated = findAccountById(id)
   if (updated?.email) {
-    syncUserToSupabase(updated).catch(() => {})
+    enqueueUserSync(updated)
   }
   return updated
 }
@@ -590,7 +613,7 @@ export function updateAccountEmail(id, email) {
   } catch (_) {}
   const updated = findAccountById(id)
   if (updated?.email) {
-    syncUserToSupabase(updated).catch(() => {})
+    enqueueUserSync(updated)
   }
   return updated
 }
@@ -624,9 +647,21 @@ export function updateAccountProfile(id, { fullName = null, avatarUrl = null, em
   database.prepare(`UPDATE accounts SET ${updates.join(', ')} WHERE id = ?`).run(...params)
   const updated = findAccountById(id)
   if (updated?.email) {
-    syncUserToSupabase(updated).catch(() => {})
+    enqueueUserSync(updated)
   }
   return updated
+}
+
+/**
+ * Đưa đồng bộ user lên Supabase vào hàng đợi có retry (không nuốt lỗi im lặng).
+ */
+function enqueueUserSync(account) {
+  if (!account?.id) return
+  enqueueSupabaseWrite({
+    key: `user:${account.id}`,
+    label: `user:${account.id}`,
+    fn: async () => ({ ok: await syncUserToSupabase(account) }),
+  })
 }
 
 export function updateMarketingPreferences(accountId, optIn) {
@@ -646,7 +681,15 @@ export function updateMarketingPreferences(accountId, optIn) {
       WHERE id = ?
     `).run(now, now, accountId)
   }
-  return findAccountById(accountId)
+  // Đồng bộ bảng users (nguồn khôi phục từ Supabase) để lựa chọn nhận email không bị mất sau spin-down
+  try {
+    database.prepare('UPDATE users SET marketing_email_opt_in = ?, updated_at = ? WHERE id = ?').run(optIn ? 1 : 0, now, accountId)
+  } catch (_) {}
+  const updatedAcc = findAccountById(accountId)
+  if (updatedAcc?.email) {
+    enqueueUserSync(updatedAcc)
+  }
+  return updatedAcc
 }
 
 export function unsubscribeAccount(email, accountId = null, tokenHash = null) {
@@ -668,6 +711,34 @@ export function unsubscribeAccount(email, accountId = null, tokenHash = null) {
     SET marketing_email_opt_in = 0, marketing_opt_out_at = ?, suppressed = 1, updated_at = ?
     WHERE LOWER(email) = ?
   `).run(now, now, cleanEmail)
+
+  enqueueSupabaseWrite({
+    key: `unsub:${cleanEmail}`,
+    label: `unsub:${maskEmailForStorage(cleanEmail)}`,
+    fn: async () => {
+      const client = getSupabase()
+      if (!client) return { ok: true, skipped: true }
+      const { error: uErr } = await client
+        .from('users')
+        .update({ marketing_email_opt_in: 0, updated_at: now })
+        .eq('email', cleanEmail)
+      if (uErr) return { ok: false, error: uErr.message }
+      if (String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() === 'true') {
+        const { error: extErr } = await client.from('marketing_unsubscribes').upsert(
+          {
+            id: unsubId,
+            token_hash: tokenHash || null,
+            email: cleanEmail,
+            account_id: accountId || null,
+            unsubscribed_at: now,
+          },
+          { onConflict: 'id' }
+        )
+        if (extErr) return { ok: false, error: extErr.message }
+      }
+      return { ok: true }
+    },
+  })
 
   return true
 }
@@ -996,7 +1067,11 @@ export function createWelcomeVoucher(account_id) {
 
   const created = database.prepare('SELECT * FROM vouchers WHERE id = ?').get(id)
   const formatted = formatVoucherRow(created)
-  syncVoucherToSupabase(formatted).catch(() => {})
+  enqueueSupabaseWrite({
+    key: `voucher:${formatted.code}`,
+    label: formatted.code,
+    fn: async () => ({ ok: await syncVoucherToSupabase(formatted) }),
+  })
   return formatted
 }
 
@@ -1069,7 +1144,12 @@ export function releaseVoucher(code, orderId) {
   if (result.changes > 0) {
     const updatedRow = database.prepare('SELECT * FROM vouchers WHERE UPPER(code) = ?').get(cleanCode)
     if (updatedRow) {
-      syncVoucherToSupabase(formatVoucherRow(updatedRow)).catch(() => {})
+      const formatted = formatVoucherRow(updatedRow)
+      enqueueSupabaseWrite({
+        key: `voucher:${formatted.code}`,
+        label: formatted.code,
+        fn: async () => ({ ok: await syncVoucherToSupabase(formatted) }),
+      })
     }
   }
 
@@ -1090,7 +1170,12 @@ export function markVoucherUsed(code, order_id) {
   if (result.changes > 0) {
     const updatedRow = database.prepare('SELECT * FROM vouchers WHERE UPPER(code) = ?').get(cleanCode)
     if (updatedRow) {
-      syncVoucherToSupabase(formatVoucherRow(updatedRow)).catch(() => {})
+      const formatted = formatVoucherRow(updatedRow)
+      enqueueSupabaseWrite({
+        key: `voucher:${formatted.code}`,
+        label: formatted.code,
+        fn: async () => ({ ok: await syncVoucherToSupabase(formatted) }),
+      })
     }
   }
 
@@ -1197,13 +1282,30 @@ export function revokeAdminTokenDb(token, expiresAt = Date.now() + 8 * 3600 * 10
   if (!token) return
   try {
     const tokenHash = hashSessionToken(token)
+    const revokedAt = Date.now()
     database.prepare(`
       INSERT INTO admin_revoked_tokens (token, revoked_at, expires_at)
       VALUES (?, ?, ?)
       ON CONFLICT(token) DO UPDATE SET
         revoked_at = excluded.revoked_at,
         expires_at = excluded.expires_at
-    `).run(tokenHash, Date.now(), expiresAt)
+    `).run(tokenHash, revokedAt, expiresAt)
+
+    if (String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() === 'true') {
+      enqueueSupabaseWrite({
+        key: `admin_revoke:${tokenHash.slice(0, 16)}`,
+        label: 'admin_revoked_token',
+        fn: async () => {
+          const client = getSupabase()
+          if (!client) return { ok: true, skipped: true }
+          const { error } = await client.from('admin_revoked_tokens').upsert(
+            { token: tokenHash, revoked_at: revokedAt, expires_at: expiresAt },
+            { onConflict: 'token' }
+          )
+          return error ? { ok: false, error: error.message } : { ok: true }
+        },
+      })
+    }
   } catch (err) {
     console.warn('⚠️ Lỗi ghi admin_revoked_tokens:', err.message)
   }
@@ -1409,7 +1511,11 @@ export function upsertUnifiedOAuthAccount({
     const finalAccount = findAccountById(userId)
     const voucher = createWelcomeVoucher(userId)
     if (finalAccount?.email) {
-      syncUserToSupabase(finalAccount).catch(() => {})
+      enqueueSupabaseWrite({
+        key: `user:${finalAccount.id}`,
+        label: `user:${finalAccount.id}`,
+        fn: async () => ({ ok: await syncUserToSupabase(finalAccount) }),
+      })
     }
 
     return {
@@ -1468,7 +1574,7 @@ export async function findUserForPasswordReset(email, database = getDb()) {
     try {
       const client = getSupabase()
       if (client) {
-        const { data: sbUser } = await client.from('users').select('*').ilike('email', cleanEmail).maybeSingle()
+        const { data: sbUser } = await client.from('users').select('*').eq('email', cleanEmail).maybeSingle()
         if (sbUser) {
           const now = new Date().toISOString()
           database.prepare(`
@@ -1508,19 +1614,24 @@ export async function findUserForPasswordReset(email, database = getDb()) {
 /**
  * Đồng bộ toàn bộ người dùng từ Supabase Cloud về SQLite khi khởi động máy chủ
  */
-export async function syncUsersFromSupabase(database = getDb()) {
-  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return 0
-  if (!isSupabaseConfigured()) return 0
+export async function syncUsersFromSupabaseDetailed(database = getDb()) {
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return { ok: true, count: 0, skipped: true }
+  if (!isSupabaseConfigured()) return { ok: false, count: 0, error: 'Supabase chưa cấu hình' }
   const client = getSupabase()
-  if (!client) return 0
+  if (!client) return { ok: false, count: 0, error: 'Không khởi tạo được Supabase client' }
 
   try {
-    const { data, error } = await client.from('users').select('*')
+    const { data, error } = await paginatedSupabaseSelect(client, 'users', {
+      orderBy: 'updated_at',
+      secondaryOrderBy: 'id',
+      ascending: true,
+      pageSize: 500,
+    })
     if (error) {
       console.warn('⚠️ [SUPABASE SYNC] Lỗi tải users từ Supabase:', error.message)
-      return 0
+      return { ok: false, count: 0, error: error.message }
     }
-    if (!data || data.length === 0) return 0
+    if (!data || data.length === 0) return { ok: true, count: 0 }
 
     const stmtUser = database.prepare(`
       INSERT INTO users (id, email, password_hash, full_name, avatar_url, phone, role, status, verified, verified_at, marketing_email_opt_in, created_at, updated_at)
@@ -1532,6 +1643,7 @@ export async function syncUsersFromSupabase(database = getDb()) {
         phone = COALESCE(excluded.phone, users.phone),
         verified = MAX(users.verified, excluded.verified),
         updated_at = excluded.updated_at
+      WHERE COALESCE(excluded.updated_at, '') >= COALESCE(users.updated_at, '')
     `)
 
     const stmtAccount = database.prepare(`
@@ -1545,6 +1657,7 @@ export async function syncUsersFromSupabase(database = getDb()) {
         phone = COALESCE(excluded.phone, accounts.phone),
         verified = MAX(accounts.verified, excluded.verified),
         updated_at = excluded.updated_at
+      WHERE COALESCE(excluded.updated_at, '') >= COALESCE(accounts.updated_at, '')
     `)
 
     const insertMany = database.transaction((rows) => {
@@ -1653,26 +1766,39 @@ export async function syncUsersFromSupabase(database = getDb()) {
     })
 
     insertMany(data)
-    return data.length
+    return { ok: true, count: data.length }
   } catch (err) {
     console.warn('⚠️ [SUPABASE SYNC] Ngoại lệ khi đồng bộ users từ Supabase:', err.message)
-    return 0
+    return { ok: false, count: 0, error: err.message }
   }
+}
+
+export async function syncUsersFromSupabase(database = getDb()) {
+  const res = await syncUsersFromSupabaseDetailed(database)
+  return res.count || 0
 }
 
 /**
  * Đẩy một người dùng lên Supabase Cloud khi tạo mới hoặc cập nhật mật khẩu
  */
 export async function syncUserToSupabase(user) {
-  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return
-  if (!isSupabaseConfigured() || !user || (!user.id && !user.email)) return
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return false
+  if (!isSupabaseConfigured() || !user || (!user.id && !user.email)) return false
   const client = getSupabase()
-  if (!client) return
+  if (!client) return false
 
   try {
     const now = new Date().toISOString()
     const cleanEmail = String(user.email || '').trim().toLowerCase()
-    const { data: existing } = await client.from('users').select('id, password_hash, avatar_url, phone, verified').ilike('email', cleanEmail).maybeSingle()
+    const { data: existing, error: lookupErr } = await client
+      .from('users')
+      .select('id, password_hash, avatar_url, phone, verified')
+      .eq('email', cleanEmail)
+      .maybeSingle()
+    if (lookupErr) {
+      console.warn('⚠️ [SUPABASE SYNC] Lỗi tra cứu user trước upsert:', lookupErr.message)
+      return false
+    }
 
     const payload = {
       id: existing?.id || user.id,
@@ -1693,9 +1819,12 @@ export async function syncUserToSupabase(user) {
     const { error: upsertErr } = await client.from('users').upsert(payload, { onConflict: 'id' })
     if (upsertErr) {
       console.warn('⚠️ [SUPABASE SYNC] Lỗi upsert user lên Supabase:', upsertErr.message)
+      return false
     }
+    return true
   } catch (err) {
     console.warn('⚠️ [SUPABASE SYNC] Lỗi khi lưu user lên Supabase:', err.message)
+    return false
   }
 }
 
@@ -1721,7 +1850,23 @@ export async function syncVoucherToSupabase(voucher) {
       order_id: voucher.order_id || null,
       created_at: voucher.created_at || new Date().toISOString(),
     }
-    const { error } = await client.from('vouchers').upsert(payload, { onConflict: 'code' })
+    const basePayload = { ...payload }
+    // Luôn gửi các cột mở rộng (kind/discount_amount/member_id/...) để voucher đổi điểm Loyalty (giảm tiền mặt)
+    // không bị biến thành voucher 0% sau khi khôi phục. Nếu Supabase chưa chạy extended schema -> fallback payload cơ bản.
+    payload.kind = voucher.kind || 'percent'
+    payload.discount_amount = Number(voucher.discount_amount ?? voucher.discountAmount ?? 0)
+    payload.min_subtotal = Number(voucher.min_subtotal ?? voucher.minSubtotal ?? 0)
+    payload.expires_at = voucher.expires_at || voucher.expiresAt || null
+    payload.member_id = voucher.member_id || voucher.memberId || null
+    payload.source = voucher.source || 'welcome'
+    let { error } = await client.from('vouchers').upsert(payload, { onConflict: 'code' })
+    if (error && (['42703', 'PGRST204'].includes(error.code) || /column/i.test(error.message || ''))) {
+      const isLoyaltyVoucher = payload.kind === 'amount' || Boolean(payload.member_id)
+      if (isLoyaltyVoucher) {
+        console.warn('⚠️ [SUPABASE SYNC] Voucher Loyalty cần chạy scripts/supabase-extended-schema.sql trên Supabase (thiếu cột mở rộng).')
+      }
+      ;({ error } = await client.from('vouchers').upsert(basePayload, { onConflict: 'code' }))
+    }
     if (error) {
       console.warn('⚠️ [SUPABASE SYNC] Lỗi upsert voucher lên Supabase:', error.message)
       return false
@@ -1736,26 +1881,38 @@ export async function syncVoucherToSupabase(voucher) {
 /**
  * Đồng bộ toàn bộ mã ưu đãi (vouchers) từ Supabase Cloud về SQLite khi khởi động máy chủ (Render Free Tier)
  */
-export async function syncVouchersFromSupabase(database = getDb()) {
-  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return 0
-  if (!isSupabaseConfigured()) return 0
+export async function syncVouchersFromSupabaseDetailed(database = getDb()) {
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return { ok: true, count: 0, skipped: true }
+  if (!isSupabaseConfigured()) return { ok: false, count: 0, error: 'Supabase chưa cấu hình' }
   const client = getSupabase()
-  if (!client) return 0
+  if (!client) return { ok: false, count: 0, error: 'Không khởi tạo được Supabase client' }
 
   try {
-    const { data, error } = await client.from('vouchers').select('*')
+    const { data, error } = await paginatedSupabaseSelect(client, 'vouchers', {
+      orderBy: 'created_at',
+      secondaryOrderBy: 'code',
+      ascending: true,
+      pageSize: 500,
+    })
     if (error) {
       console.warn('⚠️ [SUPABASE SYNC] Lỗi tải vouchers từ Supabase:', error.message)
-      return 0
+      return { ok: false, count: 0, error: error.message }
     }
-    if (!data || data.length === 0) return 0
+    if (!data || data.length === 0) return { ok: true, count: 0 }
 
     const stmt = database.prepare(`
       INSERT INTO vouchers (
-        id, account_id, code, discount_percent, free_shipping, used, used_at, order_id, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, account_id, code, discount_percent, free_shipping, used, used_at, order_id, status, created_at,
+        kind, discount_amount, min_subtotal, expires_at, member_id, source
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(code) DO UPDATE SET
         used = MAX(vouchers.used, excluded.used),
+        kind = COALESCE(excluded.kind, vouchers.kind),
+        discount_amount = COALESCE(excluded.discount_amount, vouchers.discount_amount),
+        min_subtotal = COALESCE(excluded.min_subtotal, vouchers.min_subtotal),
+        expires_at = COALESCE(excluded.expires_at, vouchers.expires_at),
+        member_id = COALESCE(excluded.member_id, vouchers.member_id),
+        source = COALESCE(excluded.source, vouchers.source),
         used_at = COALESCE(excluded.used_at, vouchers.used_at),
         order_id = COALESCE(excluded.order_id, vouchers.order_id),
         status = CASE WHEN MAX(vouchers.used, excluded.used) = 1 THEN 'used' ELSE vouchers.status END
@@ -1823,7 +1980,13 @@ export async function syncVouchersFromSupabase(database = getDb()) {
             r.used_at || null,
             r.order_id || null,
             status,
-            r.created_at || new Date().toISOString()
+            r.created_at || new Date().toISOString(),
+            r.kind || 'percent',
+            Number(r.discount_amount ?? 0),
+            Number(r.min_subtotal ?? 0),
+            r.expires_at || null,
+            r.member_id || null,
+            r.source || 'welcome'
           )
           syncedCount++
         } catch (itemErr) {
@@ -1838,11 +2001,358 @@ export async function syncVouchersFromSupabase(database = getDb()) {
         `⚠️ [SUPABASE SYNC] Đã bỏ qua ${skippedOrphans} voucher cá nhân có account_id chưa tồn tại trong accounts.`
       )
     }
-    return syncedCount
+    return { ok: true, count: syncedCount }
   } catch (err) {
     console.warn('⚠️ [SUPABASE SYNC] Ngoại lệ khi đồng bộ vouchers từ Supabase:', err.message)
-    return 0
+    return { ok: false, count: 0, error: err.message }
   }
+}
+
+export async function syncVouchersFromSupabase(database = getDb()) {
+  const res = await syncVouchersFromSupabaseDetailed(database)
+  return res.count || 0
+}
+
+/**
+ * Phản chiếu 1 dòng dữ liệu mở rộng lên Supabase (chỉ khi SUPABASE_MIRROR_EXTENDED=true).
+ * Bảng chưa tạo trên Supabase (PGRST205/42P01) được bỏ qua êm, không làm hàng đợi retry vô hạn.
+ */
+const EXT_MISSING_TABLE_CODES = ['PGRST205', '42P01']
+export function mirrorExtendedRow({ table, row, onConflict, key }) {
+  if (String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() !== 'true') return false
+  if (!table || !row || !key) return false
+  return enqueueSupabaseWrite({
+    key: `ext:${table}:${key}`,
+    label: `${table}:${key}`,
+    fn: async () => {
+      const client = getSupabase()
+      if (!client) return { ok: true, skipped: true }
+      const { error } = await client.from(table).upsert(row, { onConflict })
+      if (error) {
+        if (EXT_MISSING_TABLE_CODES.includes(error.code)) return { ok: true, skipped: true }
+        return { ok: false, error: error.message }
+      }
+      return { ok: true }
+    },
+  })
+}
+
+/**
+ * Khôi phục các bảng mở rộng (opt-in qua SUPABASE_MIRROR_EXTENDED=true) sau khi đã chạy scripts/supabase-extended-schema.sql.
+ */
+export async function syncExtendedDataFromSupabaseDetailed(database = getDb()) {
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return { ok: true, count: 0, skipped: true }
+  if (String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() !== 'true') {
+    return { ok: true, count: 0, disabled: true }
+  }
+  if (!isSupabaseConfigured()) return { ok: false, count: 0, error: 'Supabase chưa cấu hình' }
+  const client = getSupabase()
+  if (!client) return { ok: false, count: 0, error: 'Không khởi tạo được Supabase client' }
+
+  let syncedTotal = 0
+  const errors = []
+
+  // 1. marketing_unsubscribes (ưu tiên pháp lý/uy tín chống gửi lại email cho người đã hủy đăng ký)
+  try {
+    const { data, error } = await paginatedSupabaseSelect(client, 'marketing_unsubscribes', {
+      orderBy: 'unsubscribed_at',
+      secondaryOrderBy: 'id',
+      ascending: true,
+      pageSize: 500,
+    })
+    if (error) {
+      errors.push(`marketing_unsubscribes: ${error.message}`)
+    } else if (Array.isArray(data) && data.length > 0) {
+      const insertUnsub = database.prepare(`
+        INSERT OR IGNORE INTO marketing_unsubscribes (id, token_hash, email, account_id, unsubscribed_at)
+        VALUES (?, ?, ?, ?, ?)
+      `)
+      const markOptOut = database.prepare(`
+        UPDATE accounts SET marketing_email_opt_in = 0, suppressed = 1 WHERE LOWER(email) = ?
+      `)
+      const tx = database.transaction((rows) => {
+        for (const r of rows) {
+          if (!r.email) continue
+          const clean = String(r.email).trim().toLowerCase()
+          insertUnsub.run(r.id || `unsub_sb_${clean}`, r.token_hash || null, clean, r.account_id || null, r.unsubscribed_at || new Date().toISOString())
+          markOptOut.run(clean)
+        }
+      })
+      tx(data)
+      syncedTotal += data.length
+    }
+  } catch (err) {
+    errors.push(`marketing_unsubscribes: ${err.message}`)
+  }
+
+  // 2. admin_revoked_tokens (chặn token admin đã thu hồi sống lại sau spin-down)
+  try {
+    const { data, error } = await paginatedSupabaseSelect(client, 'admin_revoked_tokens', {
+      orderBy: 'revoked_at',
+      secondaryOrderBy: 'token',
+      ascending: false,
+      pageSize: 500,
+    })
+    if (error) {
+      errors.push(`admin_revoked_tokens: ${error.message}`)
+    } else if (Array.isArray(data) && data.length > 0) {
+      const nowMs = Date.now()
+      const stmt = database.prepare(`
+        INSERT OR REPLACE INTO admin_revoked_tokens (token, revoked_at, expires_at)
+        VALUES (?, ?, ?)
+      `)
+      const tx = database.transaction((rows) => {
+        for (const r of rows) {
+          if (!r.token || Number(r.expires_at || 0) <= nowMs) continue
+          stmt.run(r.token, Number(r.revoked_at || nowMs), Number(r.expires_at))
+        }
+      })
+      tx(data)
+      syncedTotal += data.length
+    }
+  } catch (err) {
+    errors.push(`admin_revoked_tokens: ${err.message}`)
+  }
+
+  // 3. loyalty_members (khôi phục trước loyalty_ledger để thỏa mãn FOREIGN KEY member_id)
+  try {
+    const { data: membersData, error: membersErr } = await paginatedSupabaseSelect(client, 'loyalty_members', {
+      orderBy: 'updated_at',
+      secondaryOrderBy: 'id',
+      ascending: true,
+      pageSize: 500,
+    })
+    if (membersErr) {
+      errors.push(`loyalty_members: ${membersErr.message}`)
+    } else if (Array.isArray(membersData) && membersData.length > 0) {
+      const { getLoyaltyDb } = await import('./loyalty/loyaltyDb.js')
+      const ldb = getLoyaltyDb()
+      const stmtMember = ldb.prepare(`
+        INSERT INTO loyalty_members (
+          id, phone, phone_verified_at, account_id, full_name, email,
+          birth_day, birth_month, tier, tier_changed_at, status,
+          consent_version, consent_at, marketing_opt_in, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          full_name = excluded.full_name,
+          email = COALESCE(excluded.email, loyalty_members.email),
+          account_id = COALESCE(excluded.account_id, loyalty_members.account_id),
+          birth_day = COALESCE(loyalty_members.birth_day, excluded.birth_day),
+          birth_month = COALESCE(loyalty_members.birth_month, excluded.birth_month),
+          tier = excluded.tier,
+          tier_changed_at = excluded.tier_changed_at,
+          status = excluded.status,
+          marketing_opt_in = excluded.marketing_opt_in,
+          updated_at = excluded.updated_at
+        WHERE COALESCE(excluded.updated_at, '') >= COALESCE(loyalty_members.updated_at, '')
+      `)
+      const txMembers = ldb.transaction((rows) => {
+        for (const r of rows) {
+          if (!r.id || !r.phone) continue
+          const nowIso = new Date().toISOString()
+          try {
+            stmtMember.run(
+              r.id,
+              r.phone,
+              r.phone_verified_at || null,
+              r.account_id || null,
+              r.full_name || 'Khách hàng thân thiết',
+              r.email || null,
+              r.birth_day || null,
+              r.birth_month || null,
+              r.tier || 'MEMBER',
+              r.tier_changed_at || r.created_at || nowIso,
+              r.status || 'active',
+              r.consent_version || '1.0.0',
+              r.consent_at || r.created_at || nowIso,
+              r.marketing_opt_in ? 1 : 0,
+              r.created_at || nowIso,
+              r.updated_at || nowIso
+            )
+          } catch (rowErr) {
+            console.warn(`⚠️ [SUPABASE SYNC] Bỏ qua hội viên ${r.id}:`, rowErr.message)
+          }
+        }
+      })
+      txMembers(membersData)
+      syncedTotal += membersData.length
+    }
+  } catch (err) {
+    errors.push(`loyalty_members: ${err.message}`)
+  }
+
+  // 4. loyalty_ledger (giữ nguyên tính toàn vẹn điểm thưởng khi SUPABASE_MIRROR_EXTENDED=true)
+  try {
+    const { data, error } = await paginatedSupabaseSelect(client, 'loyalty_ledger', {
+      orderBy: 'created_at',
+      secondaryOrderBy: 'id',
+      ascending: true,
+      pageSize: 500,
+    })
+    if (error) {
+      errors.push(`loyalty_ledger: ${error.message}`)
+    } else if (Array.isArray(data) && data.length > 0) {
+      const { getLoyaltyDb } = await import('./loyalty/loyaltyDb.js')
+      const ldb = getLoyaltyDb()
+      const stmt = ldb.prepare(`
+        INSERT OR IGNORE INTO loyalty_ledger (
+          id, member_id, type, points_delta, spend_delta, order_id, idempotency_key, reason, actor, created_at, meta
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      const tx = ldb.transaction((rows) => {
+        for (const r of rows) {
+          if (!r.id || !r.member_id || !r.idempotency_key) continue
+          try {
+            stmt.run(
+              r.id,
+              r.member_id,
+              r.type || 'ADJUST',
+              Number(r.points_delta || 0),
+              Number(r.spend_delta || 0),
+              r.order_id || null,
+              r.idempotency_key,
+              r.reason || '',
+              r.actor || 'system',
+              r.created_at || new Date().toISOString(),
+              r.meta || null
+            )
+          } catch (rowErr) {
+            // 1 dòng mồ côi (FK/UNIQUE) không được làm rollback toàn bộ sổ cái điểm của mọi hội viên
+            console.warn(`⚠️ [SUPABASE SYNC] Bỏ qua dòng sổ cái ${r.id}:`, rowErr.message)
+          }
+        }
+      })
+      tx(data)
+      syncedTotal += data.length
+    }
+  } catch (err) {
+    errors.push(`loyalty_ledger: ${err.message}`)
+  }
+
+  // 5. email_suppressions, customer_feedbacks, loyalty_telegram_users, product_reviews (+review_photos)
+  // Thực hiện "best effort": bảng chưa tạo trên Supabase (PGRST205/42P01) -> bỏ qua êm, không đánh dấu lỗi.
+  const restoreOptionalTable = async (table, opts, handler) => {
+    try {
+      const { data, error } = await paginatedSupabaseSelect(client, table, { pageSize: 500, ascending: true, ...opts })
+      if (error) {
+        if (EXT_MISSING_TABLE_CODES.includes(error.code)) return
+        errors.push(`${table}: ${error.message}`)
+        return
+      }
+      if (!Array.isArray(data) || data.length === 0) return
+      handler(data)
+      syncedTotal += data.length
+    } catch (err) {
+      errors.push(`${table}: ${err.message}`)
+    }
+  }
+
+  await restoreOptionalTable('email_suppressions', { orderBy: 'last_seen_at', secondaryOrderBy: 'email_hash' }, (rows) => {
+    ensureEmailSafetyTables(database)
+    const stmt = database.prepare(`
+      INSERT OR IGNORE INTO email_suppressions (email_hash, email_masked, reason, first_seen, last_seen, count, source, is_active, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    for (const r of rows) {
+      if (!r.email_hash) continue
+      try {
+        stmt.run(
+          r.email_hash,
+          r.email_masked || '***',
+          VALID_SUPPRESSION_REASONS.has(r.reason) ? r.reason : 'HARD_BOUNCE',
+          r.first_seen_at || new Date().toISOString(),
+          r.last_seen_at || new Date().toISOString(),
+          Number(r.count || 1),
+          r.source || 'bounce_webhook',
+          r.is_active === 0 ? 0 : 1,
+          r.note || null
+        )
+      } catch (rowErr) {
+        console.warn('⚠️ [SUPABASE SYNC] Bỏ qua email_suppressions:', rowErr.message)
+      }
+    }
+  })
+
+  await restoreOptionalTable('customer_feedbacks', { orderBy: 'created_at', secondaryOrderBy: 'id' }, (rows) => {
+    database.exec(`
+      CREATE TABLE IF NOT EXISTS customer_feedbacks (
+        id TEXT PRIMARY KEY, feedback_type TEXT NOT NULL, customer_name TEXT, phone TEXT NOT NULL, email TEXT,
+        order_id TEXT, content TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+        notified_email INTEGER NOT NULL DEFAULT 0, notified_telegram INTEGER NOT NULL DEFAULT 0
+      );
+    `)
+    const stmt = database.prepare(`
+      INSERT OR IGNORE INTO customer_feedbacks (id, feedback_type, customer_name, phone, email, order_id, content, created_at, status, notified_email, notified_telegram)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    for (const r of rows) {
+      if (!r.id || !r.content) continue
+      try {
+        stmt.run(r.id, r.feedback_type || 'other', r.customer_name || '', r.phone || '', r.email || '', r.order_id || '', r.content, r.created_at || new Date().toISOString(), r.status || 'pending', Number(r.notified_email || 0), Number(r.notified_telegram || 0))
+      } catch (rowErr) {
+        console.warn('⚠️ [SUPABASE SYNC] Bỏ qua customer_feedbacks:', rowErr.message)
+      }
+    }
+  })
+
+  await restoreOptionalTable('loyalty_telegram_users', { orderBy: 'updated_at', secondaryOrderBy: 'telegram_id' }, (rows) => {
+    const ldb = database
+    ldb.exec(`
+      CREATE TABLE IF NOT EXISTS loyalty_telegram_users (
+        telegram_id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, username TEXT, first_name TEXT, last_name TEXT,
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      );
+    `)
+    const stmt = ldb.prepare(`
+      INSERT OR IGNORE INTO loyalty_telegram_users (telegram_id, phone, username, first_name, last_name, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `)
+    for (const r of rows) {
+      if (!r.telegram_id || !r.phone) continue
+      try {
+        stmt.run(String(r.telegram_id), r.phone, r.username || null, r.first_name || '', r.last_name || '', Number(r.created_at || Date.now()), Number(r.updated_at || Date.now()))
+      } catch (rowErr) {
+        console.warn('⚠️ [SUPABASE SYNC] Bỏ qua loyalty_telegram_users:', rowErr.message)
+      }
+    }
+  })
+
+  // Chỉ khôi phục đánh giá THỰC (source != 'sample'); review mẫu không bao giờ được khôi phục lên production.
+  await restoreOptionalTable('product_reviews', { orderBy: 'created_at', secondaryOrderBy: 'id' }, (rows) => {
+    const realRows = rows.filter((r) => r.id && r.source && r.source !== 'sample')
+    if (realRows.length === 0) return
+    const stmt = database.prepare(`
+      INSERT OR IGNORE INTO product_reviews (
+        id, product_id, order_id, item_key, rating, body, display_name, status, reject_reason,
+        verified_purchase, source, consent_evidence, shop_reply, shop_replied_at, created_at, moderated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    for (const r of realRows) {
+      try {
+        stmt.run(r.id, r.product_id, r.order_id || null, r.item_key || null, Number(r.rating), r.body, r.display_name, r.status || 'approved', r.reject_reason || null, r.verified_purchase ? 1 : 0, r.source, r.consent_evidence || null, r.shop_reply || null, r.shop_replied_at || null, r.created_at || new Date().toISOString(), r.moderated_at || null)
+      } catch (rowErr) {
+        console.warn('⚠️ [SUPABASE SYNC] Bỏ qua product_reviews:', rowErr.message)
+      }
+    }
+  })
+
+  await restoreOptionalTable('review_photos', { orderBy: 'created_at', secondaryOrderBy: 'id' }, (rows) => {
+    const stmt = database.prepare('INSERT OR IGNORE INTO review_photos (id, review_id, photo_url, created_at) VALUES (?, ?, ?, ?)')
+    for (const r of rows) {
+      if (!r.id || !r.review_id || !r.url) continue
+      try {
+        // FK review_id: chỉ chèn khi review cha đã tồn tại (review mẫu bị lọc sẽ tự bị bỏ qua)
+        stmt.run(r.id, r.review_id, r.url, r.created_at || new Date().toISOString())
+      } catch {
+        /* bỏ qua ảnh mồ côi */
+      }
+    }
+  })
+
+  if (errors.length > 0) {
+    return { ok: false, count: syncedTotal, error: errors.join('; ') }
+  }
+  return { ok: true, count: syncedTotal }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2270,6 +2780,28 @@ export function recordEmailSuppression({
       is_active = 1,
       note = COALESCE(excluded.note, email_suppressions.note)
   `).run(emailHash, emailMasked, safeReason, seenAt, seenAt, String(source || 'bounce_webhook').slice(0, 64), note ? String(note).slice(0, 200) : null)
+
+  try {
+    const saved = database.prepare('SELECT * FROM email_suppressions WHERE email_hash = ?').get(emailHash)
+    if (saved) {
+      mirrorExtendedRow({
+        table: 'email_suppressions',
+        key: emailHash,
+        onConflict: 'email_hash',
+        row: {
+          email_hash: saved.email_hash,
+          email_masked: saved.email_masked,
+          reason: saved.reason,
+          source: saved.source,
+          first_seen_at: saved.first_seen,
+          last_seen_at: saved.last_seen,
+          count: saved.count,
+          is_active: saved.is_active,
+          note: saved.note,
+        },
+      })
+    }
+  } catch (_) {}
 
   return { emailHash, emailMasked, reason: safeReason, seenAt }
 }

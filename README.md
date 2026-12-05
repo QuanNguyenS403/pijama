@@ -1,13 +1,13 @@
 # QuanNguyenS — Cao Cấp Pijama & Homewear Store
 
-Website thương mại điện tử chuyên cung cấp sản phẩm pijama thiết kế cao cấp thương hiệu **QuanNguyenS**. Hệ thống tích hợp đầy đủ luồng đặt hàng, tính toán giá server-side, thanh toán chuyển khoản VietQR tự động hóa qua Webhook, ghi nhận Google Sheets và gửi Gmail biên nhận cho khách hàng & chủ shop.
+Website thương mại điện tử chuyên cung cấp sản phẩm pijama thiết kế cao cấp thương hiệu **QuanNguyenS**. Hệ thống tích hợp đầy đủ luồng đặt hàng, tính toán giá server-side, thanh toán chuyển khoản VietQR (đối soát qua ảnh chuyển khoản khách tải lên và/hoặc webhook ngân hàng/SePay; đơn chỉ được xác nhận thanh toán sau khi hệ thống khớp đúng mã đơn và số tiền, hoặc chủ shop xác minh thủ công), ghi nhận Google Sheets và gửi Gmail biên nhận cho khách hàng & chủ shop.
 
 ---
 
 ## 🚀 Hướng Dẫn Cài Đặt & Chạy Hệ Thống
 
 ### 1. Yêu Cầu Môi Trường
-- **Node.js**: Phiên bản 18.x trở lên (khuyên dùng Node.js 20 LTS).
+- **Node.js**: Phiên bản `>= 22.0.0` (theo `package.json` `engines.node`).
 - **Trình duyệt**: Chrome, Edge, Safari, Firefox phiên bản hiện đại.
 
 ### 2. Cài Đặt Dependencies
@@ -73,12 +73,11 @@ PAYMENT_WEBHOOK_SECRET=your_payment_webhook_secret_key_here
    - Kiểm tra tồn kho khả dụng = `Tồn kho gốc` - `Số lượng đã đặt trong các đơn chưa hủy`.
    - Ngăn chặn tình trạng đặt vượt quá số lượng hàng có trong kho.
 
-3. **Chống giả mạo xác nhận thanh toán (`server/lib/paymentWebhook.js`):**
-   - Khi khách hàng bấm *"Tôi đã chuyển khoản thành công"*, trạng thái chỉ ghi nhận là `CUSTOMER_CLAIMED_PAID` (Chờ đối soát).
-   - Chỉ khi Webhook ngân hàng gửi tín hiệu có kèm Secret Key hợp lệ và khớp mã đơn + số tiền thì hệ thống mới chuyển sang `PAID` và kích hoạt email hóa đơn chính thức.
+3. **Xác nhận thanh toán VietQR thủ công & bảo vệ luồng (`server/lib/paymentState.js`, `server/index.js`):**
+   - Đơn chuyển khoản VietQR khởi tạo với `payment.status = 'AWAITING_PAYMENT'`; sau khi khách tải ảnh chứng từ và bấm "Hoàn tất thanh toán", đơn chuyển sang `PENDING_ADMIN_CONFIRMATION` để chủ shop đối soát tại `/admin/orders` trước khi chuyển `PAID`/`CONFIRMED`. Các route báo chuyển khoản cũ (`/api/payment/claim`, `/api/payment/ai-verify`, `/api/payment/bank-email`) đã ngừng hoạt động (trả HTTP `410 Gone`).
 
-4. **Lưu trữ đơn hàng bền vững (`server/lib/orderPersistence.js`):**
-   - Trạng thái thanh toán, mã đơn và lịch sử giao dịch được đồng bộ trực tiếp xuống file disk (`server/data/orders_store.json`), không bị mất khi restart server.
+4. **Lưu trữ đơn hàng (`server/lib/orderPersistence.js` & Supabase):**
+   - Khi chạy tại local/VPS có ổ đĩa bền vững (`DATA_DIR`), đơn hàng được lưu tại SQLite (`accounts.db`) và `orders_store.json`. Trên Render gói Free (ổ đĩa tạm), `orders`, `users`, `vouchers` được đồng bộ lên Supabase qua hàng đợi retry và khôi phục lại lúc khởi động (xem cảnh báo đầy đủ tại [`docs/HIEN-TRANG-HE-THONG.md`](docs/HIEN-TRANG-HE-THONG.md)).
 
 5. **Rate Limiting & CORS (`server/lib/rateLimiter.js`):**
    - Giới hạn tần suất tạo đơn (15 đơn/15 phút/IP) và tra cứu (20 lần/phút/IP) để chống spam và bảo vệ tài nguyên Gmail/Google Sheets.

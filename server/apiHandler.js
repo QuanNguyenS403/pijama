@@ -199,13 +199,30 @@ export async function handleOrderSubmit(order, context = {}) {
   const createdDate = order.createdAt || new Date().toISOString()
   const trackingToken = generateTrackingToken(order.orderId, order.customer?.phone)
 
+  // Bỏ mọi trường loyalty do client tự gửi (chống giả mạo hội viên); chỉ tin hội viên đã xác thực ở server
+  const { loyalty: _clientLoyalty, loyaltyMemberId: _clientLoyaltyMemberId, ...safeClientOrder } = order
+
   const orderRecord = {
-    ...order,
+    ...safeClientOrder,
     items: validatedSummary.items,
     subtotal: validatedSummary.subtotal,
     shippingFee: validatedSummary.shippingFee,
     discount: validatedSummary.discount,
-    voucherCode: validatedSummary.voucherCode || order.voucherCode || null,
+    voucherCode: validatedSummary.voucherCode || null,
+    loyaltyMemberId: context?.loyaltyMember?.id || null,
+    tierDiscountPercent: validatedSummary.tierDiscountPercent ?? 0,
+    tierDiscountAmount: validatedSummary.tierDiscountAmount ?? 0,
+    voucherDiscount: validatedSummary.voucherDiscount ?? 0,
+    bankTransferDiscount: validatedSummary.bankTransferDiscount ?? 0,
+    baseShippingFee: validatedSummary.baseShippingFee ?? validatedSummary.shippingFee ?? 0,
+    splitShippingFee: validatedSummary.splitShippingFee ?? 0,
+    deliveryOption: validatedSummary.deliveryOption || 'COMBINED',
+    isMixedPreOrder: Boolean(validatedSummary.isMixedPreOrder),
+    hasPreOrder: Boolean(
+      validatedSummary.isMixedPreOrder ||
+        order.hasPreOrder ||
+        (validatedSummary.items || []).some((i) => i?.isPreOrder)
+    ),
     total: validatedSummary.total,
     status: isBankTransfer ? 'AWAITING_PAYMENT' : 'PENDING',
     trackingToken,

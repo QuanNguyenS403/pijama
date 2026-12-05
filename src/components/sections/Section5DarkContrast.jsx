@@ -65,15 +65,15 @@ export default function Section5DarkContrast() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0, margin: "0px 0px 200px 0px" }}
             transition={{ duration: 0.7, delay: 0.2 }}
-            className="lg:col-span-6"
+            className="lg:col-span-6 flex justify-center"
           >
-            <div className="relative rounded-[4px] overflow-hidden shadow-2xl border-2 border-[#D4AF37]/40 bg-[#1E1510] aspect-[4/3] w-full group">
+            <div className="relative rounded-[4px] overflow-hidden shadow-2xl border-2 border-[#D4AF37]/40 bg-[#1E1510] w-fit max-w-full mx-auto">
               <img
                 src={selectedImage}
                 alt="GALAXIA SET caro navy QuanNguyenS — Style To Be Lived In câu chuyện thương hiệu thời trang mà vẫn là chính mình"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
+                className="block max-w-full w-auto h-auto max-h-[520px] sm:max-h-[600px] lg:max-h-[640px]"
               />
             </div>
           </motion.div>

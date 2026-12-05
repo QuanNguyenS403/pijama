@@ -12,6 +12,8 @@ import {
 } from '../loyaltyDb.js'
 import { normalizeVietnamesePhone, isValidVietnamesePhone } from '../../smsService.js'
 import { isNodeTestRunner } from '../../emailRecipientGuard.js'
+import { getShopConfig } from '../../shopConfig.js'
+import { fetchWithResilience, redactSecretsInText } from '../../httpClient.js'
 import {
   escapeTelegramHtml,
   extractTelegramBotId,
@@ -74,23 +76,25 @@ export async function sendTelegramDirectMessage({
   }
 
   try {
-    const res = await fetch(url, {
+    const res = await fetchWithResilience(url, {
+      provider: 'telegram_bot',
+      timeoutMs: 8000,
+      retries: 0,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
     })
 
     const data = await res.json()
     if (!res.ok || !data.ok) {
-      console.warn('⚠️ [TELEGRAM SEND MESSAGE ERROR]:', data?.description || res.statusText)
-      return { ok: false, error: data?.description || 'Không thể gửi tin nhắn Telegram' }
+      console.warn('⚠️ [TELEGRAM SEND MESSAGE ERROR]:', redactSecretsInText(data?.description || res.statusText))
+      return { ok: false, error: redactSecretsInText(data?.description || 'Không thể gửi tin nhắn Telegram') }
     }
 
     return { ok: true, result: data.result }
   } catch (err) {
-    console.warn('⚠️ [TELEGRAM SEND MESSAGE EXCEPTION]:', err?.message || err)
-    return { ok: false, error: err?.message || 'Lỗi mạng khi kết nối Telegram API' }
+    console.warn('⚠️ [TELEGRAM SEND MESSAGE EXCEPTION]:', redactSecretsInText(err?.message || err))
+    return { ok: false, error: redactSecretsInText(err?.message || 'Lỗi mạng khi kết nối Telegram API') }
   }
 }
 
@@ -169,7 +173,10 @@ export async function sendTelegramGatewayVerification({ phone, code, ttlMinutes 
       payload.sender_username = botUsername
     }
 
-    const res = await fetch(url, {
+    const res = await fetchWithResilience(url, {
+      provider: 'telegram_gateway',
+      timeoutMs: 6000,
+      retries: 0,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -180,11 +187,11 @@ export async function sendTelegramGatewayVerification({ phone, code, ttlMinutes 
 
     const data = await res.json()
     if (!res.ok || !data.ok) {
-      console.warn('⚠️ [TELEGRAM GATEWAY ERROR]:', data)
+      console.warn('⚠️ [TELEGRAM GATEWAY ERROR]:', redactSecretsInText(data?.error || res.status))
       return {
         ok: false,
         errorCode: 'GATEWAY_ERROR',
-        error: data?.error || 'Lỗi gửi tin qua Telegram Gateway',
+        error: redactSecretsInText(data?.error || 'Lỗi gửi tin qua Telegram Gateway'),
       }
     }
 
@@ -194,11 +201,11 @@ export async function sendTelegramGatewayVerification({ phone, code, ttlMinutes 
       message: `Mã xác thực đã được gửi trực tiếp tới Telegram của số ${maskPhone(cleanPhone)}`,
     }
   } catch (err) {
-    console.warn('⚠️ [TELEGRAM GATEWAY EXCEPTION]:', err?.message || err)
+    console.warn('⚠️ [TELEGRAM GATEWAY EXCEPTION]:', redactSecretsInText(err?.message || err))
     return {
       ok: false,
       errorCode: 'GATEWAY_NETWORK_ERROR',
-      error: err?.message || 'Lỗi kết nối Telegram Gateway',
+      error: redactSecretsInText(err?.message || 'Lỗi kết nối Telegram Gateway'),
     }
   }
 }
@@ -284,10 +291,10 @@ export async function sendTelegramOtp({
     targetChatId = existingTgUser.telegram_id
   }
 
-  // 2b. Nếu số điện thoại là của Chủ shop / Quản trị viên (hoặc test trên số điện thoại chủ shop 0981753082)
+  // 2b. Nếu số điện thoại khớp OWNER_PHONE / hotline cửa hàng
   const ownerChatId = (process.env.TELEGRAM_OWNER_CHAT_ID || '').trim()
-  const ownerPhone = normalizeVietnamesePhone(process.env.OWNER_PHONE || '0981753082')
-  if (!targetChatId && ownerChatId && cleanPhone === ownerPhone) {
+  const ownerPhone = normalizeVietnamesePhone(process.env.OWNER_PHONE || getShopConfig().shopPhoneDigits)
+  if (!targetChatId && ownerChatId && ownerPhone && cleanPhone === ownerPhone) {
     targetChatId = ownerChatId
     try {
       saveTelegramUser({
@@ -347,11 +354,27 @@ const CONTACT_REQUEST_KEYBOARD = {
   one_time_keyboard: true,
 }
 
+const processedUpdateIds = new Set()
+const MAX_PROCESSED_UPDATE_IDS = 1000
+
 /**
- * Xử lý cập nhật (Update) từ Telegram Webhook hoặc Long-polling
+ * Xử lý cập nhật (Update) từ Telegram Webhook hoặc Long-polling (có khử trùng update_id)
  */
 export async function handleTelegramWebhookUpdate(update) {
   if (!update || !update.message) return { ok: true, ignored: true }
+
+  const updateId = update.update_id
+  if (updateId !== undefined && updateId !== null) {
+    const key = String(updateId)
+    if (processedUpdateIds.has(key)) {
+      return { ok: true, deduplicated: true }
+    }
+    if (processedUpdateIds.size >= MAX_PROCESSED_UPDATE_IDS) {
+      const oldest = processedUpdateIds.values().next().value
+      if (oldest !== undefined) processedUpdateIds.delete(oldest)
+    }
+    processedUpdateIds.add(key)
+  }
 
   const msg = update.message
   const chatId = msg.chat?.id
@@ -442,7 +465,7 @@ export async function handleTelegramWebhookUpdate(update) {
     // 1c. Lời chào và nút bấm chia sẻ số điện thoại
     const welcomeText =
       `👋 <b>Kính chào Quý khách đến với QuanNguyenS Privileged!</b>\n\n` +
-      `Bot chính thức hỗ trợ gửi mã xác minh số điện thoại chính chủ để kích hoạt <b>Đặc Quyền Hội Viên & Tích Điểm</b> tại thương hiệu thời trang lụa QuanNguyenS.\n\n` +
+      `Bot chính thức hỗ trợ gửi mã xác minh số điện thoại chính chủ để kích hoạt <b>Đặc Quyền Hội Viên & Tích Điểm</b> tại thương hiệu đồ ngủ cao cấp QuanNguyenS.\n\n` +
       `📌 <b>Cách lấy mã xác minh:</b>\n` +
       `1. Điền số điện thoại tại website: https://www.quannguyens.com/hoi-vien\n` +
       `2. Nhận tin nhắn mã xác thực tại đây và điền vào website để kích hoạt.\n\n` +
@@ -562,6 +585,16 @@ export function syncTelegramWebhook(options = {}) {
       return { ok: false, action: 'skipped', reason: 'TEST_ENV' }
     }
 
+    // Chốt chặn: server chạy local/dev không được tự ý setWebhook ghi đè secret của Production.
+    // Vẫn cho phép khi force=true (check-telegram --sync --confirm) hoặc allowInTest=true (bộ test).
+    const isProdRuntime =
+      process.env.NODE_ENV === 'production' ||
+      Boolean(process.env.RENDER) ||
+      Boolean(process.env.RENDER_EXTERNAL_URL)
+    if (!force && !allowInTest && !isProdRuntime) {
+      return { ok: false, action: 'skipped', reason: 'NON_PRODUCTION_RUNTIME' }
+    }
+
     const tokenCheck = validateTelegramBotToken(process.env.TELEGRAM_BOT_TOKEN)
     if (!tokenCheck.valid) {
       if (tokenCheck.configured) {
@@ -616,8 +649,10 @@ export function syncTelegramWebhook(options = {}) {
     }
 
     try {
-      const infoRes = await fetch(`https://api.telegram.org/bot${tokenCheck.token}/getWebhookInfo`, {
-        signal: AbortSignal.timeout(8000),
+      const infoRes = await fetchWithResilience(`https://api.telegram.org/bot${tokenCheck.token}/getWebhookInfo`, {
+        provider: 'telegram_bot',
+        timeoutMs: 8000,
+        retries: 1,
       })
       const infoData = await infoRes.json()
       const currentInfo = infoData?.result || {}
@@ -649,31 +684,33 @@ export function syncTelegramWebhook(options = {}) {
         setWebhookBody.secret_token = secretCheck.secret
       }
 
-      const setRes = await fetch(`https://api.telegram.org/bot${tokenCheck.token}/setWebhook`, {
+      const setRes = await fetchWithResilience(`https://api.telegram.org/bot${tokenCheck.token}/setWebhook`, {
+        provider: 'telegram_bot',
+        timeoutMs: 8000,
+        retries: 0,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(setWebhookBody),
-        signal: AbortSignal.timeout(8000),
       })
       const setData = await setRes.json()
       if (setData.ok) {
         console.log(`✅ [TELEGRAM] Webhook đã được thiết lập thành công tới: ${targetWebhookUrl}`)
         return { ok: true, action: 'synced', url: targetWebhookUrl, secretConfigured: secretCheck.configured }
       }
-      console.warn('⚠️ [TELEGRAM SET WEBHOOK FAILED]:', setData.description)
+      console.warn('⚠️ [TELEGRAM SET WEBHOOK FAILED]:', redactSecretsInText(setData.description))
       return {
         ok: false,
         action: 'failed',
         url: targetWebhookUrl,
-        error: setData.description || 'setWebhook failed',
+        error: redactSecretsInText(setData.description || 'setWebhook failed'),
       }
     } catch (err) {
-      console.warn('⚠️ [TELEGRAM WEBHOOK SYNC EXCEPTION]:', err?.message || err)
+      console.warn('⚠️ [TELEGRAM WEBHOOK SYNC EXCEPTION]:', redactSecretsInText(err?.message || err))
       return {
         ok: false,
         action: 'failed',
         url: targetWebhookUrl,
-        error: err?.message || 'Network error',
+        error: redactSecretsInText(err?.message || 'Network error'),
       }
     }
   })().finally(() => {
@@ -729,7 +766,7 @@ export function startTelegramPolling() {
           for (const update of data.result) {
             offset = update.update_id + 1
             await handleTelegramWebhookUpdate(update).catch((err) => {
-              console.warn('⚠️ [TELEGRAM UPDATE ERROR]:', err?.message || err)
+              console.warn('⚠️ [TELEGRAM UPDATE ERROR]:', redactSecretsInText(err?.message || err))
             })
           }
         }
@@ -741,7 +778,7 @@ export function startTelegramPolling() {
   }
 
   pollLoop().catch((err) => {
-    console.warn('⚠️ [TELEGRAM POLL LOOP EXITED]:', err?.message || err)
+    console.warn('⚠️ [TELEGRAM POLL LOOP EXITED]:', redactSecretsInText(err?.message || err))
   })
 }
 

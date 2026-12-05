@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Home, ChevronRight, Trash2, ShoppingBag } from 'lucide-react'
 import Header from '../components/layout/Header'
-import CartSummary from '../components/cart/CartSummary'
 import CartDrawer from '../components/cart/CartDrawer'
 import { Toast } from '../components/ui/Toast'
 import Section12Footer from '../components/sections/Section12Footer'
@@ -15,7 +14,7 @@ function formatPrice(n) {
 }
 
 export default function CartPage() {
-  const { items, totalItems, subtotal, freeShippingProgress, remainingForFreeShipping, shippingFee, removeItem, updateQuantity } = useCart()
+  const { items, totalItems, removeItem, updateQuantity } = useCart()
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const navigate = useNavigate()
@@ -178,16 +177,14 @@ export default function CartPage() {
               </div>
             </div>
 
-            {/* Right — Summary (4 cols) */}
+            {/* Right — Checkout button (4 cols) */}
             <div className="lg:col-span-4 xl:col-span-4 sticky top-24">
-              <CartSummary
-                subtotal={subtotal}
-                shippingFee={shippingFee}
-                freeShippingProgress={freeShippingProgress}
-                remainingForFreeShipping={remainingForFreeShipping}
-                onCheckout={() => navigate('/checkout')}
-                showVoucher
-              />
+              <button
+                onClick={() => navigate('/checkout')}
+                className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 shadow-luxury transition-all duration-200 cursor-pointer"
+              >
+                Tiến Hành Thanh Toán
+              </button>
             </div>
           </div>
         )}

@@ -15,7 +15,7 @@ import {
   Ban,
   AlertCircle,
 } from 'lucide-react'
-import { formatVND, getCarrierTrackingUrl } from '../../data/checkoutConfig'
+import { formatVND } from '../../data/checkoutConfig'
 import { syncBatchOrders, getSavedOrders, purgeCancelledOrdersFromStorage, restoreOrderItemsToCart } from '../../lib/orderSync'
 import { copyTextSafely } from '../../lib/clipboard'
 
@@ -48,6 +48,7 @@ function OrderTrackingTimeline({ status, paymentStatus, submittedAt }) {
 
   // Steps definition
   const steps = [
+    { key: 'PENDING', label: 'Đã nhận đơn' },
     { key: 'CONFIRMED', label: 'Đã xác nhận' },
     { key: 'PACKING', label: 'Đang đóng gói' },
     { key: 'SHIPPED', label: 'Đang giao' },
@@ -55,10 +56,11 @@ function OrderTrackingTimeline({ status, paymentStatus, submittedAt }) {
   ]
 
   let activeIndex = 0
-  if (normalizedStatus === 'CONFIRMED') activeIndex = 0
-  else if (normalizedStatus === 'PACKING' || normalizedStatus === 'PROCESSING') activeIndex = 1
-  else if (normalizedStatus === 'SHIPPED') activeIndex = 2
-  else if (normalizedStatus === 'DELIVERED') activeIndex = 3
+  if (normalizedStatus === 'PENDING') activeIndex = 0
+  else if (normalizedStatus === 'CONFIRMED') activeIndex = 1
+  else if (normalizedStatus === 'PACKING' || normalizedStatus === 'PROCESSING') activeIndex = 2
+  else if (normalizedStatus === 'SHIPPED') activeIndex = 3
+  else if (normalizedStatus === 'DELIVERED') activeIndex = 4
 
   return (
     <div className="py-2">
@@ -417,7 +419,6 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
         effectivePaymentStatus === 'CUSTOMER_CLAIMED_PAID' ||
         Boolean(order.payment?.submittedAt))
     const proofImageUrl = order.paymentProof?.imageUrl || order.payment?.proofImageUrl || ''
-    const carrierUrl = getCarrierTrackingUrl(order.carrier, order.trackingCode)
 
     return (
       <div
@@ -476,7 +477,11 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
             ) : (
               <span className="inline-flex items-center gap-1 bg-[#FAF5F0] text-[#631521] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#D4AF37]/40">
                 <Truck className="w-3 h-3" />
-                {order.payment?.methodLabel || (isVietQR ? 'VietQR (Đã thanh toán)' : 'COD')}
+                {isVietQR
+                  ? 'VietQR (Đã thanh toán)'
+                  : order.status === 'PENDING'
+                    ? 'COD · Đã nhận đơn (Chờ shop xác nhận)'
+                    : 'COD · Đã xác nhận'}
               </span>
             )}
           </div>
@@ -562,7 +567,7 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
         ) : (
           <div className="p-3.5 sm:p-4 bg-[#FAF8F5] text-xs text-[#4A3F38] italic flex items-center gap-2">
             <Package className="w-4 h-4 text-[#8C7E74]" />
-            <span>Bộ sản phẩm Sleepwear thiết kế lụa cao cấp QuanNguyenS · Đơn hàng #{order.orderId}</span>
+            <span>Bộ sản phẩm Sleepwear thiết kế đồ ngủ cao cấp QuanNguyenS · Đơn hàng #{order.orderId}</span>
           </div>
         )}
 
@@ -586,12 +591,17 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
               {order.payment?.methodLabel || (isVietQR ? 'VietQR (Giảm 10%)' : 'COD')}
             </span>
           </div>
-          {order.discount > 0 && (
-            <div className="flex justify-between text-[#2E7D32] font-semibold">
-              <span>Ưu đãi Chuyển khoản (10%):</span>
-              <span>-{formatVND(order.discount)}</span>
-            </div>
-          )}
+          {order.discount > 0 && (() => {
+            const hasOtherDiscount =
+              Number(order.voucherDiscount || 0) > 0 || Number(order.tierDiscountAmount || 0) > 0
+            const onlyBankDiscount = isVietQR && !hasOtherDiscount
+            return (
+              <div className="flex justify-between text-[#2E7D32] font-semibold">
+                <span>{onlyBankDiscount ? 'Ưu đãi Chuyển khoản (10%):' : 'Tổng ưu đãi giảm giá:'}</span>
+                <span>-{formatVND(order.discount)}</span>
+              </div>
+            )
+          })()}
           <div className="flex justify-between items-baseline pt-2 border-t border-[#E8DFD5]">
             <span className="font-bold uppercase text-[#1A1614]">Tổng thanh toán:</span>
             <span className="font-serif text-base font-bold text-[#631521]">

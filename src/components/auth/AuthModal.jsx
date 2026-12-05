@@ -281,15 +281,15 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             {activeTab === 'verify_otp'
               ? 'Xác Thực Mã Email'
               : activeTab === 'login'
-              ? 'Đăng Nhập Hội Viên'
-              : 'Gia Nhập Đặc Quyền'}
+              ? 'Đăng Nhập Tài Khoản'
+              : 'Đăng Ký Tài Khoản Mua Sắm'}
           </h3>
           <p className="text-[11px] text-white/75 mt-0.5 font-light">
             {activeTab === 'verify_otp'
               ? 'Nhập mã 6 chữ số đã gửi về địa chỉ Email'
               : activeTab === 'login'
-              ? 'Truy cập tài khoản & ưu đãi riêng biệt'
-              : 'Nhận ngay Voucher WELCOME10 giảm 10% + Freeship'}
+              ? 'Dùng Email hoặc Google để xem đơn hàng & địa chỉ đã lưu'
+              : 'Dùng Email/Google để quản lý đơn hàng (Tích điểm hội viên dùng SĐT + OTP riêng)'}
           </p>
 
           {/* Tab selector */}

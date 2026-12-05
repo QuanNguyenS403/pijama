@@ -44,6 +44,8 @@ import {
   isEmailBounceSuppressed,
 } from './accountDb.js'
 import { getMemberByPhone, linkMemberAccount } from './loyalty/loyaltyDb.js'
+import { getClientIp as resolveClientIp } from './clientIp.js'
+import { enqueueSupabaseWrite, isSupabaseRestoreDegraded } from './supabaseSync.js'
 
 function resolveBirthFields({ birthDate, birthDay, birthMonth, birthYear } = {}) {
   let day = birthDay ? Number(birthDay) : null
@@ -69,24 +71,24 @@ function formatBirthDateStr(day, month, year) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-function tryLinkLoyaltyMemberByPhone(phone, accountId) {
+function tryLinkLoyaltyMemberByPhone(phone, accountId, email = null) {
   if (!phone || !accountId) return
   try {
     const member = getMemberByPhone(phone)
-    if (member && member.id && (!member.account_id || member.account_id !== accountId)) {
-      linkMemberAccount(member.id, accountId)
-    }
-  } catch (_) {}
+    // Tuyệt đối không ghi đè member.account_id đã thuộc tài khoản khác; nếu hội viên đã có email thì email phải khớp.
+    if (!member || !member.id || member.account_id) return
+    if (member.email && email && String(member.email).toLowerCase() !== String(email).toLowerCase()) return
+    if (member.email && !email) return
+    linkMemberAccount(member.id, accountId)
+  } catch (_) { }
 }
 
 /**
  * Đăng ký bộ API Xác thực Chuẩn Doanh nghiệp (Enterprise Auth Endpoints)
  */
 export function registerEnterpriseAuthEndpoints(app) {
-  // Helper lấy Client IP tin cậy từ Express trust proxy (chống giả mạo qua X-Forwarded-For)
-  const getClientIp = (req) => {
-    return req.ip || req.socket?.remoteAddress || '127.0.0.1'
-  }
+  // Helper lấy Client IP tin cậy (hỗ trợ Cloudflare khi bật TRUST_CLOUDFLARE=true)
+  const getClientIp = (req) => resolveClientIp(req)
 
   // Helper băm mã OTP bằng HMAC-SHA256 với salt
   const hashOtp = (code, salt) => {
@@ -169,7 +171,7 @@ export function registerEnterpriseAuthEndpoints(app) {
           updated_at = excluded.updated_at
       `).run(userId, cleanEmail, phone || null, birthDay, birthMonth, birthYear, fullName, marketingOptIn ? 1 : 0, marketingOptIn ? now : null, now, now)
 
-      tryLinkLoyaltyMemberByPhone(phone, userId)
+      tryLinkLoyaltyMemberByPhone(phone, userId, cleanEmail)
 
       const voucher = createWelcomeVoucher(userId)
       const tokens = await createSessionAndTokens(
@@ -227,6 +229,13 @@ export function registerEnterpriseAuthEndpoints(app) {
       const db = getDb()
       const isTestMode = (process.env.AUTH_TEST_MODE === 'true' || isAutomatedTestEnvironment()) && process.env.NODE_ENV !== 'production'
 
+      if (!isTestMode && isSupabaseRestoreDegraded()) {
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang khôi phục dữ liệu tài khoản. Vui lòng thử đăng ký lại sau ít phút.',
+        })
+      }
       // 1. Kiểm tra email đã tồn tại hay chưa (Ưu tiên trả 409 Conflict ngay, không tốn quota)
       const existingUser = db.prepare('SELECT id, verified FROM users WHERE LOWER(email) = ?').get(cleanEmail)
       if (existingUser && (existingUser.verified === 1 || existingUser.verified === true)) {
@@ -521,6 +530,14 @@ export function registerEnterpriseAuthEndpoints(app) {
         })
       }
 
+      if (isSupabaseRestoreDegraded()) {
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu tài khoản. Vui lòng thử lại sau 15 giây.',
+        })
+      }
+
       const userId = `usr_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`
       const now = new Date().toISOString()
 
@@ -548,7 +565,7 @@ export function registerEnterpriseAuthEndpoints(app) {
       await cacheDel(cacheKey)
       deletePendingRegistrationDb(cleanEmail, db)
 
-      syncUserToSupabase({
+      const supabaseUserPayload = {
         id: userId,
         email: email.toLowerCase(),
         password_hash: data.passwordHash,
@@ -561,7 +578,12 @@ export function registerEnterpriseAuthEndpoints(app) {
         marketing_email_opt_in: data.marketingOptIn ? 1 : 0,
         created_at: now,
         updated_at: now,
-      }).catch(() => {})
+      }
+      enqueueSupabaseWrite({
+        key: `user:${userId}`,
+        label: `user:${userId}`,
+        fn: async () => ({ ok: await syncUserToSupabase(supabaseUserPayload) }),
+      })
 
       // 2. Lưu vào enterprise_accounts
       const entAccountId = `eacc_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`
@@ -599,7 +621,7 @@ export function registerEnterpriseAuthEndpoints(app) {
         now
       )
 
-      tryLinkLoyaltyMemberByPhone(data.phone, userId)
+      tryLinkLoyaltyMemberByPhone(data.phone, userId, data.email)
 
       // 4. Đồng bộ account_identities
       try {
@@ -607,14 +629,14 @@ export function registerEnterpriseAuthEndpoints(app) {
           INSERT OR IGNORE INTO account_identities (id, account_id, provider, provider_subject, email, created_at)
           VALUES (?, ?, 'local', ?, ?, ?)
         `).run(`ident_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`, userId, userId, email.toLowerCase(), now)
-      } catch (_) {}
+      } catch (_) { }
 
       // 5. Cấp voucher chào mừng WELCOME10 & gửi email chúc mừng hội viên
       let voucherCode = 'WELCOME10'
       try {
         const welcomeVoucher = createWelcomeVoucher(userId)
         voucherCode = welcomeVoucher?.code || 'WELCOME10'
-      } catch (_) {}
+      } catch (_) { }
 
       sendWelcomeVoucherEmail({
         to: email.toLowerCase(),
@@ -736,11 +758,18 @@ export function registerEnterpriseAuthEndpoints(app) {
       }
 
       if (!user) {
+        if (isSupabaseRestoreDegraded()) {
+          return res.status(503).json({
+            success: false,
+            code: 'STORAGE_RESTORE_DEGRADED',
+            error: 'Hệ thống đang khôi phục dữ liệu tài khoản. Vui lòng thử đăng nhập lại sau ít phút.',
+          })
+        }
         logSecurityAudit({ action: 'LOGIN_USER_NOT_FOUND', status: 'FAILURE', ip, userAgent, details: { email } })
         // Timing side-channel mitigation (F-M6): hash một chuỗi giả để giữ thời gian phản hồi đồng nhất
         try {
           await verifyPassword('dummy_timing_pad_password_123', '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$dHVtum15aGFzaGZvcnRpbWluZ3Byb3RlY3Rpb24')
-        } catch (_) {}
+        } catch (_) { }
         return res.status(401).json({
           success: false,
           error: 'Email hoặc mật khẩu không chính xác',
@@ -808,14 +837,14 @@ export function registerEnterpriseAuthEndpoints(app) {
         new Date().toISOString()
       )
 
-      tryLinkLoyaltyMemberByPhone(user.phone, user.id)
+      tryLinkLoyaltyMemberByPhone(user.phone, user.id, user.email)
 
       try {
         db.prepare(`
           INSERT OR IGNORE INTO account_identities (id, account_id, provider, provider_subject, email, created_at)
           VALUES (?, ?, 'local', ?, ?, ?)
         `).run(`ident_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`, user.id, user.id, user.email, new Date().toISOString())
-      } catch (_) {}
+      } catch (_) { }
 
       createCustomerSession({
         accountId: user.id,
@@ -905,6 +934,15 @@ export function registerEnterpriseAuthEndpoints(app) {
   app.post('/api/auth/otp/send', validateBody(SendOtpDtoSchema), async (req, res) => {
     const ip = getClientIp(req)
     const { email, purpose, turnstileToken } = req.validatedBody
+
+    // Rate limiting theo IP TRƯỚC khi tạo key theo email (chống làm đầy bộ đếm bằng email giả)
+    const rlIpSend = await checkRateLimit(`otp_send_ip:${ip}`, 10, 300)
+    if (!rlIpSend.allowed) {
+      return res.status(429).json({
+        success: false,
+        error: `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${rlIpSend.retryAfter} giây.`,
+      })
+    }
 
     // Rate limiting: 1 OTP mỗi 60 giây cho 1 email
     const rl = await checkRateLimit(`otp:send:${email}`, 1, 60)
@@ -1415,16 +1453,21 @@ export function registerEnterpriseAuthEndpoints(app) {
 
       // Cập nhật users
       db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(passwordHash, now, user.id)
-      syncUserToSupabase({
+      const resetPayload = {
         ...user,
         password_hash: passwordHash,
         updated_at: now,
-      }).catch(() => {})
+      }
+      enqueueSupabaseWrite({
+        key: `user:${user.id}`,
+        label: `pwreset:${user.id}`,
+        fn: async () => ({ ok: await syncUserToSupabase(resetPayload) }),
+      })
 
       // Thu hồi toàn bộ phiên đăng nhập cũ ở cả hai hệ bảng (F-M9)
       try {
         db.prepare('UPDATE enterprise_sessions SET is_revoked = 1, revoked_at = ? WHERE user_id = ?').run(now, user.id)
-      } catch (_) {}
+      } catch (_) { }
       revokeAllAccountSessions(user.id)
       clearCustomerSessionCookie(res)
       clearRefreshTokenCookie(res)

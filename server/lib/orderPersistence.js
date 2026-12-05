@@ -6,6 +6,7 @@ import { getSupabase } from './supabaseClient.js'
 import { upsertOrderToDb, getOrderFromDb, deleteOrderFromDb, getDb } from './accountDb.js'
 import { handleOrderDeliveredHook, handleOrderCancelledHook } from './loyalty/orderHook.js'
 import { isAutomatedTestEnvironment, isNodeTestRunner } from './emailRecipientGuard.js'
+import { enqueueSupabaseWrite, paginatedSupabaseSelect } from './supabaseSync.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -15,6 +16,12 @@ const DATA_DIR = String(process.env.DATA_DIR || '').trim()
   ? path.resolve(String(process.env.DATA_DIR).trim())
   : DEFAULT_DATA_DIR
 const isTestEnv = isNodeTestRunner() || isAutomatedTestEnvironment()
+
+// Mã đơn tổng hợp do bộ test/smoke tạo ra: không bao giờ được đồng bộ lên hoặc khôi phục từ dữ liệu thật.
+const SYNTHETIC_TEST_ORDER_ID_RE = /^(?:QNS-(?:TEST|VTTEST|ORDER-CYCLE|REV|SMOKE|E2E)-|TEST_PING_)/i
+export function isSyntheticTestOrderId(orderId) {
+  return SYNTHETIC_TEST_ORDER_ID_RE.test(String(orderId || '').trim())
+}
 
 function resolveTestSafeFilePath(envVarValue, defaultProdName, defaultTestName) {
   const raw = String(envVarValue || '').trim()
@@ -28,7 +35,13 @@ function resolveTestSafeFilePath(envVarValue, defaultProdName, defaultTestName) 
         resolved.startsWith(DEFAULT_DATA_DIR + path.sep)
       if (!isInsideRealDataDir) return resolved
     }
-    return path.join(os.tmpdir(), `qns-test-${process.pid}`, defaultTestName)
+    const isolatedDir =
+      globalThis.__QNS_TEST_ISOLATION_DIR ||
+      (globalThis.__QNS_TEST_ISOLATION_DIR = path.join(
+        os.tmpdir(),
+        `qns-test-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      ))
+    return path.join(isolatedDir, defaultTestName)
   }
   return raw ? path.resolve(raw) : path.join(DATA_DIR, defaultProdName)
 }
@@ -42,6 +55,7 @@ export async function syncOrderToSupabase(order, options = {}) {
     if (!client) return false
     const id = String(order.orderId || order.id || '').trim()
     if (!id) return false
+    if (!isNodeTestRunner() && !isAutomatedTestEnvironment() && isSyntheticTestOrderId(id)) return false
 
     const shippingAddressStr =
       typeof order.shippingAddress === 'string' && order.shippingAddress.trim()
@@ -49,6 +63,9 @@ export async function syncOrderToSupabase(order, options = {}) {
         : order.shipping?.fullAddress
           ? String(order.shipping.fullAddress).trim()
           : JSON.stringify(order.shipping || order.shippingAddress || {})
+
+    // Không đẩy ảnh chứng từ base64 (~6.7MB/đơn) lên Supabase: tránh đầy 500MB & timeout khôi phục khởi động
+    const { paymentProofBackup: _omitProofBackup, ...safeRawOrder } = order
 
     const payload = {
       id,
@@ -80,8 +97,9 @@ export async function syncOrderToSupabase(order, options = {}) {
         hasPreOrder: Boolean(order.hasPreOrder),
         paymentProofUrl: order.payment?.proofImageUrl || null,
         paymentProofUploadedAt: order.payment?.proofUploadedAt || null,
-        rawOrder: order,
+        rawOrder: safeRawOrder,
       },
+      created_at: order.createdAt || order.orderDate || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
 
@@ -99,119 +117,187 @@ export async function syncOrderToSupabase(order, options = {}) {
   }
 }
 
+function mapSupabaseRowToOrder(row) {
+  const orderId = String(row?.order_id || row?.id || '').trim()
+  if (!orderId) return null
+
+  const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {}
+  const baseRaw = meta.rawOrder && typeof meta.rawOrder === 'object' ? meta.rawOrder : null
+
+  return baseRaw
+    ? {
+        ...baseRaw,
+        orderId,
+        status: row.order_status || baseRaw.status || 'PENDING',
+        trackingCode: row.tracking_code || baseRaw.trackingCode || null,
+        payment: {
+          ...(baseRaw.payment || {}),
+          method: row.payment_method || baseRaw.payment?.method || 'COD',
+          status: row.payment_status || baseRaw.payment?.status || 'PENDING',
+          proofImageUrl: meta.paymentProofUrl || baseRaw.payment?.proofImageUrl || null,
+          proofUploadedAt: meta.paymentProofUploadedAt || baseRaw.payment?.proofUploadedAt || null,
+        },
+        updatedAt: row.updated_at || baseRaw.updatedAt || new Date().toISOString(),
+      }
+    : {
+        orderId,
+        createdAt: row.created_at || new Date().toISOString(),
+        orderDate: row.created_at || new Date().toISOString(),
+        updatedAt: row.updated_at || row.created_at || new Date().toISOString(),
+        status: row.order_status || 'PENDING',
+        trackingCode: row.tracking_code || null,
+        customer: {
+          fullName: row.customer_name || 'Khách hàng',
+          phone: row.customer_phone || '',
+          email: row.customer_email || '',
+        },
+        shipping: {
+          fullAddress: row.shipping_address || '',
+          address: row.shipping_address || '',
+        },
+        items: Array.isArray(row.items) ? row.items : [],
+        subtotal: Number(row.subtotal ?? 0),
+        discount: Number(row.discount_amount ?? 0),
+        shippingFee: Number(row.shipping_fee ?? 0),
+        baseShippingFee: Number(meta.baseShippingFee ?? row.shipping_fee ?? 0),
+        splitShippingFee: Number(meta.splitShippingFee ?? 0),
+        tierDiscountPercent: Number(meta.tierDiscountPercent ?? 0),
+        tierDiscountAmount: Number(meta.tierDiscountAmount ?? 0),
+        voucherDiscount: Number(meta.voucherDiscount ?? 0),
+        bankTransferDiscount: Number(meta.bankTransferDiscount ?? 0),
+        voucherCode: meta.voucherCode || null,
+        deliveryOption: meta.deliveryOption || 'COMBINED',
+        isMixedPreOrder: Boolean(meta.isMixedPreOrder),
+        hasPreOrder: Boolean(meta.hasPreOrder),
+        total: Number(row.total ?? 0),
+        note: row.notes || '',
+        payment: {
+          method: row.payment_method || 'COD',
+          status: row.payment_status || 'PENDING',
+          proofImageUrl: meta.paymentProofUrl || null,
+          proofUploadedAt: meta.paymentProofUploadedAt || null,
+        },
+      }
+}
+
 /**
- * Khôi phục toàn bộ đơn hàng từ Supabase Cloud về bộ nhớ & SQLite khi khởi động trên Render Free Tier
+ * Tra cứu đơn hàng trực tiếp trên Supabase khi khôi phục khởi động bị degraded (chống trả 404 sai).
  */
-export async function syncOrdersFromSupabase() {
-  if (isNodeTestRunner() || isAutomatedTestEnvironment()) return 0
+export async function fetchOrderFromSupabaseById(orderId) {
+  if (!orderId || isNodeTestRunner() || isAutomatedTestEnvironment()) {
+    return { order: null, error: null }
+  }
   try {
     const client = getSupabase()
-    if (!client) return 0
+    if (!client) return { order: null, error: 'supabase_unconfigured' }
 
+    const cleanId = String(orderId).trim()
     const { data, error } = await client
       .from('orders')
       .select('*')
-      .order('created_at', { ascending: true })
-      .limit(1000)
+      .eq('order_id', cleanId)
+      .maybeSingle()
+
+    if (error) {
+      return { order: null, error: error.message || 'supabase_query_error' }
+    }
+    if (!data) {
+      return { order: null, error: null }
+    }
+    const order = mapSupabaseRowToOrder(data)
+    if (order) {
+      ordersMap.set(order.orderId, order)
+      try {
+        upsertOrderToDb(order)
+      } catch {}
+    }
+    return { order, error: null }
+  } catch (err) {
+    return { order: null, error: err?.message || 'supabase_fetch_exception' }
+  }
+}
+
+/**
+ * Khôi phục toàn bộ đơn hàng từ Supabase Cloud về bộ nhớ & SQLite (phân trang .range(), sắp xếp theo updated_at).
+ */
+export async function syncOrdersFromSupabaseDetailed() {
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) {
+    return { ok: true, count: 0, skipped: true }
+  }
+  try {
+    const client = getSupabase()
+    if (!client) {
+      return { ok: false, count: 0, error: 'Supabase chưa cấu hình' }
+    }
+
+    const { data, error } = await paginatedSupabaseSelect(client, 'orders', {
+      orderBy: 'updated_at',
+      secondaryOrderBy: 'id',
+      ascending: true,
+      pageSize: 100,
+    })
 
     if (error) {
       console.warn('⚠️ [SUPABASE SYNC] Lỗi tải orders từ Supabase:', error.message)
-      return 0
+      return { ok: false, count: 0, error: error.message || 'Supabase query failed' }
     }
-    if (!Array.isArray(data) || data.length === 0) return 0
+    if (!Array.isArray(data) || data.length === 0) {
+      return { ok: true, count: 0 }
+    }
 
-    let restoredCount = 0
     const db = getDb()
+    const toPersist = []
+
     for (const row of data) {
-      const orderId = String(row.order_id || row.id || '').trim()
-      if (!orderId) continue
+      const restoredOrder = mapSupabaseRowToOrder(row)
+      if (!restoredOrder) continue
+      if (!isTestEnv && isSyntheticTestOrderId(restoredOrder.orderId)) continue
 
-      const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {}
-      const baseRaw = meta.rawOrder && typeof meta.rawOrder === 'object' ? meta.rawOrder : null
-
-      const restoredOrder = baseRaw
-        ? {
-            ...baseRaw,
-            orderId,
-            status: row.order_status || baseRaw.status || 'PENDING',
-            trackingCode: row.tracking_code || baseRaw.trackingCode || null,
-            payment: {
-              ...(baseRaw.payment || {}),
-              method: row.payment_method || baseRaw.payment?.method || 'COD',
-              status: row.payment_status || baseRaw.payment?.status || 'PENDING',
-              proofImageUrl: meta.paymentProofUrl || baseRaw.payment?.proofImageUrl || null,
-              proofUploadedAt: meta.paymentProofUploadedAt || baseRaw.payment?.proofUploadedAt || null,
-            },
-            updatedAt: row.updated_at || baseRaw.updatedAt || new Date().toISOString(),
-          }
-        : {
-            orderId,
-            createdAt: row.created_at || new Date().toISOString(),
-            orderDate: row.created_at || new Date().toISOString(),
-            updatedAt: row.updated_at || row.created_at || new Date().toISOString(),
-            status: row.order_status || 'PENDING',
-            trackingCode: row.tracking_code || null,
-            customer: {
-              fullName: row.customer_name || 'Khách hàng',
-              phone: row.customer_phone || '',
-              email: row.customer_email || '',
-            },
-            shipping: {
-              fullAddress: row.shipping_address || '',
-              address: row.shipping_address || '',
-            },
-            items: Array.isArray(row.items) ? row.items : [],
-            subtotal: Number(row.subtotal ?? 0),
-            discount: Number(row.discount_amount ?? 0),
-            shippingFee: Number(row.shipping_fee ?? 0),
-            baseShippingFee: Number(meta.baseShippingFee ?? row.shipping_fee ?? 0),
-            splitShippingFee: Number(meta.splitShippingFee ?? 0),
-            tierDiscountPercent: Number(meta.tierDiscountPercent ?? 0),
-            tierDiscountAmount: Number(meta.tierDiscountAmount ?? 0),
-            voucherDiscount: Number(meta.voucherDiscount ?? 0),
-            bankTransferDiscount: Number(meta.bankTransferDiscount ?? 0),
-            voucherCode: meta.voucherCode || null,
-            deliveryOption: meta.deliveryOption || 'COMBINED',
-            isMixedPreOrder: Boolean(meta.isMixedPreOrder),
-            hasPreOrder: Boolean(meta.hasPreOrder),
-            total: Number(row.total ?? 0),
-            note: row.notes || '',
-            payment: {
-              method: row.payment_method || 'COD',
-              status: row.payment_status || 'PENDING',
-              proofImageUrl: meta.paymentProofUrl || null,
-              proofUploadedAt: meta.paymentProofUploadedAt || null,
-            },
-          }
-
-      const existing = ordersMap.get(orderId)
+      const existing = ordersMap.get(restoredOrder.orderId)
       const existingTime = existing?.updatedAt ? new Date(existing.updatedAt).getTime() : 0
       const remoteTime = restoredOrder.updatedAt ? new Date(restoredOrder.updatedAt).getTime() : 0
 
       if (!existing || remoteTime >= existingTime) {
-        ordersMap.set(orderId, restoredOrder)
-        try {
-          upsertOrderToDb(restoredOrder, db)
-        } catch {}
+        ordersMap.set(restoredOrder.orderId, restoredOrder)
+        toPersist.push(restoredOrder)
+      }
+    }
+
+    if (toPersist.length > 0) {
+      try {
+        const persistBatch = db.transaction((orders) => {
+          for (const ord of orders) {
+            try {
+              upsertOrderToDb(ord, db)
+            } catch {}
+          }
+        })
+        persistBatch(toPersist)
+      } catch {}
+
+      for (const restoredOrder of toPersist) {
         if (restoredOrder.status === 'DELIVERED') {
           try {
             Promise.resolve(handleOrderDeliveredHook(restoredOrder)).catch(() => {})
           } catch {}
         }
-        restoredCount++
       }
-    }
 
-    if (restoredCount > 0) {
       try {
         saveToDisk()
       } catch {}
     }
-    return restoredCount
+    return { ok: true, count: toPersist.length }
   } catch (err) {
-    console.warn('⚠️ [SUPABASE SYNC] Ngoại lệ khi khôi phục orders từ Supabase:', err?.message || err)
-    return 0
+    const errMsg = err?.message || String(err)
+    console.warn('⚠️ [SUPABASE SYNC] Ngoại lệ khi khôi phục orders từ Supabase:', errMsg)
+    return { ok: false, count: 0, error: errMsg }
   }
+}
+
+export async function syncOrdersFromSupabase() {
+  const res = await syncOrdersFromSupabaseDetailed()
+  return res.count || 0
 }
 
 const STORE_FILE = resolveTestSafeFilePath(process.env.ORDER_STORE_FILE, 'orders_store.json', 'orders_store.test.json')
@@ -241,6 +327,7 @@ function loadFromDisk() {
         const validOrders = []
         data.forEach((order) => {
           if (order && order.orderId) {
+            if (!isTestEnv && isSyntheticTestOrderId(order.orderId)) return
             ordersMap.set(order.orderId, order)
             validOrders.push(order)
           }
@@ -357,7 +444,12 @@ export const orderPersistence = {
     }
     ordersMap.set(orderId, order)
     saveToDisk()
-    syncOrderToSupabase(order)
+    enqueueSupabaseWrite({
+      key: `order:${orderId}`,
+      label: orderId,
+      isOrderCritical: true,
+      fn: async () => ({ ok: await syncOrderToSupabase(order) }),
+    })
     upsertOrderToDb(order)
 
     // Loyalty Order Status Hooks (Idempotent, an toàn khi tắt cờ)
@@ -394,7 +486,12 @@ export const orderPersistence = {
           }
         }
         ordersMap.set(id, order)
-        syncOrderToSupabase(order)
+        enqueueSupabaseWrite({
+          key: `order:${id}`,
+          label: id,
+          isOrderCritical: true,
+          fn: async () => ({ ok: await syncOrderToSupabase(order) }),
+        })
         upsertOrderToDb(order)
 
         if (order.status === 'DELIVERED') {
@@ -402,6 +499,12 @@ export const orderPersistence = {
             handleOrderDeliveredHook(order)
           } catch (err) {
             console.error('⚠️ [LOYALTY BATCH HOOK ERROR]', err.message)
+          }
+        } else if (order.status === 'CANCELLED') {
+          try {
+            handleOrderCancelledHook(order)
+          } catch (err) {
+            console.error('⚠️ [LOYALTY BATCH CANCEL HOOK ERROR]', err.message)
           }
         }
         changed = true
@@ -424,6 +527,19 @@ export const orderPersistence = {
       return false
     }
     const res = ordersMap.delete(orderId)
+    if (res) {
+      enqueueSupabaseWrite({
+        key: `order_delete:${orderId}`,
+        label: `delete:${orderId}`,
+        isOrderCritical: true,
+        fn: async () => {
+          const client = getSupabase()
+          if (!client) return { ok: true, skipped: true }
+          const { error } = await client.from('orders').delete().eq('order_id', String(orderId))
+          return error ? { ok: false, error: error.message } : { ok: true }
+        },
+      })
+    }
     try {
       deleteOrderFromDb(orderId)
     } catch {}

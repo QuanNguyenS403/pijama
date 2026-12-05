@@ -92,8 +92,6 @@ export default function BankTransferPaymentPage() {
   })
   const [selectedProofFile, setSelectedProofFile] = useState(null)
   const [proofPreviewUrl, setProofPreviewUrl] = useState('')
-  const [proofNote, setProofNote] = useState('')
-  const [isUploadingProof, setIsUploadingProof] = useState(false)
   const [proofError, setProofError] = useState('')
   const [isDraggingProof, setIsDraggingProof] = useState(false)
   const [showUploadForm, setShowUploadForm] = useState(() => {
@@ -388,28 +386,9 @@ export default function BankTransferPaymentPage() {
     }
     setProofData(data.paymentProof)
     setShowUploadForm(false)
-    setProofNote('')
     clearSelectedProofFile()
     persistLocalPaymentProof(data.paymentProof)
     return data.paymentProof
-  }
-
-  const handleUploadProof = async (e) => {
-    e.preventDefault()
-    if (!selectedProofFile) {
-      setProofError('Vui lòng chọn ảnh chụp màn hình chuyển khoản thành công.')
-      return
-    }
-    setProofError('')
-    setSubmitPaymentError('')
-    setIsUploadingProof(true)
-    try {
-      await uploadProofFile(selectedProofFile, proofNote)
-    } catch (err) {
-      setProofError(err.message || 'Đã có lỗi xảy ra khi tải ảnh lên.')
-    } finally {
-      setIsUploadingProof(false)
-    }
   }
 
   const handleConfirmQrPayment = async () => {
@@ -417,7 +396,7 @@ export default function BankTransferPaymentPage() {
     setProofError('')
 
     if (!proofData?.imageUrl && !selectedProofFile) {
-      setSubmitPaymentError('Vui lòng tải lên ảnh chuyển khoản thành công ở bước trên trước khi bấm Thanh toán.')
+      setSubmitPaymentError('Vui lòng chọn ảnh chuyển khoản thành công ở bước trên trước khi bấm nút “Hoàn Tất & Gửi Chờ Đối Soát”.')
       uploadSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
@@ -426,7 +405,7 @@ export default function BankTransferPaymentPage() {
     try {
       let latestProof = proofData
       if (selectedProofFile) {
-        latestProof = await uploadProofFile(selectedProofFile, proofNote)
+        latestProof = await uploadProofFile(selectedProofFile, '')
       }
 
       const res = await fetch('/api/orders/submit-qr-payment', {
@@ -817,7 +796,7 @@ export default function BankTransferPaymentPage() {
                         </div>
                       </div>
                     ) : (
-                      <form onSubmit={handleUploadProof} className="space-y-3">
+                      <div className="space-y-3">
                         <input
                           ref={proofInputRef}
                           type="file"
@@ -891,59 +870,27 @@ export default function BankTransferPaymentPage() {
                           </div>
                         )}
 
-                        <div>
-                          <label htmlFor="payment-proof-note" className="block text-[11px] font-semibold text-[#4A3F38] mb-1">
-                            Ghi chú giao dịch (không bắt buộc)
-                          </label>
-                          <input
-                            id="payment-proof-note"
-                            type="text"
-                            maxLength={200}
-                            value={proofNote}
-                            onChange={(e) => setProofNote(e.target.value)}
-                            placeholder="Ví dụ: Đã chuyển từ Vietcombank lúc 16:30, mã tham chiếu..."
-                            className="w-full px-3 py-2 text-base md:text-xs bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] focus:bg-white focus:outline-none focus:border-[#631521]"
-                          />
-                        </div>
-
                         {proofError && (
                           <p className="text-xs text-[#C62828] bg-[#FFEBEE] border border-[#FFCDD2] px-3 py-2 rounded-[2px]">
                             {proofError}
                           </p>
                         )}
 
-                        <div className="flex items-center gap-2.5">
-                          <button
-                            type="submit"
-                            disabled={isUploadingProof || !selectedProofFile}
-                            className="flex-1 bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs uppercase tracking-[0.15em] py-3 px-4 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/30 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isUploadingProof ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" />
-                                <span>Đang tải ảnh lên...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="w-4 h-4 text-[#D4AF37]" />
-                                <span>Gửi Ảnh Chuyển Khoản</span>
-                              </>
-                            )}
-                          </button>
-                          {proofData?.imageUrl && (
+                        {proofData?.imageUrl && (
+                          <div className="flex justify-end">
                             <button
                               type="button"
                               onClick={() => {
                                 clearSelectedProofFile()
                                 setShowUploadForm(false)
                               }}
-                              className="px-4 py-3 text-xs font-semibold text-[#4A3F38] bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] hover:bg-[#FAF5F0] cursor-pointer"
+                              className="px-4 py-2 text-xs font-semibold text-[#4A3F38] bg-[#FAF8F5] border border-[#E8DFD5] rounded-[2px] hover:bg-[#FAF5F0] cursor-pointer"
                             >
-                              Hủy
+                              Hủy đổi ảnh
                             </button>
-                          )}
-                        </div>
-                      </form>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -952,7 +899,7 @@ export default function BankTransferPaymentPage() {
                 <div className="bg-[#FAF5F0] rounded-[3px] border border-[#E8DFD5] p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E8DFD5] pb-3">
                     <span className="font-sans text-xs font-bold uppercase tracking-wider text-[#631521]">
-                      Xác Nhận Đơn Hàng
+                      Thông Tin Đơn Hàng (Chờ Thanh Toán)
                     </span>
                     <span className="text-xs font-mono text-[#8C7E74]">
                       {order.orderDateVN || 'Vừa xong'}
@@ -976,11 +923,11 @@ export default function BankTransferPaymentPage() {
                     </div>
                   )}
 
-                  {/* Shipping & Discount Rows */}
-                  {Number(order?.shippingFee || 0) > 0 && (
+                  {/* Subtotal, Discount & Shipping Rows */}
+                  {Number(order?.subtotal || 0) > 0 && (
                     <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
-                      <span>Phí vận chuyển{order?.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
-                      <span className="font-medium">{formatVND(order.shippingFee)}</span>
+                      <span>Tạm tính (tiền hàng)</span>
+                      <span className="font-medium">{formatVND(order.subtotal)}</span>
                     </div>
                   )}
 
@@ -997,6 +944,11 @@ export default function BankTransferPaymentPage() {
                       </span>
                     </div>
                   )}
+
+                  <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
+                    <span>Phí vận chuyển{order?.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
+                    <span className="font-medium">{Number(order?.shippingFee || 0) === 0 ? 'Miễn phí' : formatVND(order.shippingFee)}</span>
+                  </div>
 
                   {/* Total Row */}
                   <div className="border-t border-[#E8DFD5] pt-3 flex justify-between items-baseline">
@@ -1024,26 +976,32 @@ export default function BankTransferPaymentPage() {
                   <div>
                     <p className="font-bold text-[#1A1614] mb-0.5">Thời gian giao hàng dự kiến:</p>
                     <p className="font-normal leading-relaxed">
-                      Từ <strong>2–4 ngày làm việc</strong>.
+                      {order?.preOrderEstimate || (order?.hasPreOrder
+                        ? 'Dự kiến giao trong 7–10 ngày làm việc (đơn có sản phẩm Đặt Trước).'
+                        : 'Từ 2–4 ngày làm việc kể từ khi xác nhận thanh toán.')}
                     </p>
                   </div>
                 </div>
 
-                {/* KHUNG THANH TOÁN NGAY PHÍA DƯỚI THỜI GIAN GIAO HÀNG DỰ KIẾN */}
+                {/* KHUNG HOÀN TẤT BÁO CHUYỂN KHOẢN PHÍA DƯỚI */}
                 {!isQrInvalidated && paymentPhase !== 'CANCELLED' && (
                   <div className="bg-[#FAF5F0] border-2 border-[#D4AF37]/60 rounded-[4px] p-4 sm:p-5 space-y-3 shadow-xs">
                     <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-sans text-[#4A3F38]">
                       <span>
-                        <strong>Bước 1:</strong> Quét QR chuyển khoản → <strong>Bước 2:</strong> Tải ảnh CK → <strong>Bước 3:</strong> Bấm Thanh toán
+                        <strong>Bước 1:</strong> Quét QR chuyển khoản → <strong>Bước 2:</strong> Chọn ảnh CK → <strong>Bước 3:</strong> Bấm “Hoàn Tất &amp; Gửi Chờ Đối Soát”
                       </span>
-                      {(proofData?.imageUrl || selectedProofFile) ? (
+                      {proofData?.imageUrl ? (
                         <span className="text-[#2E7D32] font-semibold flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Đã có ảnh chuyển khoản
+                          Đã gửi ảnh lên shop (sẵn sàng đối soát)
+                        </span>
+                      ) : selectedProofFile ? (
+                        <span className="text-[#B45309] font-semibold">
+                          Đã chọn ảnh trên thiết bị — bấm nút dưới để gửi ảnh &amp; hoàn tất chờ đối soát
                         </span>
                       ) : (
                         <span className="text-[#B45309] font-semibold">
-                          Cần tải ảnh CK ở bước trên
+                          Chưa có ảnh chuyển khoản
                         </span>
                       )}
                     </div>
@@ -1057,17 +1015,17 @@ export default function BankTransferPaymentPage() {
                     <button
                       type="button"
                       onClick={handleConfirmQrPayment}
-                      disabled={isSubmittingPayment || isUploadingProof}
+                      disabled={isSubmittingPayment}
                       className="w-full bg-[#631521] text-[#FAF8F5] font-sans font-bold text-xs sm:text-sm uppercase tracking-[0.18em] py-4 px-5 rounded-[2px] hover:bg-[#4A0D17] border border-[#D4AF37]/40 shadow-luxury transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {isSubmittingPayment ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" />
-                          <span>Đang gửi yêu cầu xác nhận...</span>
+                          <span>Đang gửi thông tin đối soát...</span>
                         </>
                       ) : (
                         <>
-                          <span>Thanh toán</span>
+                          <span>Hoàn Tất &amp; Gửi Chờ Đối Soát</span>
                           <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
                         </>
                       )}

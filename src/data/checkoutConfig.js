@@ -15,7 +15,7 @@ export const PAYMENT_METHODS = [
     icon: "🏦",
     discountPercent: 10,
     badge: "Giảm 10% trực tiếp",
-    description: "Thanh toán bằng QR — Nhận ngay ưu đãi GIẢM 10% trên tổng giá trị đơn hàng",
+    description: "Thanh toán qua VietQR — Giảm thêm 10% trên giá trị đơn hàng sau các ưu đãi khác",
     bankInfo: {
       bankName: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BANK_NAME) || "Vietcombank (Ngân hàng TMCP Ngoại thương Việt Nam)",
       bankCode: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BANK_CODE) || "VCB",
@@ -36,13 +36,13 @@ export const PAYMENT_LABELS = {
 
 export const ORDER_STATUSES = {
   AWAITING_PAYMENT: { label: "Chờ thanh toán", color: "blue", step: 0 },
-  CUSTOMER_CLAIMED_PAID: { label: "Đã báo chuyển khoản — chờ đối soát", color: "purple", step: 0 },
+  CUSTOMER_CLAIMED_PAID: { label: "Đã gửi thông tin CK — Chờ đối soát", color: "purple", step: 0 },
   EXPIRED_TIMEOUT: { label: "Hết hạn thanh toán", color: "rose", step: -1 },
-  PENDING: { label: "Đã xác nhận", color: "amber", step: 1 },
-  CONFIRMED: { label: "Đã xác nhận", color: "amber", step: 1 },
-  PACKING: { label: "Đang đóng gói", color: "indigo", step: 2 },
-  SHIPPED: { label: "Đang giao hàng", color: "purple", step: 3 },
-  DELIVERED: { label: "Đã giao thành công", color: "emerald", step: 4 },
+  PENDING: { label: "Đã nhận đơn — Chờ shop xác nhận", color: "amber", step: 1 },
+  CONFIRMED: { label: "Đã xác nhận đơn", color: "amber", step: 2 },
+  PACKING: { label: "Đang đóng gói", color: "indigo", step: 3 },
+  SHIPPED: { label: "Đang giao hàng", color: "purple", step: 4 },
+  DELIVERED: { label: "Đã giao thành công", color: "emerald", step: 5 },
   CANCELLED: { label: "Đã hủy đơn", color: "rose", step: -1 },
 }
 
@@ -89,7 +89,7 @@ export const validators = {
   address: (v) =>
     !v || v.trim().length < 5 ? "Vui lòng nhập địa chỉ chi tiết (số nhà, tên đường)" : null,
   ward: (v) => (!v || v.trim().length < 1 ? "Vui lòng nhập phường/xã" : null),
-  district: (v) => (!v || v.trim().length < 1 ? "Vui lòng nhập quận/huyện" : null),
+  district: () => null,
   city: (v) => (!v || v === "" ? "Vui lòng chọn tỉnh/thành phố" : null),
   payment: (v) => (!v || v === "" ? "Vui lòng chọn phương thức thanh toán" : null),
 }
@@ -127,6 +127,25 @@ export const formatVNDate = (date = new Date()) => {
 // Helper: Format tiền tệ Việt Nam
 export const formatVND = (amount) =>
   Number(amount || 0).toLocaleString('vi-VN') + 'đ'
+
+export function buildFormattedFullAddress({ address = '', ward = '', district = '', city = '' } = {}) {
+  const parts = [address, ward, district, city]
+    .map((p) => String(p || '').trim())
+    .filter(Boolean)
+  const normalize = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const deduped = []
+  const seenSegments = new Set()
+  for (const part of parts) {
+    const normPart = normalize(part)
+    if (seenSegments.has(normPart)) continue
+    deduped.push(part)
+    for (const seg of part.split(',')) {
+      const normSeg = normalize(seg)
+      if (normSeg) seenSegments.add(normSeg)
+    }
+  }
+  return deduped.join(', ')
+}
 
 // Helper: Đóng gói payload đơn hàng hoàn chỉnh
 export const createOrderPayload = (formData, cartItems, cartSummary) => {
@@ -167,7 +186,12 @@ export const createOrderPayload = (formData, cartItems, cartSummary) => {
       ward: formData.ward.trim(),
       district: formData.district.trim(),
       city: formData.city,
-      fullAddress: `${formData.address.trim()}, ${formData.ward.trim()}, ${formData.district.trim()}, ${formData.city}`,
+      fullAddress: buildFormattedFullAddress({
+        address: formData.address,
+        ward: formData.ward,
+        district: formData.district,
+        city: formData.city,
+      }),
     },
 
     // ── SẢN PHẨM ──────────────────────────────────────────

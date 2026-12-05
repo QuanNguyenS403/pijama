@@ -1,9 +1,10 @@
 # 🚀 HƯỚNG DẪN TRIỂN KHAI QUANNGUYENS LÊN RENDER.COM & VẬN HÀNH THỰC TẾ
 
-> **Cập nhật quan trọng (13/11/2026):**
-> 1. **Gửi Email trên Render gói Free:** Từ ngày **26/09/2025**, Render đã **chặn hoàn toàn cổng SMTP 25/465/587 trên gói Free** ([Render Changelog](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports)). Vì vậy, trên Render gói Free, bạn **bắt buộc dùng Google Apps Script HTTPS Webhook (`GAS_EMAIL_WEBHOOK_URL` + `GAS_WEBHOOK_SECRET` qua cổng 443 — miễn phí 100%)** hoặc **Resend API (`RESEND_API_KEY`)**, hoặc nâng lên gói Render trả phí (`Starter` $7/tháng) và đặt `EMAIL_ALLOW_SMTP_ON_RENDER=true`.
-> 2. **Đồng bộ 2 chiều với Supabase trên Render gói Free (0đ):** Gói Free dùng ổ đĩa tạm (ephemeral disk) — nhưng khi đã cấu hình `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, hệ thống tự động lưu trữ bền vững và khôi phục 2 chiều toàn bộ **Tài khoản khách hàng (`users`), Mã giảm giá Welcome (`vouchers`), và Đơn hàng (`orders`)** ngay khi server khởi động lại sau redeploy hoặc spin-down.
-> 3. **Luồng thanh toán VietQR hiện hành:** Khách quét mã VietQR -> tải ảnh chụp màn hình chuyển khoản lên web -> bấm "Hoàn tất thanh toán" -> Chủ shop đối soát và bấm xác nhận tại `/admin/orders` (các biến `BANK_EMAIL_ALLOWED_SENDERS` / `BANK_EMAIL_AUTO_SETTLE` cũ đã ngừng sử dụng).
+> **Cập nhật quan trọng (05/12/2026):**
+> 1. **Cảnh báo trung thực về Render Free:** Tài liệu chính thức của Render nêu rõ *"Do not use them for production applications"* ([render.com/docs/free](https://render.com/docs/free)). Gói Free có 512 MB RAM, 0.1 CPU, tự ngủ sau 15 phút không truy cập (~1 phút cold start) và **xóa sạch ổ đĩa cục bộ** mỗi lần spin-down/restart/redeploy.
+> 2. **Gửi Email trên Render gói Free:** Từ ngày **26/09/2025**, Render đã **chặn hoàn toàn cổng SMTP 25/465/587 trên gói Free** ([Render Changelog](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports)). Trên Render gói Free, bắt buộc dùng Google Apps Script HTTPS Webhook (`GAS_EMAIL_WEBHOOK_URL` + `GAS_WEBHOOK_SECRET` qua cổng 443) hoặc Resend API (`RESEND_API_KEY`).
+> 3. **Phạm vi lưu trữ Supabase trên Render gói Free:** Khi cấu hình `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, backend đồng bộ **có hàng đợi retry & phân trang `.range()`** 3 bảng cốt lõi (**`users`**, **`vouchers`**, **`orders`**). Các dữ liệu khác (hủy đăng ký marketing, sổ cái loyalty, session, ảnh upload...) nằm trên SQLite/disk tạm cho đến khi Quan chạy `scripts/supabase-extended-schema.sql` và bật `SUPABASE_MIRROR_EXTENDED=true` (và dùng Disk trả phí/R2 cho file ảnh).
+> 4. **Luồng thanh toán VietQR hiện hành:** Khách quét mã VietQR -> tải ảnh chụp màn hình chuyển khoản -> bấm "Hoàn tất thanh toán" -> Chủ shop đối soát và bấm xác nhận tại `/admin/orders` (các biến `BANK_EMAIL_ALLOWED_SENDERS` / `BANK_EMAIL_AUTO_SETTLE` cũ đã ngừng sử dụng).
 
 ---
 
@@ -104,19 +105,23 @@ Tại mục **Environment** của Web Service trên Render Dashboard, cấu hìn
 
 ---
 
-## 📌 PHẦN 4: BẢO TOÀN DỮ LIỆU 100% MIỄN PHÍ TRÊN RENDER GÓI FREE (0Đ)
+## 📌 PHẦN 4: GIẢM THIỂU MẤT DỮ LIỆU TRÊN RENDER GÓI FREE & NÂNG CẤP AN TOÀN
 
-Vì Render gói **Free (`plan: free`)** sử dụng ổ đĩa tạm (ephemeral disk — tự xóa file cục bộ khi redeploy hoặc spin-down), để vận hành **hoàn toàn miễn phí (0đ)** mà không mất đơn hàng và tài khoản khách hàng:
+Vì Render gói **Free (`plan: free`)** sử dụng ổ đĩa tạm (ephemeral disk — tự xóa file cục bộ khi redeploy hoặc spin-down), cần lưu ý thực tế:
 
-1. **Đồng bộ Đơn hàng tức thời lên Google Sheets (Miễn phí 100%):**
+1. **Đồng bộ Đơn hàng lên Google Sheets:**
    - Tạo bảng tính Google Sheets và chia sẻ quyền **Editor** cho `GOOGLE_SERVICE_ACCOUNT_EMAIL`.
    - Cấu hình `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` trên Render.
-   - Mọi đơn hàng đặt mới, tải ảnh chứng từ, xác nhận thanh toán hoặc hủy đơn đều được ghi ngay lập tức lên Google Sheets.
-2. **Đồng bộ Tài khoản & Đơn hàng lên Supabase Free Tier (Miễn phí 100%):**
-   - Tạo project miễn phí tại [https://supabase.com](https://supabase.com), mở **SQL Editor** và chạy nội dung file `scripts/supabase-schema.sql` trong repo.
-   - Lấy `Project URL` và `service_role secret` (trong **Project Settings -> API**) điền vào `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` trên Render.
-3. **Nhận Ảnh chứng từ chuyển khoản trực tiếp qua Email Chủ Shop (`OWNER_EMAIL`):**
-   - Ngay khi khách tải ảnh chứng từ chuyển khoản lên web, hệ thống lập tức gửi email thông báo kèm link xem ảnh chứng từ có chữ ký bảo mật về `quannguyens403@gmail.com`.
+2. **Đồng bộ Tài khoản, Voucher & Đơn hàng lên Supabase Free Tier (giới hạn 500 MB, tự pause sau 7 ngày không truy vấn, không backup tự động):**
+   - Chạy lần lượt `scripts/supabase-schema.sql`, `scripts/supabase-extended-schema.sql` (nếu bật `SUPABASE_MIRROR_EXTENDED=true`) và `scripts/supabase-optimize-schema.sql` trong **Supabase SQL Editor**.
+   - Định kỳ sao lưu thủ công bằng `pg_dump` hoặc chạy `scripts/audit-data/supabase-audit-readonly.sql` để theo dõi dung lượng dưới 500 MB.
+   - Kích hoạt workflow `.github/workflows/supabase-keepalive.yml` (thêm Secrets và bỏ comment `schedule:`) nếu lo ngại Supabase tạm dừng sau 7 ngày ít truy cập.
+3. **Biên Cloudflare ↔ Render (`TRUST_CLOUDFLARE` & `ENFORCE_CLOUDFLARE_ORIGIN`):**
+   - Nếu `www.quannguyens.com` bật đám mây cam (Proxied) trên Cloudflare: đặt `TRUST_CLOUDFLARE=true` trên Render để rate-limiter và SSE nhận diện đúng IP khách từ `CF-Connecting-IP` (kiểm tra theo dải IP chính thức của Cloudflare).
+   - Khi muốn chặn truy cập trực tiếp vào `*.onrender.com`: tạo Transform Rule trên Cloudflare gắn header `X-Origin-Secret: <bí mật>` vào request đi tới origin, rồi đặt `CLOUDFLARE_ORIGIN_SECRET=<bí mật>` và `ENFORCE_CLOUDFLARE_ORIGIN=true` trên Render (các đường dẫn `/livez`, `/readyz`, `/robots.txt` được tự động bỏ qua để không hỏng Health Check).
+4. **Nhận Ảnh chứng từ chuyển khoản qua Email Chủ Shop (`OWNER_EMAIL`):**
+   - Khi khách tải ảnh chứng từ chuyển khoản, hệ thống gửi email thông báo kèm link xem ảnh có chữ ký bảo mật và lưu bản backup nhỏ trong `orders.metadata` (tính dung lượng so với hạn mức 500 MB Supabase).
+   - Để lưu giữ vĩnh viễn ảnh upload, phiên đăng nhập và toàn bộ bảng SQLite không bị mất khi restart, khuyến nghị nâng lên Render Starter ($7/tháng) có Persistent Disk.
 
 ---
 

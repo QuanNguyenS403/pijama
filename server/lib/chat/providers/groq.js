@@ -1,3 +1,5 @@
+import { fetchWithResilience, redactSecretsInText } from '../../httpClient.js'
+
 /**
  * Groq Cloud Provider (Free Tier LPU Inference)
  * Sử dụng native fetch với OpenAI-compatible endpoint.
@@ -26,7 +28,10 @@ export async function generateGroq({
 
   const url = 'https://api.groq.com/openai/v1/chat/completions'
 
-  const res = await fetch(url, {
+  const res = await fetchWithResilience(url, {
+    provider: 'groq',
+    timeoutMs: 4000,
+    retries: 0,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -38,12 +43,11 @@ export async function generateGroq({
       temperature: 0.65,
       max_tokens: maxTokens,
     }),
-    signal: AbortSignal.timeout(4000),
   })
 
   if (!res.ok) {
     const errorBody = await res.text()
-    const error = new Error(`Groq API Error ${res.status}: ${errorBody.slice(0, 300)}`)
+    const error = new Error(redactSecretsInText(`Groq API Error ${res.status}: ${errorBody.slice(0, 300)}`))
     error.status = res.status
     error.provider = 'groq'
     throw error

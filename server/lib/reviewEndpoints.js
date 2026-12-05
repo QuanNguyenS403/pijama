@@ -1,5 +1,7 @@
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import crypto from 'crypto'
 import { fileURLToPath } from 'url'
 import multer from 'multer'
 import { z } from 'zod'
@@ -20,41 +22,42 @@ import { checkRateLimit } from './cacheService.js'
 import { requireAdminAuth } from './adminAuth.js'
 import { sendReviewInviteEmail } from './emailReviewInvite.js'
 import { products } from '../../src/data/products.js'
+import { detectImageExtension } from './paymentProofService.js'
+import { getClientIp } from './clientIp.js'
+import { isAutomatedTestEnvironment, isNodeTestRunner } from './emailRecipientGuard.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// Thư mục lưu trữ ảnh review do khách tải lên
-const UPLOADS_DIR = path.resolve(__dirname, '../../public/uploads/reviews')
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true })
-}
-
-const MIME_TO_EXT = {
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
+const DEFAULT_REVIEW_UPLOADS_DIR = path.resolve(__dirname, '../../public/uploads/reviews')
+function resolveReviewUploadsDir() {
+  if (isNodeTestRunner() || isAutomatedTestEnvironment()) {
+    const testDir = path.join(os.tmpdir(), `qns-test-reviews-${process.pid}`)
+    if (!fs.existsSync(testDir)) fs.mkdirSync(testDir, { recursive: true })
+    return testDir
+  }
+  const customUploadsDir = String(process.env.UPLOADS_DIR || '').trim()
+  const baseDir = customUploadsDir
+    ? (customUploadsDir.replace(/[\\/]+$/, '').endsWith('payment-proofs')
+        ? path.dirname(path.resolve(customUploadsDir))
+        : path.resolve(customUploadsDir))
+    : null
+  const dir = baseDir ? path.resolve(baseDir, 'reviews') : DEFAULT_REVIEW_UPLOADS_DIR
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true })
+  }
+  return dir
 }
 
 const safeReviewError = (err, fallback) =>
   process.env.NODE_ENV === 'production' ? fallback : (err?.message || fallback)
 
-// Cấu hình Multer lưu ảnh an toàn (cấp đuôi tệp theo MIME đã xác thực, không tin tên tệp client gửi)
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, UPLOADS_DIR)
-  },
-  filename: (req, file, cb) => {
-    const ext = MIME_TO_EXT[String(file.mimetype || '').toLowerCase()] || '.jpg'
-    const safeName = `rev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`
-    cb(null, safeName)
-  },
-})
+// Đọc vào RAM trước để xác minh magic bytes thật của ảnh trước khi lưu xuống đĩa
+const storage = multer.memoryStorage()
 
 const fileFilter = (req, file, cb) => {
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
-  if (allowed.includes(file.mimetype.toLowerCase())) {
+  if (allowed.includes(String(file.mimetype || '').toLowerCase())) {
     cb(null, true)
   } else {
     cb(new Error('Chỉ chấp nhận tệp hình ảnh định dạng JPEG, PNG hoặc WebP'))
@@ -106,6 +109,14 @@ function uploadReviewPhotosMiddleware(req, res, next) {
   })
 }
 
+const NON_REVIEWABLE_STATUSES = new Set(['CANCELLED', 'AWAITING_PAYMENT', 'EXPIRED_TIMEOUT'])
+function isOrderReviewable(order) {
+  if (!order) return false
+  if (NON_REVIEWABLE_STATUSES.has(order.status)) return false
+  if (order.payment?.status === 'EXPIRED_TIMEOUT') return false
+  return true
+}
+
 export function registerReviewEndpoints(app) {
   /**
    * 1. GET /api/products/:productId/reviews
@@ -113,8 +124,9 @@ export function registerReviewEndpoints(app) {
    */
   app.get('/api/products/:productId/reviews', async (req, res) => {
     try {
-      const { productId } = req.params
+      const { productId: rawProductId } = req.params
       const { page = 1, limit = 10, rating, hasPhoto } = req.query
+      const productId = products.find((p) => p.id === rawProductId || p.slug === rawProductId)?.id || rawProductId
 
       const data = getApprovedReviewsByProduct(productId, {
         page: Number(page),
@@ -182,11 +194,12 @@ export function registerReviewEndpoints(app) {
       }
 
       // Kiểm tra trạng thái đơn: Bất cứ khách nào mua hàng thành công (không bị hủy) đều có thể đánh giá
-      const isPurchased = order.status !== 'CANCELLED'
+      const isPurchased = isOrderReviewable(order)
 
       // Kiểm tra các mặt hàng trong đơn và trạng thái đã đánh giá chưa
       const items = (order.items || []).map((item) => {
-        const itemKey = `${item.productId || item.slug || 'item'}-${item.size || 'std'}`
+        const catalogItem = products.find((p) => p.id === (item.productId || item.slug) || p.slug === (item.productId || item.slug))
+        const itemKey = `${catalogItem?.id || item.productId || item.slug || 'item'}-${item.size || 'std'}`
         const alreadyReviewed = hasReviewedItem(targetOrderId, itemKey)
         return {
           productId: item.productId || item.slug,
@@ -225,7 +238,7 @@ export function registerReviewEndpoints(app) {
    */
   app.post('/api/reviews', uploadReviewPhotosMiddleware, async (req, res) => {
     try {
-      const clientIp = req.ip || req.connection?.remoteAddress || '127.0.0.1'
+      const clientIp = getClientIp(req)
       const rateKey = `submit_rev:${clientIp}`
       const rateLimitResult = await checkRateLimit(rateKey, 10, 300) // Tối đa 10 request/5 phút
 
@@ -264,9 +277,13 @@ export function registerReviewEndpoints(app) {
       let orderId = rawOrderId
       if (inviteToken) {
         const invite = getReviewInviteByToken(inviteToken)
-        if (invite) {
-          orderId = invite.order_id
+        if (!invite || invite.used_at || (rawOrderId && rawOrderId !== invite.order_id)) {
+          return res.status(401).json({
+            success: false,
+            error: 'Mã mời đánh giá không hợp lệ hoặc đã được sử dụng.',
+          })
         }
+        orderId = invite.order_id
       }
 
       if (!orderId) {
@@ -307,11 +324,11 @@ export function registerReviewEndpoints(app) {
         }
       }
 
-      // Kiểm tra trạng thái đơn: Không được là đơn đã hủy (CANCELLED)
-      if (order.status === 'CANCELLED') {
+      // Kiểm tra trạng thái đơn: không cho đánh giá đơn hủy / chưa thanh toán / hết hạn
+      if (!isOrderReviewable(order)) {
         return res.status(400).json({
           success: false,
-          error: `Đơn hàng #${orderId} đã bị hủy. Quý khách chỉ có thể đánh giá cho đơn hàng mua thành công.`,
+          error: `Đơn hàng #${orderId} chưa hoàn tất mua hàng thành công (đã hủy, chờ thanh toán hoặc hết hạn). Quý khách chỉ có thể đánh giá cho đơn hàng mua thành công.`,
         })
       }
 
@@ -328,7 +345,12 @@ export function registerReviewEndpoints(app) {
       }
 
       // Xác định itemKey duy nhất
-      const itemKey = rawItemKey || `${catalogProduct.id}-${matchedItem.size || 'std'}`
+      // Server tự tính itemKey; bỏ qua itemKey tuỳ ý từ client trừ khi trùng với một mặt hàng thật trong đơn
+      const validItemKeys = (order.items || [])
+        .filter((i) => i.productId === catalogProduct.id || i.slug === catalogProduct.slug || i.productId === productId || i.slug === productId)
+        .map((i) => `${catalogProduct.id}-${i.size || 'std'}`)
+      const computedItemKey = `${catalogProduct.id}-${matchedItem.size || 'std'}`
+      const itemKey = rawItemKey && validItemKeys.includes(rawItemKey) ? rawItemKey : computedItemKey
 
       // Kiểm tra trùng lặp: Một đánh giá cho mỗi mặt hàng trong mỗi đơn
       if (hasReviewedItem(orderId, itemKey)) {
@@ -338,16 +360,39 @@ export function registerReviewEndpoints(app) {
         })
       }
 
-      // Xử lý ảnh đính kèm (từ multipart hoặc URL gửi qua body)
+      // Xử lý ảnh đính kèm: xác thực magic bytes TOÀN BỘ ảnh trước khi ghi xuống đĩa (không để file mồ côi)
       const photoUrls = []
       if (Array.isArray(req.files) && req.files.length > 0) {
+        const verifiedFiles = []
         for (const file of req.files) {
-          photoUrls.push(`/uploads/reviews/${file.filename}`)
+          const verifiedExt = detectImageExtension(file.buffer)
+          if (!verifiedExt) {
+            return res.status(400).json({
+              success: false,
+              error: 'Tệp ảnh không hợp lệ (chỉ hỗ trợ ảnh JPEG, PNG, WebP thực tế).',
+            })
+          }
+          verifiedFiles.push({
+            buffer: file.buffer,
+            safeName: `rev_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${verifiedExt}`,
+          })
+        }
+        const uploadsDir = resolveReviewUploadsDir()
+        for (const vf of verifiedFiles) {
+          fs.writeFileSync(path.join(uploadsDir, vf.safeName), vf.buffer)
+          photoUrls.push(`/uploads/reviews/${vf.safeName}`)
         }
       } else if (req.body.photos && Array.isArray(req.body.photos)) {
-        for (const url of req.body.photos) {
-          if (typeof url === 'string' && url.trim()) {
-            photoUrls.push(url.trim())
+        for (const rawUrl of req.body.photos.slice(0, 3)) {
+          if (typeof rawUrl !== 'string') continue
+          const cleanUrl = rawUrl.trim()
+          if (
+            cleanUrl &&
+            cleanUrl.length <= 260 &&
+            !cleanUrl.includes('..') &&
+            /^\/(?:uploads|images)\/reviews\/[a-zA-Z0-9._-]+$/.test(cleanUrl)
+          ) {
+            photoUrls.push(cleanUrl)
           }
         }
       }
@@ -458,7 +503,8 @@ export function registerReviewEndpoints(app) {
   app.post('/api/admin/reviews/trigger-invites', requireAdminAuth, async (req, res) => {
     try {
       const { minDaysDelivered = 5 } = req.body
-      const orders = []
+      const minDays = Number.isFinite(Number(minDaysDelivered)) ? Math.max(0, Number(minDaysDelivered)) : 5
+      const nowMs = Date.now()
       // Quét các đơn từ persistence
       const allOrders = Array.from(orderPersistence.getAll ? orderPersistence.getAll() : [])
 
@@ -467,6 +513,11 @@ export function registerReviewEndpoints(app) {
 
       for (const order of allOrders) {
         if (order.status === 'DELIVERED' && order.customer?.email) {
+          const deliveredMs = new Date(order.deliveredAt || order.updatedAt || order.createdAt || 0).getTime()
+          if (!Number.isFinite(deliveredMs) || deliveredMs <= 0 || nowMs - deliveredMs < minDays * 86400000) {
+            skipped++
+            continue
+          }
           const resSend = await sendReviewInviteEmail(order)
           if (resSend.success) sent++
           else skipped++

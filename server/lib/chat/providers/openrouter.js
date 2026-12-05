@@ -1,3 +1,5 @@
+import { fetchWithResilience, redactSecretsInText } from '../../httpClient.js'
+
 /**
  * OpenRouter Provider (Free Tier router)
  */
@@ -25,12 +27,15 @@ export async function generateOpenRouter({
 
   const url = 'https://openrouter.ai/api/v1/chat/completions'
 
-  const res = await fetch(url, {
+  const res = await fetchWithResilience(url, {
+    provider: 'openrouter',
+    timeoutMs: 6000,
+    retries: 0,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://quannguyens.com',
+      'HTTP-Referer': 'https://www.quannguyens.com',
       'X-Title': 'QuanNguyenS Assistant',
     },
     body: JSON.stringify({
@@ -43,7 +48,7 @@ export async function generateOpenRouter({
 
   if (!res.ok) {
     const errorBody = await res.text()
-    const error = new Error(`OpenRouter API Error ${res.status}: ${errorBody.slice(0, 300)}`)
+    const error = new Error(redactSecretsInText(`OpenRouter API Error ${res.status}: ${errorBody.slice(0, 300)}`))
     error.status = res.status
     error.provider = 'openrouter'
     throw error

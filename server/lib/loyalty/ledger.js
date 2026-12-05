@@ -1,7 +1,8 @@
 // server/lib/loyalty/ledger.js
 import crypto from 'crypto'
-import { getLoyaltyDb, getMemberById, createAlert } from './loyaltyDb.js'
+import { getLoyaltyDb, getMemberById, createAlert, syncLoyaltyLedgerEntryToSupabase } from './loyaltyDb.js'
 import { LOYALTY_RULES } from './loyaltyConfig.js'
+import { enqueueSupabaseWrite } from '../supabaseSync.js'
 
 function generateId(prefix = 'led') {
   return `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`
@@ -65,6 +66,13 @@ export function recordLedgerEntry({
     )
 
     const created = db.prepare('SELECT * FROM loyalty_ledger WHERE id = ?').get(id)
+    if (created) {
+      enqueueSupabaseWrite({
+        key: `loyalty_ledger:${created.idempotency_key}`,
+        label: `ledger:${created.id}`,
+        fn: () => syncLoyaltyLedgerEntryToSupabase(created),
+      })
+    }
     return {
       success: true,
       duplicated: false,

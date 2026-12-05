@@ -43,6 +43,15 @@ import {
   isManagedOrContainerRuntime,
 } from './lib/shopConfig.js'
 import { LEGACY_PRODUCT_SLUG_REDIRECTS } from '../src/lib/productUtils.js'
+import { getClientIp, verifyCloudflareOriginMiddleware } from './lib/clientIp.js'
+import {
+  flushSupabaseSyncQueue,
+  getSupabaseSyncStatus,
+  setSupabaseRestoreState,
+  isSupabaseRestoreDegraded,
+} from './lib/supabaseSync.js'
+import { getProviderCircuitsSnapshot } from './lib/httpClient.js'
+import { notifyOwnerCriticalIssue } from './lib/ownerAlertService.js'
 
 // Đảm bảo nạp môi trường nếu module được import trong ngữ cảnh đặc biệt
 const serverBootStartMs = Date.now()
@@ -78,8 +87,9 @@ export function canonicalPhone(phone) {
   return p
 }
 
-// Hỗ trợ nhận diện đúng IP và giao thức HTTPS phía sau Nginx Reverse Proxy
+// Hỗ trợ nhận diện đúng IP và giao thức HTTPS phía sau Reverse Proxy
 app.set('trust proxy', 1)
+app.use(verifyCloudflareOriginMiddleware)
 
 // ── P0-5: Cấu hình CORS chặt chẽ ───────────────────────────────
 const allowedOrigins = process.env.ALLOWED_ORIGINS
@@ -193,36 +203,42 @@ app.get('/livez', (req, res) => {
 
 // Readiness check endpoint
 app.get('/readyz', (req, res) => {
-  if (!isServerReady) {
-    return res.status(503).json({
-      status: 'not_ready',
-      sheet: sheetStatus,
-      email: emailStatus,
-      timestamp: new Date().toISOString(),
-    })
-  }
-  return res.status(200).json({
-    status: 'ready',
-    sheet: sheetStatus,
-    email: emailStatus,
+  // Endpoint công khai: chỉ trả trạng thái tổng quát, KHÔNG lộ chuỗi lỗi/tên biến .env/queueDepth (chi tiết nằm ở /api/admin/diagnostics)
+  const sbSync = getSupabaseSyncStatus()
+  const body = {
+    status: isServerReady ? 'ready' : 'not_ready',
+    sheet: { ready: Boolean(sheetStatus?.ready) },
+    email: { ready: Boolean(emailStatus?.ready) },
+    supabaseSync: { restoreStatus: sbSync.restoreStatus },
     timestamp: new Date().toISOString(),
-  })
+  }
+  return res.status(isServerReady ? 200 : 503).json(body)
 })
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+  const sbSync = getSupabaseSyncStatus()
   res.json({
     status: 'ok',
     ready: isServerReady,
     service: 'QuanNguyenS Order & Payment Server',
-    sheet: sheetStatus,
-    email: emailStatus,
+    sheet: { ready: Boolean(sheetStatus?.ready) },
+    email: { ready: Boolean(emailStatus?.ready) },
+    supabaseSync: { restoreStatus: sbSync.restoreStatus },
     timestamp: new Date().toISOString(),
   })
 })
 
+app.use('/api', (req, res, next) => {
+  if (req.path !== '/orders/events') {
+    res.setHeader('Cache-Control', 'no-store, max-age=0')
+  }
+  next()
+})
+
 app.use(
   express.json({
+    limit: '256kb',
     verify: (req, res, buf) => {
       req.rawBody = buf ? buf.toString('utf8') : ''
     },
@@ -293,6 +309,42 @@ app.get('/api/health/email', requireAdminAuth, async (req, res) => {
   }
 })
 
+// ── 0b. Chẩn đoán vận hành toàn diện cho Admin (Supabase, Sheets, Circuits, RAM) ──
+app.get('/api/admin/diagnostics', requireAdminAuth, async (req, res) => {
+  try {
+    const [{ getEmailServiceStatus }, { getSheetsMetrics }] = await Promise.all([
+      import('./lib/httpsEmailService.js'),
+      import('./lib/googleSheets.js'),
+    ])
+    const memUsage = process.memoryUsage()
+    return res.json({
+      success: true,
+      uptimeSec: Math.round(process.uptime()),
+      isServerReady,
+      nodeEnv: process.env.NODE_ENV || 'development',
+      isRender: isRenderEnv,
+      ephemeralStorageWarning: isRenderEnv && !String(process.env.DATA_DIR || '').trim(),
+      memoryMb: {
+        rss: Math.round(memUsage.rss / (1024 * 1024)),
+        heapUsed: Math.round(memUsage.heapUsed / (1024 * 1024)),
+        heapTotal: Math.round(memUsage.heapTotal / (1024 * 1024)),
+      },
+      supabaseSync: getSupabaseSyncStatus(),
+      googleSheets: getSheetsMetrics(),
+      sheetStatus,
+      emailStatus,
+      emailService: getEmailServiceStatus(),
+      providerCircuits: getProviderCircuitsSnapshot(),
+      timestamp: new Date().toISOString(),
+    })
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      error: safeErrorMessage(err, 'Lỗi tải chẩn đoán hệ thống'),
+    })
+  }
+})
+
 // ── 1. API Lấy Mã QR Thanh Toán VietQR Theo Đơn Hàng (WP4 - Server-Authoritative) ──
 app.get('/api/payment/qr', async (req, res) => {
   try {
@@ -300,6 +352,9 @@ app.get('/api/payment/qr', async (req, res) => {
     const { getPaymentQrData } = await import('./lib/paymentQrService.js')
     const result = await getPaymentQrData(orderId)
     if (!result.ok) {
+      if (result.status === 503) {
+        res.setHeader('Retry-After', '15')
+      }
       return res.status(result.status).json({ success: false, error: result.error, code: result.code })
     }
     return res.status(200).json(result.data)
@@ -351,7 +406,7 @@ app.post('/api/internal/email-bounces', internalBounceLimiter, async (req, res) 
         userId: 'internal_bridge',
         action: 'EMAIL_BOUNCE_INGEST_UNAUTHORIZED',
         status: 'BLOCKED',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
       })
       return res.status(auth.status || 401).json({ success: false, error: auth.error })
@@ -392,7 +447,7 @@ app.post('/api/internal/email-bounces', internalBounceLimiter, async (req, res) 
         userId: 'internal_bridge',
         action: 'EMAIL_BOUNCE_REPLAY_BLOCKED',
         status: 'BLOCKED',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { requestId, source },
       })
@@ -439,7 +494,7 @@ app.post('/api/internal/email-bounces', internalBounceLimiter, async (req, res) 
       userId: 'internal_bridge',
       action: 'EMAIL_BOUNCES_INGESTED',
       status: 'SUCCESS',
-      ip: req.ip,
+      ip: getClientIp(req),
       userAgent: req.headers['user-agent'],
       details: {
         requestId,
@@ -518,7 +573,7 @@ app.post('/api/payment/confirm', requireAdminAuth, submitOrderLimiter, async (re
     userId: 'admin',
     action: 'ADMIN_MANUAL_PAYMENT_CONFIRM',
     status: 'SUCCESS',
-    ip: req.ip,
+    ip: getClientIp(req),
     userAgent: req.headers['user-agent'],
     details: { orderId, note: adminNote, emailDelivery },
   })
@@ -557,7 +612,7 @@ const orderSubmitHandler = async (req, res) => {
       customerAccount: req.customerAccount,
       loyaltyMember: req.loyaltyMember || null,
       accountId: req.customerAccount?.id || null,
-      clientIp: req.ip || req.connection?.remoteAddress || '',
+      clientIp: getClientIp(req),
       turnstileToken: req.body?.turnstileToken || req.headers['x-turnstile-token'] || '',
       fromHttpRequest: true,
     })
@@ -581,7 +636,7 @@ app.get('/api/orders/tracking', lookupLimiter, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Thiếu mã đơn hàng' })
     }
 
-    const { orderPersistence } = await import('./lib/orderPersistence.js')
+    const { orderPersistence, fetchOrderFromSupabaseById } = await import('./lib/orderPersistence.js')
     const { searchOrdersFromSheet } = await import('./lib/googleSheets.js')
 
     let order = orderPersistence.get(orderId)
@@ -589,6 +644,20 @@ app.get('/api/orders/tracking', lookupLimiter, async (req, res) => {
     if (!order) {
       const sheetOrders = await searchOrdersFromSheet(orderId)
       order = sheetOrders.find((o) => o.orderId === orderId) || null
+    }
+
+    if (!order && isSupabaseRestoreDegraded()) {
+      const sbRes = await fetchOrderFromSupabaseById(orderId)
+      if (sbRes.order) {
+        order = sbRes.order
+      } else if (sbRes.error) {
+        res.setHeader('Retry-After', '15')
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu đơn hàng. Vui lòng thử lại sau 15 giây.',
+        })
+      }
     }
 
     // G-04 & P1-API-3: Xác thực quyền sở hữu với phản hồi đồng nhất chống OrderId Enumeration
@@ -750,7 +819,7 @@ function formatCustomerOrderLookup(order, isRedacted = false) {
 app.get('/api/orders/lookup', lookupLimiter, async (req, res) => {
   try {
     const { orderId, phone, query: rawQuery } = req.query
-    const { orderPersistence } = await import('./lib/orderPersistence.js')
+    const { orderPersistence, fetchOrderFromSupabaseById } = await import('./lib/orderPersistence.js')
     const { searchOrdersFromSheet } = await import('./lib/googleSheets.js')
 
     // 1. Trường hợp tìm bằng ô tra cứu đơn năng (query)
@@ -813,6 +882,20 @@ app.get('/api/orders/lookup', lookupLimiter, async (req, res) => {
     if (!order) {
       const sheetOrders = await searchOrdersFromSheet(orderId)
       order = sheetOrders.find((o) => o.orderId === orderId) || null
+    }
+
+    if (!order && isSupabaseRestoreDegraded()) {
+      const sbRes = await fetchOrderFromSupabaseById(orderId)
+      if (sbRes.order) {
+        order = sbRes.order
+      } else if (sbRes.error) {
+        res.setHeader('Retry-After', '15')
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu đơn hàng. Vui lòng thử lại sau 15 giây.',
+        })
+      }
     }
 
     if (!order) {
@@ -895,7 +978,10 @@ app.post('/api/orders/sync-batch', lookupLimiter, async (req, res) => {
   try {
     const { handleSyncBatchOrders } = await import('./lib/adminOrdersHandler.js')
     const result = await handleSyncBatchOrders(req.body?.orderIds)
-    return res.json(result)
+    const { status: resultStatus, ...payload } = result || {}
+    const httpStatus = Number(resultStatus) || (payload.success ? 200 : 400)
+    if (httpStatus === 503) res.setHeader('Retry-After', '5')
+    return res.status(httpStatus).json(payload)
   } catch (err) {
     console.error('Sync batch error:', err)
     return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Đã có lỗi xảy ra khi đồng bộ đơn hàng.') })
@@ -910,8 +996,22 @@ app.post('/api/orders/cancel-request', lookupLimiter, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Thiếu mã đơn hàng' })
     }
 
-    const { orderPersistence } = await import('./lib/orderPersistence.js')
-    const order = orderPersistence.get(orderId)
+    const { orderPersistence, fetchOrderFromSupabaseById } = await import('./lib/orderPersistence.js')
+    let order = orderPersistence.get(orderId)
+
+    if (!order && isSupabaseRestoreDegraded()) {
+      const sbRes = await fetchOrderFromSupabaseById(orderId)
+      if (sbRes.order) {
+        order = sbRes.order
+      } else if (sbRes.error) {
+        res.setHeader('Retry-After', '15')
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu đơn hàng. Vui lòng thử lại sau 15 giây.',
+        })
+      }
+    }
 
     if (!order) {
       return res.status(404).json({ success: false, error: 'Không tìm thấy đơn hàng hoặc thông tin xác thực không khớp' })
@@ -967,7 +1067,7 @@ app.post('/api/orders/cancel-request', lookupLimiter, async (req, res) => {
     logSecurityAudit({
       action: 'CUSTOMER_ORDER_CANCEL',
       status: 'SUCCESS',
-      ip: req.ip,
+      ip: getClientIp(req),
       userAgent: req.headers['user-agent'],
       details: { orderId, reason: order.cancelReason },
     })
@@ -1005,7 +1105,7 @@ app.post('/api/admin/login', adminLoginLimiter, (req, res) => {
     userId: 'admin',
     action: result.status === 200 ? 'ADMIN_LOGIN_SUCCESS' : 'ADMIN_LOGIN_FAILURE',
     status: result.status === 200 ? 'SUCCESS' : 'FAILURE',
-    ip: req.ip,
+    ip: getClientIp(req),
     userAgent: req.headers['user-agent'],
   })
   return res.status(result.status).json(result.data)
@@ -1019,7 +1119,7 @@ app.post('/api/admin/logout', requireAdminAuth, (req, res) => {
       userId: 'admin',
       action: 'ADMIN_LOGOUT',
       status: 'SUCCESS',
-      ip: req.ip,
+      ip: getClientIp(req),
       userAgent: req.headers['user-agent'],
     })
   }
@@ -1061,7 +1161,7 @@ app.patch('/api/admin/orders/:orderId', requireAdminAuth, async (req, res) => {
       userId: 'admin',
       action: `ADMIN_ORDER_${String(req.body?.action || 'UPDATE').toUpperCase()}`,
       status: result.status < 400 ? 'SUCCESS' : 'FAILURE',
-      ip: req.ip,
+      ip: getClientIp(req),
       userAgent: req.headers['user-agent'],
       details: { orderId, action: req.body?.action, status: result.status },
     })
@@ -1126,7 +1226,7 @@ app.post('/api/admin/payment-transactions/:txId/resolve', requireAdminAuth, asyn
         userId: 'admin',
         action: 'ADMIN_RESOLVE_TX_ASSIGN_ORDER',
         status: result.ok ? 'SUCCESS' : 'FAILURE',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { txId, orderId, note },
       })
@@ -1145,7 +1245,7 @@ app.post('/api/admin/payment-transactions/:txId/resolve', requireAdminAuth, asyn
         userId: 'admin',
         action: `ADMIN_RESOLVE_TX_${action}`,
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: { txId, action, resolutionNote },
       })
@@ -1168,13 +1268,47 @@ app.post('/api/admin/sync-sheets', requireAdminAuth, async (req, res) => {
       userId: 'admin',
       action: 'ADMIN_SYNC_SHEETS',
       status: 'SUCCESS',
-      ip: req.ip,
+      ip: getClientIp(req),
       userAgent: req.headers['user-agent'],
     })
     return res.json({ success: true, ...result })
   } catch (err) {
     console.error('Admin sync Google Sheets error:', err)
     return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Lỗi đồng bộ Google Sheets') })
+  }
+})
+
+// ── 9.1c Quản lý Góp ý & Khiếu nại từ Chatbot ──
+app.get('/api/admin/feedbacks', requireAdminAuth, async (req, res) => {
+  try {
+    const { listFeedbackSubmissions } = await import('./lib/chat/feedback.js')
+    const result = listFeedbackSubmissions(req.query)
+    return res.json({ success: true, ...result })
+  } catch (err) {
+    console.error('Admin get feedbacks error:', err)
+    return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Lỗi tải danh sách góp ý') })
+  }
+})
+
+app.patch('/api/admin/feedbacks/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const { updateFeedbackStatus } = await import('./lib/chat/feedback.js')
+    const result = updateFeedbackStatus(req.params.id, req.body || {})
+    if (!result.success) {
+      return res.status(400).json(result)
+    }
+    logSecurityAudit({
+      userId: 'admin',
+      action: 'ADMIN_UPDATE_FEEDBACK_STATUS',
+      status: 'SUCCESS',
+      ip: getClientIp(req),
+      userAgent: req.headers['user-agent'],
+      details: { feedbackId: String(req.params.id || '').slice(0, 40), status: result.status },
+    })
+    return res.json(result)
+  } catch (err) {
+    console.error('Admin update feedback status error:', err)
+    return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Lỗi cập nhật trạng thái góp ý') })
   }
 })
 
@@ -1346,6 +1480,13 @@ app.use('/uploads/payment-proofs', (_req, res) => {
 })
 
 // Phục vụ các tài nguyên uploads công khai khác (ngoài payment-proofs)
+if (String(process.env.UPLOADS_DIR || '').trim()) {
+  const rawUploadsEnv = path.resolve(String(process.env.UPLOADS_DIR).trim())
+  const baseUploadsEnv = rawUploadsEnv.replace(/[\\/]+$/, '').endsWith('payment-proofs')
+    ? path.dirname(rawUploadsEnv)
+    : rawUploadsEnv
+  app.use('/uploads/reviews', express.static(path.resolve(baseUploadsEnv, 'reviews')))
+}
 app.use('/uploads', express.static(publicUploadsPath))
 
 // ── 11. Hệ Thống Chatbot Trợ Lý Ảo QuanNguyenS (Nạp bất đồng bộ, không chặn mở cổng HTTP) ────────
@@ -1623,41 +1764,153 @@ function startExpressServer() {
 
         // 3. Đồng bộ người dùng, mã ưu đãi & đơn hàng từ Supabase Cloud vào SQLite khi khởi động (RENDER FREE CLOUD PERSISTENCE)
         (async () => {
-          try {
-            const { isSupabaseConfigured } = await import('./lib/supabaseClient.js')
-            if (isSupabaseConfigured()) {
-              const { syncUsersFromSupabase, syncVouchersFromSupabase, ensureSystemAccount } = await import('./lib/accountDb.js')
-              const { syncOrdersFromSupabase } = await import('./lib/orderPersistence.js')
+          let restoreInFlight = false
+          const runRestoreAttempt = async (attemptNum = 1) => {
+            if (server?.isShuttingDown) return false
+            if (restoreInFlight) return false
+            restoreInFlight = true
+            try {
+              return await runRestoreAttemptInner(attemptNum)
+            } finally {
+              restoreInFlight = false
+            }
+          }
+          const runRestoreAttemptInner = async (attemptNum = 1) => {
+            if (server?.isShuttingDown) return false
+            try {
+              const { isSupabaseConfigured } = await import('./lib/supabaseClient.js')
+              if (!isSupabaseConfigured()) {
+                setSupabaseRestoreState({
+                  restoreStatus: 'disabled',
+                  tableRestoreStatus: { users: 'disabled', orders: 'disabled', vouchers: 'disabled', extended: 'disabled' },
+                })
+                return true
+              }
 
-              // Đảm bảo tài khoản system luôn tồn tại trước để thỏa mãn ràng buộc khóa ngoại
+              setSupabaseRestoreState({
+                restoreStatus: 'restoring',
+                restoreAttempts: attemptNum,
+              })
+
+              const {
+                syncUsersFromSupabaseDetailed,
+                syncVouchersFromSupabaseDetailed,
+                syncExtendedDataFromSupabaseDetailed,
+                ensureSystemAccount,
+              } = await import('./lib/accountDb.js')
+              const { syncOrdersFromSupabaseDetailed } = await import('./lib/orderPersistence.js')
+
               ensureSystemAccount()
 
-              // Chạy đồng bộ Orders song song ngay từ đầu, đồng thời giữ Users tuần tự trước Vouchers
-              const ordersPromise = withStartupTimeout(syncOrdersFromSupabase(), 8000, 'Supabase order sync').catch((err) => {
-                console.warn('⚠️ [SUPABASE SYNC] Cảnh báo đồng bộ đơn hàng:', err?.message || err)
-                return 0
-              })
-              const usersThenVouchersPromise = (async () => {
-                const syncedUsers = await withStartupTimeout(syncUsersFromSupabase(), 8000, 'Supabase user sync').catch((err) => {
-                  console.warn('⚠️ [SUPABASE SYNC] Cảnh báo đồng bộ tài khoản:', err?.message || err)
-                  return 0
-                })
-                const syncedVouchers = await withStartupTimeout(syncVouchersFromSupabase(), 8000, 'Supabase voucher sync').catch((err) => {
-                  console.warn('⚠️ [SUPABASE SYNC] Cảnh báo đồng bộ mã ưu đãi:', err?.message || err)
-                  return 0
-                })
-                return { syncedUsers, syncedVouchers }
-              })()
-              const [{ syncedUsers, syncedVouchers }, syncedOrders] = await Promise.all([
-                usersThenVouchersPromise,
-                ordersPromise,
-              ])
-              console.log(
-                `☁️ [SUPABASE SYNC] Khôi phục thành công từ Supabase Cloud: ${syncedUsers} tài khoản, ${syncedVouchers} mã ưu đãi, ${syncedOrders} đơn hàng.`
+              const safeWrap = (promise, label) =>
+                withStartupTimeout(promise, 10000, label).catch((err) => ({
+                  ok: false,
+                  count: 0,
+                  error: err?.message || `${label} error`,
+                }))
+
+              const ordersTimeoutLabel = 'Supabase order sync'
+              // Thứ tự bắt buộc: users -> vouchers -> extended (loyalty_members/ledger) XONG TRƯỚC, rồi mới khôi phục orders
+              // (orders có thể kích hoạt hook tích điểm/cấp voucher thăng hạng nên cần hội viên, sổ cái, voucher đã sẵn sàng).
+              const usersRes = await safeWrap(syncUsersFromSupabaseDetailed(), 'Supabase user sync')
+              const vouchersRes = await safeWrap(syncVouchersFromSupabaseDetailed(), 'Supabase voucher sync')
+              const extendedEnabled = String(process.env.SUPABASE_MIRROR_EXTENDED || '').trim().toLowerCase() === 'true'
+              const extendedRes = !extendedEnabled
+                ? { ok: true, count: 0, disabled: true }
+                : usersRes?.ok
+                  ? await safeWrap(syncExtendedDataFromSupabaseDetailed(), 'Supabase extended sync')
+                  : { ok: false, count: 0, skipped: true, error: 'users restore incomplete' }
+              const ordersRes = await safeWrap(syncOrdersFromSupabaseDetailed(), ordersTimeoutLabel)
+
+              const coreOk = Boolean(
+                usersRes?.ok && vouchersRes?.ok && ordersRes?.ok && (!extendedEnabled || extendedRes?.ok)
               )
+              const nowIso = new Date().toISOString()
+
+              if (coreOk) {
+                setSupabaseRestoreState({
+                  restoreStatus: 'ready',
+                  tableRestoreStatus: {
+                    users: 'ok',
+                    orders: 'ok',
+                    vouchers: 'ok',
+                    extended: extendedRes?.disabled ? 'disabled' : (extendedRes?.ok ? 'ok' : 'degraded'),
+                  },
+                  lastRestoreAt: nowIso,
+                  lastRestoreError: extendedRes?.ok || extendedRes?.disabled ? null : (extendedRes?.error || null),
+                  restoreDegradedSince: null,
+                  lastRestoredCounts: {
+                    users: usersRes.count || 0,
+                    vouchers: vouchersRes.count || 0,
+                    orders: ordersRes.count || 0,
+                    extended: extendedRes?.count || 0,
+                  },
+                })
+                console.log(
+                  `☁️ [SUPABASE SYNC] Khôi phục thành công từ Supabase Cloud: ${usersRes.count || 0} tài khoản, ${vouchersRes.count || 0} mã ưu đãi, ${ordersRes.count || 0} đơn hàng.`
+                )
+                return true
+              }
+
+              const errParts = []
+              if (!usersRes?.ok) errParts.push(`users: ${usersRes?.error || 'failed'}`)
+              if (!vouchersRes?.ok) errParts.push(`vouchers: ${vouchersRes?.error || 'failed'}`)
+              if (!ordersRes?.ok) errParts.push(`orders: ${ordersRes?.error || 'failed'}`)
+              if (extendedEnabled && !extendedRes?.ok) errParts.push(`extended: ${extendedRes?.error || 'failed'}`)
+              const combinedErr = errParts.join('; ')
+              const prevState = getSupabaseSyncStatus()
+
+              setSupabaseRestoreState({
+                restoreStatus: 'degraded',
+                tableRestoreStatus: {
+                  users: usersRes?.ok ? 'ok' : 'degraded',
+                  orders: ordersRes?.ok ? 'ok' : 'degraded',
+                  vouchers: vouchersRes?.ok ? 'ok' : 'degraded',
+                  extended: extendedRes?.disabled ? 'disabled' : (extendedRes?.ok ? 'ok' : 'degraded'),
+                },
+                lastRestoreAt: nowIso,
+                lastRestoreError: combinedErr,
+                restoreDegradedSince: prevState.restoreDegradedSince || nowIso,
+              })
+
+              console.warn(`⚠️ [SUPABASE SYNC DEGRADED] Lần thử #${attemptNum} chưa hoàn tất (${combinedErr}). Sẽ tự động thử lại nền.`)
+              notifyOwnerCriticalIssue({
+                key: 'supabase_restore_degraded',
+                title: 'Khôi phục dữ liệu từ Supabase khi khởi động bị gián đoạn',
+                message: `Các bảng lỗi/timeout ở lần thử #${attemptNum}: ${combinedErr}. Hệ thống đang tự thử lại nền.`,
+                severity: 'HIGH',
+              }).catch(() => {})
+
+              return false
+            } catch (syncErr) {
+              const nowIso = new Date().toISOString()
+              const prevState = getSupabaseSyncStatus()
+              setSupabaseRestoreState({
+                restoreStatus: 'degraded',
+                lastRestoreAt: nowIso,
+                lastRestoreError: syncErr?.message || 'Supabase restore exception',
+                restoreDegradedSince: prevState.restoreDegradedSince || nowIso,
+              })
+              console.warn('⚠️ [SUPABASE SYNC] Không thể đồng bộ dữ liệu từ Supabase:', syncErr.message)
+              return false
             }
-          } catch (syncErr) {
-            console.warn('⚠️ [SUPABASE SYNC] Không thể đồng bộ dữ liệu từ Supabase:', syncErr.message)
+          }
+
+          const scheduleRetry = (attemptNum) => {
+            if (server?.isShuttingDown) return
+            const delayMs = Math.min(15 * 60 * 1000, 30 * 1000 * Math.pow(2, Math.max(0, attemptNum - 2)))
+            server.supabaseRetryTimer = setTimeout(async () => {
+              const ok = await runRestoreAttempt(attemptNum)
+              if (!ok && !server?.isShuttingDown) {
+                scheduleRetry(attemptNum + 1)
+              }
+            }, delayMs)
+            if (server.supabaseRetryTimer.unref) server.supabaseRetryTimer.unref()
+          }
+
+          const firstOk = await runRestoreAttempt(1)
+          if (!firstOk && !server?.isShuttingDown) {
+            scheduleRetry(2)
           }
         })(),
       ]
@@ -1692,6 +1945,19 @@ function startExpressServer() {
       }, 5000)
       if (initVtTimer.unref) initVtTimer.unref()
       server.initVtTimer = initVtTimer
+
+      // Job Loyalty hàng ngày (voucher sinh nhật, hạ hạng, hết hạn điểm): chạy mỗi 12 giờ, bỏ qua khi đang khôi phục Supabase
+      const loyaltyJobsTimer = setInterval(async () => {
+        if (server?.isShuttingDown || isSupabaseRestoreDegraded()) return
+        try {
+          const { runAllDailyLoyaltyJobs } = await import('./lib/loyalty/jobs.js')
+          runAllDailyLoyaltyJobs()
+        } catch (jobErr) {
+          console.warn('⚠️ Lỗi job Loyalty định kỳ:', jobErr?.message || jobErr)
+        }
+      }, 12 * 60 * 60 * 1000)
+      if (loyaltyJobsTimer.unref) loyaltyJobsTimer.unref()
+      server.loyaltyJobsTimer = loyaltyJobsTimer
 
       // Dọn dẹp định kỳ dữ liệu tạm/phiên hết hạn (D3) mỗi 6 giờ
       const initCleanupTimer = setTimeout(() => {
@@ -1778,7 +2044,10 @@ if (process.env.NO_AUTO_LISTEN !== 'true') {
 }
 
 // Graceful shutdown (OPS-002)
+let shutdownInProgress = false
 const shutdown = async (signal) => {
+  if (shutdownInProgress) return
+  shutdownInProgress = true
   console.log(`\n🛑 Nhận tín hiệu ${signal}. Đang đóng server an toàn...`)
   isServerReady = false
   if (server) {
@@ -1789,12 +2058,14 @@ const shutdown = async (signal) => {
       server.initBackupTimer,
       server.initCleanupTimer,
       server.initQrSweepTimer,
+      server.supabaseRetryTimer,
     ]
     for (const timer of timersToClear) {
       if (timer) clearTimeout(timer)
     }
     const intervalsToClear = [
       server.viettelSyncTimer,
+      server.loyaltyJobsTimer,
       server.dailyBackupTimer,
       server.cleanupTimer,
       server.qrSweepTimer,
@@ -1803,22 +2074,46 @@ const shutdown = async (signal) => {
       if (interval) clearInterval(interval)
     }
   }
-  const closeSqliteSafely = async () => {
-    try {
-      const { closeDb } = await import('./lib/accountDb.js')
-      closeDb()
-    } catch (_) {}
+
+  try {
+    const [{ stopTelegramPolling }, { closeAllSseClients }] = await Promise.all([
+      import('./lib/loyalty/otpProviders/telegramProvider.js'),
+      import('./lib/orderEvents.js'),
+    ])
+    stopTelegramPolling()
+    closeAllSseClients()
+  } catch (_) {}
+
+  let drainPromise = null
+  const drainQueuesAndCloseSqlite = () => {
+    if (!drainPromise) {
+      drainPromise = (async () => {
+        try {
+          const { flushSheetsSyncQueue } = await import('./lib/googleSheets.js')
+          await Promise.allSettled([
+            flushSupabaseSyncQueue(10000),
+            flushSheetsSyncQueue(4000),
+          ])
+        } catch (_) {}
+        try {
+          const { closeDb } = await import('./lib/accountDb.js')
+          closeDb()
+        } catch (_) {}
+      })()
+    }
+    return drainPromise
   }
+
   if (server) {
     const forceExitTimer = setTimeout(async () => {
-      await closeSqliteSafely()
+      await drainQueuesAndCloseSqlite()
       process.exit(0)
-    }, 10000)
+    }, 20000)
     if (forceExitTimer.unref) forceExitTimer.unref()
 
     server.close(async () => {
       clearTimeout(forceExitTimer)
-      await closeSqliteSafely()
+      await drainQueuesAndCloseSqlite()
       console.log('🔒 Server đã dừng nhận kết nối và đóng SQLite an toàn. Tiến trình kết thúc.')
       process.exit(0)
     })
@@ -1826,7 +2121,7 @@ const shutdown = async (signal) => {
       server.closeIdleConnections()
     }
   } else {
-    await closeSqliteSafely()
+    await drainQueuesAndCloseSqlite()
     process.exit(0)
   }
 }

@@ -11,6 +11,7 @@ import {
   Phone,
   User,
   Package,
+  Mail,
 } from 'lucide-react'
 
 const TABS = [
@@ -41,6 +42,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
   const [activeTab, setActiveTab] = useState('suggestion')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [orderId, setOrderId] = useState('')
   const [content, setContent] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -49,14 +51,29 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
   const [successInfo, setSuccessInfo] = useState(null)
 
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0]
+  const requiresContact = activeTab === 'complaint' || activeTab === 'request' || Boolean(orderId.trim())
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setErrorMessage('')
 
     const cleanPhone = phone.trim().replace(/[\s.-]/g, '')
-    if (!/^(?:0|\+84)(?:3[2-9]|5[2689]|7[06-9]|8[1-9]|9[0-9])[0-9]{7}$/.test(cleanPhone)) {
-      setErrorMessage('Vui lòng nhập số điện thoại Việt Nam gồm 10 chữ số (bắt đầu bằng 0) để chúng em có thể liên hệ lại hỗ trợ chu đáo ạ.')
+    const cleanEmail = email.trim()
+    const hasValidPhone = cleanPhone
+      ? /^(?:0|\+84)(?:3[2-9]|5[2689]|7[06-9]|8[1-9]|9[0-9])[0-9]{7}$/.test(cleanPhone)
+      : false
+    const hasValidEmail = cleanEmail ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) : false
+
+    if (cleanPhone && !hasValidPhone) {
+      setErrorMessage('Số điện thoại không hợp lệ (cần 10 chữ số, bắt đầu bằng 0 hoặc +84).')
+      return
+    }
+    if (cleanEmail && !hasValidEmail) {
+      setErrorMessage('Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.')
+      return
+    }
+    if (requiresContact && !hasValidPhone && !hasValidEmail) {
+      setErrorMessage('Vui lòng nhập Số điện thoại hoặc Email để shop có thể liên hệ phản hồi và xử lý yêu cầu của quý khách.')
       return
     }
 
@@ -75,6 +92,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
           feedbackType: activeTab,
           name: name.trim(),
           phone: cleanPhone,
+          email: cleanEmail,
           orderId: orderId.trim(),
           content: content.trim(),
         }),
@@ -82,28 +100,32 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
 
       const data = await res.json()
 
-      if (res.ok && data.success) {
+      if (res.ok && data.success && data.feedbackId) {
         setIsSuccess(true)
         setSuccessInfo({
+          feedbackId: data.feedbackId,
           type: activeTab,
-          name: name.trim() || 'Quý khách',
+          name: name.trim() || 'Khách ẩn danh',
           phone: cleanPhone,
+          email: cleanEmail,
           message: data.message,
         })
         if (onFeedbackSubmitted) {
           onFeedbackSubmitted({
+            feedbackId: data.feedbackId,
             type: activeTab,
             name: name.trim(),
             phone: cleanPhone,
+            email: cleanEmail,
             content: content.trim(),
             message: data.message,
           })
         }
       } else {
-        setErrorMessage(data.error || 'Có lỗi xảy ra trong quá trình gửi. Quý khách vui lòng thử lại hoặc gọi Hotline 0973 486 218 ạ.')
+        setErrorMessage(data.error || 'Có lỗi xảy ra trong quá trình gửi. Nội dung của bạn vẫn được giữ nguyên để thử lại ạ.')
       }
     } catch {
-      setErrorMessage('Không thể kết nối máy chủ. Quý khách vui lòng thử lại hoặc gọi Hotline 0973 486 218 ạ.')
+      setErrorMessage('Không thể kết nối máy chủ. Nội dung của bạn vẫn được giữ nguyên — vui lòng bấm gửi lại hoặc gọi Hotline 0973 486 218 ạ.')
     } finally {
       setIsSubmitting(false)
     }
@@ -141,15 +163,21 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
           <p className="font-sans text-xs text-[#5C4D44] max-w-xs mb-4 leading-relaxed">
             {successInfo?.message || 'QuanNguyenS xin chân thành cảm ơn quý khách đã tin tưởng và sẻ chia. Ban Quản Trị cam kết lắng nghe và sẽ liên hệ phản hồi chu đáo nhất ạ!'}
           </p>
-          <div className="p-3 bg-[#FAF5F0] border border-[#D4AF37]/40 rounded-[4px] max-w-xs w-full text-left text-xs mb-5 font-sans">
-            <div className="flex items-center justify-between mb-1">
+          <div className="p-3 bg-[#FAF5F0] border border-[#D4AF37]/40 rounded-[4px] max-w-xs w-full text-left text-xs mb-5 font-sans space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[#8C7E74]">Mã tham chiếu:</span>
+              <span className="font-mono font-bold text-[#631521]">{successInfo?.feedbackId}</span>
+            </div>
+            <div className="flex items-center justify-between">
               <span className="text-[#8C7E74]">Người gửi:</span>
               <span className="font-semibold text-[#2C201A]">{successInfo?.name}</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#8C7E74]">SĐT tiếp nhận:</span>
-              <span className="font-semibold text-[#631521]">{successInfo?.phone}</span>
-            </div>
+            {(successInfo?.phone || successInfo?.email) && (
+              <div className="flex items-center justify-between">
+                <span className="text-[#8C7E74]">Liên hệ:</span>
+                <span className="font-semibold text-[#631521]">{successInfo?.phone || successInfo?.email}</span>
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -217,7 +245,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Chị Lan, Anh Nam..."
+                    placeholder="Có thể bỏ trống"
                     maxLength={60}
                     className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
@@ -226,13 +254,12 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#5C4D44] mb-1">
-                  Số điện thoại <span className="text-red-500">*</span>
+                  Số điện thoại {requiresContact ? <span className="text-red-500">*</span> : '(Tùy chọn)'}
                 </label>
                 <div className="relative">
                   <Phone className="w-3.5 h-3.5 text-[#8C7E74] absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
-                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0973 486 218"
@@ -240,6 +267,24 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                     className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
                 </div>
+              </div>
+            </div>
+
+            {/* Email (tùy chọn để nhận phản hồi hoặc thay thế SĐT) */}
+            <div>
+              <label className="block text-[11px] font-semibold text-[#5C4D44] mb-1">
+                Email (Tùy chọn{activeTab === 'suggestion' ? ' — có thể gửi ẩn danh không cần email/SĐT' : ' — hoặc thay SĐT'})
+              </label>
+              <div className="relative">
+                <Mail className="w-3.5 h-3.5 text-[#8C7E74] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@gmail.com"
+                  maxLength={100}
+                  className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
+                />
               </div>
             </div>
 
@@ -293,7 +338,7 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
             {/* Nút gửi */}
             <button
               type="submit"
-              disabled={isSubmitting || !content.trim() || !phone.trim()}
+              disabled={isSubmitting || !content.trim()}
               className="w-full py-2.5 px-4 bg-[#631521] hover:bg-[#4A0D17] text-[#FAF8F5] text-xs font-sans font-bold rounded-[3px] transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-xs shrink-0"
             >
               {isSubmitting ? (

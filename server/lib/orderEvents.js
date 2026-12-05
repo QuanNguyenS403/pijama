@@ -3,6 +3,27 @@
 import { verifyAdminSessionToken } from './adminAuth.js'
 import { verifyTrackingToken } from './orderTokenService.js'
 import { orderPersistence } from './orderPersistence.js'
+import { getClientIp } from './clientIp.js'
+
+function releaseSseClient(clientInfo) {
+  if (!clientInfo || !sseClients.has(clientInfo)) return
+  sseClients.delete(clientInfo)
+  const count = ipConnectionCount.get(clientInfo.ip) || 1
+  if (count <= 1) {
+    ipConnectionCount.delete(clientInfo.ip)
+  } else {
+    ipConnectionCount.set(clientInfo.ip, count - 1)
+  }
+}
+
+export function closeAllSseClients() {
+  for (const client of Array.from(sseClients)) {
+    try {
+      client.res.end()
+    } catch {}
+    releaseSseClient(client)
+  }
+}
 
 // Lưu các client kèm theo scope truy cập
 // clientObj: { res, orderId, isAdmin, ip }
@@ -18,18 +39,22 @@ const MAX_SSE_PER_IP = 5
  */
 export function addSseClient(req, res) {
   const origin = req.headers.origin || ''
+  const defaultOrigins = [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:5173',
+    'https://quannguyens.com',
+    'https://www.quannguyens.com',
+    'https://quannguyens.vn',
+    'https://www.quannguyens.vn',
+  ]
+  if (process.env.RENDER_EXTERNAL_URL) {
+    defaultOrigins.push(String(process.env.RENDER_EXTERNAL_URL).trim().replace(/\/+$/, ''))
+  }
   const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)
-    : [
-        'http://localhost:3000',
-        'http://localhost:5173',
-        'http://127.0.0.1:3000',
-        'http://127.0.0.1:5173',
-        'https://quannguyens.com',
-        'https://www.quannguyens.com',
-        'https://quannguyens.vn',
-        'https://www.quannguyens.vn',
-      ]
+    : defaultOrigins
 
   const normalizedOrigin = origin.replace(/\/+$/, '')
   // CORS: Chỉ phản chiếu origin hợp lệ, tuyệt đối không dùng wildcard *
@@ -42,7 +67,7 @@ export function addSseClient(req, res) {
     res.setHeader('Access-Control-Allow-Credentials', 'true')
   }
 
-  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
+  const clientIp = getClientIp(req)
   const currentIpCount = ipConnectionCount.get(clientIp) || 0
 
   if (sseClients.size >= MAX_SSE_GLOBAL) {
@@ -124,13 +149,7 @@ export function addSseClient(req, res) {
   // Dọn dẹp khi client ngắt kết nối
   res.on('close', () => {
     clearInterval(pingInterval)
-    sseClients.delete(clientInfo)
-    const count = ipConnectionCount.get(clientIp) || 1
-    if (count <= 1) {
-      ipConnectionCount.delete(clientIp)
-    } else {
-      ipConnectionCount.set(clientIp, count - 1)
-    }
+    releaseSseClient(clientInfo)
     console.log(`🔌 [SSE] Client đã ngắt kết nối. Còn lại: ${sseClients.size}`)
   })
 }
@@ -179,7 +198,7 @@ export function broadcastOrderUpdate(order) {
       }
     } catch (err) {
       console.warn('⚠️ Lỗi gửi SSE tới 1 client:', err.message)
-      sseClients.delete(client)
+      releaseSseClient(client)
     }
   }
 }

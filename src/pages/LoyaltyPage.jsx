@@ -52,7 +52,7 @@ export default function LoyaltyPage() {
       redeemRule: '10 điểm = 50k',
       stackVietQR: true,
       validity: '365 ngày',
-      desc: 'Bước đầu tiên trong hành trình gắn kết cùng pijama lụa QuanNguyenS.',
+      desc: 'Bước đầu tiên trong hành trình gắn kết cùng đồ ngủ cao cấp QuanNguyenS.',
     },
     {
       id: 'SILVER',
@@ -509,7 +509,7 @@ export default function LoyaltyPage() {
                 Đăng Ký & Nhận Diện
               </h3>
               <p className="text-xs sm:text-sm text-[#4A3F38] leading-relaxed">
-                Đăng ký chỉ bằng số điện thoại và xác nhận OTP một lần. Mọi đơn hàng đặt bằng số điện thoại này sẽ được hệ thống tự động ghi nhận tích điểm.
+                Đăng ký riêng bằng Số điện thoại + OTP một lần (độc lập với tài khoản mua sắm Email/Google). Mọi đơn hàng đặt bằng SĐT này sẽ tự động ghi nhận điểm dự kiến và cộng chính thức khi giao thành công. Nếu đã đăng ký, vui lòng đăng nhập xác minh SĐT để tránh tạo lặp.
               </p>
             </div>
 

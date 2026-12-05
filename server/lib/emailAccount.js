@@ -89,10 +89,11 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Mã Xác Minh Tài Khoản — ${escapeHtml(SHOP_NAME)}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 40px 15px;">
@@ -101,7 +102,7 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     ${escapeHtml(SHOP_NAME)}
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -125,7 +126,7 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
                     <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #8C7E74; margin-bottom: 8px; font-weight: 600;">
                       MÃ XÁC MINH CỦA BẠN
                     </span>
-                    <span style="font-family: 'Georgia', monospace, sans-serif; font-size: 34px; font-weight: bold; letter-spacing: 10px; color: #631521; display: inline-block;">
+                    <span style="font-family: Roboto, Arial, sans-serif; font-size: 34px; font-weight: bold; letter-spacing: 10px; color: #631521; display: inline-block;">
                       ${safeCode}
                     </span>
                     <span style="display: block; font-size: 12px; color: #8C7E74; margin-top: 10px;">
@@ -214,10 +215,11 @@ export async function sendWelcomeVoucherEmail({ to, code, name = 'Quý khách' }
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Voucher Chào Mừng Hội Viên — QuanNguyenS</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 40px 15px;">
@@ -226,7 +228,7 @@ export async function sendWelcomeVoucherEmail({ to, code, name = 'Quý khách' }
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     QuanNguyenS
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -238,7 +240,7 @@ export async function sendWelcomeVoucherEmail({ to, code, name = 'Quý khách' }
               <!-- Content Body -->
               <tr>
                 <td style="padding: 36px 32px 28px 32px;">
-                  <h2 style="font-family: 'Georgia', serif; font-size: 20px; color: #631521; margin: 0 0 14px 0; text-align: center;">
+                  <h2 style="font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 20px; color: #631521; margin: 0 0 14px 0; text-align: center;">
                     Chúc Mừng Bạn Đã Kích Hoạt Tài Khoản Thành Công!
                   </h2>
                   <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #4A3F38; text-align: center;">
@@ -250,11 +252,11 @@ export async function sendWelcomeVoucherEmail({ to, code, name = 'Quý khách' }
                     <div style="display: inline-block; background-color: #631521; color: #FAF8F5; font-size: 10px; font-weight: bold; letter-spacing: 0.2em; text-transform: uppercase; padding: 4px 12px; border-radius: 2px; margin-bottom: 12px;">
                       ƯU ĐÃI ĐỘC QUYỀN
                     </div>
-                    <span style="display: block; font-family: 'Georgia', serif; font-size: 28px; font-weight: bold; color: #631521; letter-spacing: 2px; margin-bottom: 8px;">
+                    <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 28px; font-weight: bold; color: #631521; letter-spacing: 2px; margin-bottom: 8px;">
                       ${code}
                     </span>
                     <p style="margin: 0; font-size: 13px; font-weight: 600; color: #2E7D32;">
-                      ✓ Giảm 10% toàn bộ đơn hàng · Miễn phí vận chuyển toàn quốc
+                      Giảm 10% toàn bộ đơn hàng · Miễn phí vận chuyển toàn quốc
                     </p>
                     <p style="margin: 6px 0 0 0; font-size: 11px; color: #8C7E74;">
                       Áp dụng duy nhất 01 lần cho đơn hàng đầu tiên của tài khoản này
@@ -268,7 +270,7 @@ export async function sendWelcomeVoucherEmail({ to, code, name = 'Quý khách' }
                     </p>
                     <ol style="margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: #631521;">
                       <li>Chọn bộ Sleepwear yêu thích vào giỏ hàng.</li>
-                      <li>Ở bước giỏ hàng hoặc thanh toán, nhập mã <strong style="font-family: monospace;">${code}</strong>.</li>
+                      <li>Ở bước giỏ hàng hoặc thanh toán, nhập mã <strong style="font-family: Roboto, Arial, sans-serif;">${code}</strong>.</li>
                       <li>Hệ thống sẽ tự động trừ 10% và miễn phí tiền ship!</li>
                     </ol>
                   </div>
@@ -319,10 +321,11 @@ export async function sendBroadcastEmail({ to, subject, contentHtml, broadcastTy
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${subject} — QuanNguyenS</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 36px 15px;">
@@ -331,7 +334,7 @@ export async function sendBroadcastEmail({ to, subject, contentHtml, broadcastTy
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     QuanNguyenS
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -434,10 +437,11 @@ export async function sendGoogleRegisterSuccessEmail({
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Chúc Mừng Đăng Ký Tài Khoản Google Thành Công — QuanNguyenS</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 36px 15px;">
@@ -446,7 +450,7 @@ export async function sendGoogleRegisterSuccessEmail({
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     QuanNguyenS
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -460,9 +464,9 @@ export async function sendGoogleRegisterSuccessEmail({
                 <td style="padding: 36px 32px 28px 32px;">
                   <div style="text-align: center; margin-bottom: 24px;">
                     <div style="display: inline-block; width: 48px; height: 48px; line-height: 48px; border-radius: 50%; background-color: #FAF5F0; border: 1px solid #D4AF37; font-size: 24px;">
-                      ✦
+                      
                     </div>
-                    <h2 style="font-family: 'Georgia', serif; font-size: 21px; color: #631521; margin: 14px 0 6px 0; font-weight: bold;">
+                    <h2 style="font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 21px; color: #631521; margin: 14px 0 6px 0; font-weight: bold;">
                       Chào Mừng Bạn Đến Với QuanNguyenS
                     </h2>
                     <p style="margin: 0; font-size: 13px; color: #8C7E74;">
@@ -482,11 +486,11 @@ export async function sendGoogleRegisterSuccessEmail({
                     <div style="display: inline-block; background-color: #631521; color: #FAF8F5; font-size: 10px; font-weight: bold; letter-spacing: 0.2em; text-transform: uppercase; padding: 3px 12px; border-radius: 2px; margin-bottom: 10px;">
                       MÓN QUÀ CHÀO MỪNG ĐẶC BIỆT
                     </div>
-                    <span style="display: block; font-family: 'Georgia', serif; font-size: 28px; font-weight: bold; color: #631521; letter-spacing: 3px; margin-bottom: 6px;">
+                    <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 28px; font-weight: bold; color: #631521; letter-spacing: 3px; margin-bottom: 6px;">
                       ${voucherCode}
                     </span>
                     <p style="margin: 0; font-size: 13px; font-weight: 600; color: #2E7D32;">
-                      ✓ Giảm ngay 10% + Miễn phí vận chuyển toàn quốc
+                      Giảm ngay 10% + Miễn phí vận chuyển toàn quốc
                     </p>
                     <p style="margin: 6px 0 0 0; font-size: 11px; color: #8C7E74;">
                       Áp dụng cho đơn hàng đầu tiên của bạn tại QuanNguyenS
@@ -561,10 +565,11 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Thông Báo Đăng Nhập — ${escapeHtml(SHOP_NAME)}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 40px 15px;">
@@ -573,7 +578,7 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     ${escapeHtml(SHOP_NAME)}
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -670,9 +675,10 @@ export async function sendOwnerGoogleAuthNotification({
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <title>${subject}</title>
       <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
+        body { font-family: Roboto, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
         .wrap { max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
         .top-bar { background: #631521; padding: 18px 24px; border-bottom: 2px solid #D4AF37; }
         .top-bar h1 { color: #ffffff; font-size: 18px; margin: 0; }
@@ -717,12 +723,12 @@ export async function sendOwnerGoogleAuthNotification({
             </tr>
             <tr>
               <td class="kv-label">Google ID (Sub):</td>
-              <td class="kv-value" style="font-family: monospace; font-size: 12px;">${googleSub || 'N/A'}</td>
+              <td class="kv-value" style="font-family: Roboto, Arial, sans-serif; font-size: 12px;">${googleSub || 'N/A'}</td>
             </tr>
             ${isRegister && voucherCode ? `
             <tr>
               <td class="kv-label">Voucher chào mừng:</td>
-              <td class="kv-value" style="color: #2E7D32; font-family: monospace; font-size: 14px;">${voucherCode} (10% + Freeship)</td>
+              <td class="kv-value" style="color: #2E7D32; font-family: Roboto, Arial, sans-serif; font-size: 14px;">${voucherCode} (10% + Freeship)</td>
             </tr>
             ` : ''}
             <tr>
@@ -736,7 +742,7 @@ export async function sendOwnerGoogleAuthNotification({
           </table>
 
           <p style="margin: 16px 0 0 0; font-size: 12px; color: #777; border-top: 1px solid #eee; padding-top: 12px;">
-            ⚡ Thông báo tự động từ Hệ thống Quản trị & Xác thực Khách hàng QuanNguyenS.
+            Thông báo tự động từ Hệ thống Quản trị & Xác thực Khách hàng QuanNguyenS.
           </p>
         </div>
       </div>
@@ -785,10 +791,11 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Mã Xác Nhận Đặt Lại Mật Khẩu — ${escapeHtml(SHOP_NAME)}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
+    <body style="margin: 0; padding: 0; background-color: #F5F0EB; font-family: Roboto, Arial, sans-serif; color: #1A1614; -webkit-font-smoothing: antialiased;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
         <tr>
           <td align="center" style="padding: 40px 15px;">
@@ -797,7 +804,7 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
               <!-- Header -->
               <tr>
                 <td align="center" style="padding: 32px 20px 24px 20px; background: linear-gradient(180deg, #4A0D17 0%, #631521 100%); border-bottom: 2px solid #D4AF37;">
-                  <span style="display: block; font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
+                  <span style="display: block; font-family: 'Google Sans', Roboto, Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FAF8F5; letter-spacing: 0.15em; text-transform: uppercase;">
                     ${escapeHtml(SHOP_NAME)}
                   </span>
                   <span style="display: block; font-size: 11px; color: #D4AF37; letter-spacing: 0.25em; text-transform: uppercase; margin-top: 4px;">
@@ -821,7 +828,7 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
                     <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #8C7E74; margin-bottom: 8px; font-weight: 600;">
                       MÃ XÁC NHẬN CỦA BẠN
                     </span>
-                    <span style="font-family: 'Georgia', monospace, sans-serif; font-size: 34px; font-weight: bold; letter-spacing: 10px; color: #631521; display: inline-block;">
+                    <span style="font-family: Roboto, Arial, sans-serif; font-size: 34px; font-weight: bold; letter-spacing: 10px; color: #631521; display: inline-block;">
                       ${safeCode}
                     </span>
                     <span style="display: block; font-size: 12px; color: #8C7E74; margin-top: 10px;">
@@ -908,13 +915,14 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
     <html lang="vi">
     <head>
       <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Thông Báo Đặt Lại Mật Khẩu Thành Công — ${escapeHtml(SHOP_NAME)}</title>
       <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
+        body { font-family: Roboto, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
         .wrap { max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
         .top-bar { background: #631521; padding: 22px 28px; border-bottom: 2px solid #D4AF37; }
-        .top-bar h1 { color: #ffffff; font-size: 20px; margin: 0; font-family: 'Georgia', serif; }
+        .top-bar h1 { color: #ffffff; font-size: 20px; margin: 0; font-family: 'Google Sans', Roboto, Arial, sans-serif; }
         .top-bar p { color: #D4AF37; font-size: 11px; margin: 4px 0 0; letter-spacing: 2px; text-transform: uppercase; }
         .body { padding: 28px; }
         .info-box { background: #FAF8F5; border: 1px solid #E8DFD5; border-radius: 4px; padding: 16px 20px; margin: 20px 0; }
@@ -942,11 +950,11 @@ Hotline: ${SHOP_PHONE} · Email: ${user}
             <div class="info-row"><span class="info-label">Thời gian thực hiện:</span><span class="info-value">${timeStr}</span></div>
             <div class="info-row"><span class="info-label">Thiết bị / Trình duyệt:</span><span class="info-value">${escapeHtml(device)}</span></div>
             <div class="info-row"><span class="info-label">Địa chỉ IP:</span><span class="info-value">${escapeHtml(ip)}</span></div>
-            <div class="info-row"><span class="info-label">Trạng thái:</span><span class="info-value" style="color: #059669;">✓ Thành công</span></div>
+            <div class="info-row"><span class="info-label">Trạng thái:</span><span class="info-value" style="color: #059669;">Thành công</span></div>
           </div>
 
           <div class="warning-box">
-            <strong>⚠️ Bạn không thực hiện yêu cầu này?</strong><br>
+            <strong>Lưu ý: Bạn không thực hiện yêu cầu này?</strong><br>
             Nếu bạn không vừa thay đổi mật khẩu, tài khoản của bạn có thể đã bị truy cập trái phép. Vui lòng liên hệ ngay với chúng tôi qua hotline <strong>${escapeHtml(SHOP_PHONE)}</strong> để khóa tài khoản và được hỗ trợ kịp thời.
           </div>
         </div>

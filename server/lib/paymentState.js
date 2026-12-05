@@ -359,7 +359,7 @@ export function expireOrderIfDue(order, options = {}) {
   if (order.voucherCode && orderId) {
     try {
       releaseVoucher(order.voucherCode, orderId)
-    } catch (_) {}
+    } catch (_) { }
   }
 
   if (orderId) {
@@ -369,7 +369,7 @@ export function expireOrderIfDue(order, options = {}) {
       status: 'SUCCESS',
       details: { orderId, maxAgeHours: rawHours },
     })
-    updateOrderStatusInSheet(orderId, 'CANCELLED', order.cancelReason).catch(() => {})
+    updateOrderStatusInSheet(orderId, 'CANCELLED', order.cancelReason).catch(() => { })
   }
   return true
 }

@@ -27,6 +27,11 @@ function printHeader(title) {
 }
 
 async function main() {
+  if ((shouldSync || shouldTestOwner) && !args.has('--confirm') && process.env.CONFIRM_TELEGRAM_LIVE !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Cờ --sync / --test-owner chạm Telegram API thật. Truyền thêm --confirm (hoặc CONFIRM_TELEGRAM_LIVE=true) để xác nhận.')
+    process.exit(1)
+  }
+
   printHeader('🤖 CHẨN ĐOÁN TOÀN DIỆN HỆ THỐNG TELEGRAM BOT & WEBHOOK — QuanNguyenS')
 
   // 1. Kiểm tra biến môi trường cục bộ

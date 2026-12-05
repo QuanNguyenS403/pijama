@@ -1,3 +1,5 @@
+import { fetchWithResilience } from './httpClient.js'
+
 /**
  * Dịch vụ gửi mã OTP xác minh tài khoản
  * Ưu tiên: Zalo ZNS (miễn phí 3.000 tin/tháng) → Mock mode (dev)
@@ -54,7 +56,10 @@ async function sendZaloZnsOtp(phone, code) {
   const templateId = (process.env.ZALO_OTP_TEMPLATE_ID || '').trim()
   const zaloPhone = toZaloPhone(phone)
 
-  const res = await fetch('https://business.openapi.zalo.me/message/template', {
+  const res = await fetchWithResilience('https://business.openapi.zalo.me/message/template', {
+    provider: 'zalo_zns',
+    timeoutMs: 6000,
+    retries: 0,
     method: 'POST',
     headers: {
       'access_token': token,
@@ -71,7 +76,7 @@ async function sendZaloZnsOtp(phone, code) {
     }),
   })
 
-  const data = await res.json()
+  const data = await res.json().catch(() => ({}))
 
   // Zalo ZNS: error = 0 là thành công
   if (data.error === 0) {

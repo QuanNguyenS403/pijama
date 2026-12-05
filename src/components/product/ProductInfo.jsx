@@ -8,8 +8,9 @@ import ProductAccordion from './ProductAccordion'
 import WishlistButton from '../ui/WishlistButton'
 import Button from '../ui/Button'
 import { useCart } from '../../hooks/useCart'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useProductReviews } from '../../hooks/useProductReviews'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 
 function StarRow({ rating, size = 'sm' }) {
   const full = Math.floor(rating)
@@ -33,10 +34,12 @@ function formatPrice(n) {
   return new Intl.NumberFormat('vi-VN').format(n)
 }
 
+const formattedFreeShip = formatPrice(FREE_SHIP_THRESHOLD) + 'đ'
+
 const trustItems = [
-  { icon: <Truck className="w-5 h-5" />, label: 'Miễn phí giao hàng', sub: 'Đơn từ 500.000VNĐ' },
-  { icon: <RotateCcw className="w-5 h-5" />, label: 'Miễn phí đổi trả', sub: '7 ngày' },
-  { icon: <CheckCircle className="w-5 h-5" />, label: 'Tích điểm hội viên', sub: '' },
+  { icon: <Truck className="w-5 h-5" />, label: `Freeship từ ${formattedFreeShip}`, sub: 'Theo tạm tính trước giảm', to: '/chinh-sach?tab=shipping' },
+  { icon: <RotateCcw className="w-5 h-5" />, label: 'Đổi 07 ngày · Trả 03 ngày', sub: 'Xem chính sách đổi/trả', to: '/chinh-sach?tab=exchange' },
+  { icon: <CheckCircle className="w-5 h-5" />, label: 'Tích điểm hội viên', sub: '100k = 1 điểm khi giao xong', to: '/hoi-vien' },
 ]
 
 export default function ProductInfo({
@@ -334,15 +337,19 @@ export default function ProductInfo({
         <div className="bg-[#F5F0EB] p-4 rounded-[3px] border border-[#E8DFD5] flex items-center justify-center">
           <div className="grid grid-cols-3 gap-3 sm:gap-6 max-w-[460px] w-full text-center">
             {trustItems.map((t) => (
-              <div key={t.label} className="flex flex-col items-center gap-1">
+              <Link
+                key={t.label}
+                to={t.to || '/chinh-sach'}
+                className="flex flex-col items-center gap-1 group hover:opacity-85 transition-opacity"
+              >
                 <span className="text-[#631521]">{t.icon}</span>
-                <span className="font-sans text-[0.75rem] font-bold text-[#1A1614] leading-tight">{t.label}</span>
+                <span className="font-sans text-[0.75rem] font-bold text-[#1A1614] group-hover:text-[#631521] leading-tight">{t.label}</span>
                 {t.sub ? (
-                  <span className="font-sans text-[0.7rem] font-normal text-[#8C7E74]">{t.sub}</span>
+                  <span className="font-sans text-[0.7rem] font-normal text-[#8C7E74] underline decoration-[#D4AF37]/60 underline-offset-2">{t.sub}</span>
                 ) : (
                   <span className="font-sans text-[0.7rem] font-normal text-transparent select-none" aria-hidden="true">&nbsp;</span>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         </div>

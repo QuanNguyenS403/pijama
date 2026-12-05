@@ -1,7 +1,7 @@
 import FreeShippingBar from './FreeShippingBar'
 import VoucherInput from './VoucherInput'
 import { useCart } from '../../hooks/useCart'
-import { calculateOrderTotals } from '../../lib/pricingCalculator'
+import { calculateOrderTotals, FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 
 function formatPrice(n) {
   return new Intl.NumberFormat('vi-VN').format(n) + 'đ'
@@ -51,9 +51,27 @@ export default function CartSummary({
         </span>
 
         <div className="flex justify-between items-center font-sans text-sm text-[#4A3F38]">
-          <span className="font-normal">Tạm tính</span>
+          <span className="font-normal">Tạm tính (tiền hàng)</span>
           <span className="font-bold text-[#1A1614]">{formatPrice(subtotal)}</span>
         </div>
+
+        {effectiveDiscount > 0 && (
+          <div className="flex justify-between items-center font-sans text-sm text-[#4A3F38]">
+            <span className="font-normal flex items-center gap-2">
+              <span>Giảm giá Voucher {appliedVoucher ? `(${appliedVoucher.code})` : ''}</span>
+              {appliedVoucher && (
+                <button
+                  type="button"
+                  onClick={() => handleVoucherApply(null)}
+                  className="text-[11px] text-[#8C7E74] underline hover:text-[#631521] cursor-pointer"
+                >
+                  Hủy mã
+                </button>
+              )}
+            </span>
+            <span className="text-[#631521] font-bold">−{formatPrice(effectiveDiscount)}</span>
+          </div>
+        )}
 
         <div className="flex justify-between items-center font-sans text-sm text-[#4A3F38]">
           <span className="font-normal">Phí vận chuyển tiêu chuẩn</span>
@@ -68,26 +86,8 @@ export default function CartSummary({
           </div>
         )}
         <p className="text-[11px] font-sans text-[#6B5D54] -mt-1.5">
-          Miễn phí vận chuyển cho đơn từ 500.000đ (tính theo tạm tính trước giảm giá)
+          Miễn phí vận chuyển cho đơn có tạm tính từ {formatPrice(FREE_SHIP_THRESHOLD)} (trước giảm giá, gồm đơn bằng đúng {formatPrice(FREE_SHIP_THRESHOLD)}). Giảm thêm 10% trên tiền hàng còn lại khi thanh toán VietQR ở bước tiếp theo.
         </p>
-
-        {effectiveDiscount > 0 && (
-          <div className="flex justify-between items-center font-sans text-sm text-[#4A3F38]">
-            <span className="font-normal flex items-center gap-2">
-              <span>Giảm giá ưu đãi {appliedVoucher ? `(${appliedVoucher.code})` : ''}</span>
-              {appliedVoucher && (
-                <button
-                  type="button"
-                  onClick={() => handleVoucherApply(null)}
-                  className="text-[11px] text-[#8C7E74] underline hover:text-[#631521] cursor-pointer"
-                >
-                  Hủy mã
-                </button>
-              )}
-            </span>
-            <span className="text-[#631521] font-bold">−{formatPrice(effectiveDiscount)}</span>
-          </div>
-        )}
 
         <div className="border-t border-[#E8DFD5] pt-3 flex justify-between items-baseline">
           <span className="font-sans font-bold text-sm uppercase tracking-wider text-[#1A1614]">

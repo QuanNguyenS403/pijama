@@ -430,11 +430,11 @@ export default function QrPaymentWaitingPage() {
                   </div>
                 )}
 
-                {/* Order Confirmation Box */}
+                {/* Order Summary Box */}
                 <div className="bg-[#FAF5F0] rounded-[3px] border border-[#E8DFD5] p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E8DFD5] pb-3">
                     <span className="font-sans text-xs font-bold uppercase tracking-wider text-[#631521]">
-                      Xác Nhận Đơn Hàng
+                      Thông Tin Đơn Hàng (Chờ Đối Soát)
                     </span>
                     <span className="text-xs font-mono text-[#8C7E74]">
                       {order.orderDateVN || 'Vừa xong'}
@@ -457,10 +457,10 @@ export default function QrPaymentWaitingPage() {
                     </div>
                   )}
 
-                  {Number(order?.shippingFee || 0) > 0 && (
+                  {Number(order?.subtotal || 0) > 0 && (
                     <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
-                      <span>Phí vận chuyển{order?.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
-                      <span className="font-medium">{formatVND(order.shippingFee)}</span>
+                      <span>Tạm tính (tiền hàng)</span>
+                      <span className="font-medium">{formatVND(order.subtotal)}</span>
                     </div>
                   )}
 
@@ -473,6 +473,11 @@ export default function QrPaymentWaitingPage() {
                       <span className="font-serif font-bold">-{formatVND(discount)}</span>
                     </div>
                   )}
+
+                  <div className="border-t border-[#E8DFD5] pt-2 flex justify-between items-center text-xs text-[#4A3F38]">
+                    <span>Phí vận chuyển{order?.deliveryOption === 'SPLIT_SHIPPING' ? ' (gồm phụ phí tách giao)' : ''}</span>
+                    <span className="font-medium">{Number(order?.shippingFee || 0) === 0 ? 'Miễn phí' : formatVND(order.shippingFee)}</span>
+                  </div>
 
                   <div className="border-t border-[#E8DFD5] pt-3 flex justify-between items-baseline">
                     <span className="font-sans text-xs font-bold uppercase text-[#4A3F38]">

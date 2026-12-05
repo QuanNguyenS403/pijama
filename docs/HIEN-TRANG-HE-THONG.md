@@ -1,7 +1,12 @@
 # Hiện Trạng Hệ Thống QuanNguyenS (`pijama`) — Nguồn Sự Thật Duy Nhất (Single Source of Truth)
 
-> **Cập nhật theo mốc mã nguồn:** `9002bf6` + gói gia cố Go-Live (13/11/2026)
-> **Mục đích:** Đồng bộ 100% tài liệu vận hành, kiến trúc thực tế của backend, luồng thanh toán, luồng gửi email, lưu trữ dữ liệu và danh sách biến môi trường đang có hiệu lực trong mã nguồn.
+> **Cập nhật theo mốc mã nguồn:** `1ac3dc7` + gói gia cố Reliability & Security (05/12/2026)
+> **Mục đích:** Đồng bộ tài liệu vận hành, kiến trúc thực tế của backend, luồng thanh toán, luồng gửi email, ma trận lưu trữ dữ liệu, tích hợp bên thứ ba và danh sách biến môi trường đang có hiệu lực trong mã nguồn.
+
+> ⚠️ **Lưu ý trung thực về hạ tầng hiện hành:**
+> - **Render Free:** Tài liệu chính thức của Render ghi rõ: *"Do not use them for production applications"* ([render.com/docs/free](https://render.com/docs/free), tra cứu 05/12/2026). Gói Free có giới hạn 512 MB RAM, 0.1 CPU, tự tắt (spin-down) sau 15 phút không có truy cập (~1 phút cold start), **xóa sạch ổ đĩa cục bộ** mỗi lần spin-down/restart/redeploy, và **chặn hoàn toàn cổng SMTP 25/465/587** ([render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports)).
+> - **Supabase Free:** Giới hạn 500 MB dung lượng database, **tự tạm dừng (pause) sau 7 ngày không hoạt động** ([supabase.com/docs/guides/platform/free-project-pausing](https://supabase.com/docs/guides/platform/free-project-pausing)), **không có sao lưu tự động (PITR/Daily backups)** ([supabase.com/docs/guides/platform/backups](https://supabase.com/docs/guides/platform/backups)).
+> - **Cloudflare:** Timeout tối đa 100s mỗi HTTP response (lỗi 524), Turnstile token hết hạn sau 300s, dải IP Proxy được kiểm tra từ `CF-Connecting-IP` khi bật `TRUST_CLOUDFLARE=true`.
 
 ---
 
@@ -78,10 +83,19 @@
   - JSON Store: `${DATA_DIR}/orders_store.json`, `${DATA_DIR}/processed_tx.json`.
   - Ảnh chứng từ: `${UPLOADS_DIR}` (mặc định `public/uploads/payment-proofs`).
   - Bản sao lưu: `${BACKUP_DIR}` (mặc định `${DATA_DIR}/backups`).
+- **Khôi phục & Đồng bộ với Supabase Cloud (`server/lib/supabaseSync.js`):**
+  - Mọi lệnh ghi lên Supabase (`orders`, `users`, `vouchers`, `loyalty_member`) chạy qua hàng đợi bất đồng bộ `enqueueSupabaseWrite` (kiểm tra `result.error`, khử trùng khóa, tối đa 3 lần thử lại backoff + jitter <= 15s, cảnh báo chủ shop qua Telegram nếu lỗi liên tiếp >= 3 hoặc lỗi đồng bộ đơn), và tự xả hàng đợi khi nhận `SIGTERM`.
+  - Quá trình đọc khôi phục lúc khởi động (`syncOrdersFromSupabaseDetailed`, `syncUsersFromSupabaseDetailed`, `syncVouchersFromSupabaseDetailed`) sử dụng phân trang `.range(from, from + 499)` để **không bị cắt cụt ở ngưỡng 1000 dòng** của PostgREST.
+  - Khi khôi phục lúc khởi động bị gián đoạn (`restoreStatus === 'degraded'`), server tự thử lại nền (30s..15m), đồng thời các route tra cứu đơn (`/api/orders/tracking`, `/api/orders/lookup`, `/api/payment/qr`, `/api/orders/cancel-request`) tự fallback truy vấn trực tiếp Supabase hoặc trả HTTP `503` (tránh báo `404` giả), và chặn tạo tài khoản trùng tại `/api/auth/register/verify-otp`, `/api/auth/google`, `/api/auth/facebook`.
+- **Các bảng mặc định chỉ nằm trên SQLite cục bộ (mất khi Render Free spin-down trừ khi bật `SUPABASE_MIRROR_EXTENDED=true` + chạy `scripts/supabase-extended-schema.sql`):**
+  - Nhóm tài chính & vận hành: `payment_transactions`, `email_outbox`, `email_suppressions`, `email_bounce_requests`, `marketing_unsubscribes`, `admin_revoked_tokens`, `security_audit_logs`, `broadcast_logs`.
+  - Nhóm phiên & OTP dở dang: `customer_sessions`, `customer_carts`, `enterprise_sessions`, `pending_registrations`, `pending_password_resets`, `active_reset_tokens`, `verification_challenges`, `verification_codes`.
+  - Nhóm Loyalty & Review & Chat: `loyalty_ledger`, `loyalty_tier_history`, `loyalty_alerts`, `loyalty_sessions`, `loyalty_phone_verifications`, `loyalty_telegram_users`, `product_reviews`, `review_photos`, `review_invites`, `chat_daily_quota`, `chat_handoffs`, `customer_feedbacks`.
+  - Nhóm tệp media trên container: ảnh chứng từ (`public/uploads/payment-proofs/` — có bản sao dự phòng nhỏ kèm email & `metadata.rawOrder.paymentProofBackup`) và ảnh đánh giá (`public/uploads/reviews/`).
 - **Cảnh báo ổ tạm trên Render Free:**
   - Gói `plan: free` của Render dùng ổ đĩa container tạm thời (ephemeral filesystem) — mọi tệp ghi vào ổ đĩa cục bộ sẽ mất khi redeploy hoặc spin-down.
-  - Khi chạy Production trên Render mà chưa cấu hình `DATA_DIR` / `PERSISTENT_STORAGE_CONFIRMED=true`, server in cảnh báo nổi bật `🚨 [ERROR: DỮ LIỆU ĐANG Ở Ổ TẠM — SẼ MẤT KHI REDEPLOY]`.
-  - Khi nâng lên gói Render **Starter ($7/tháng)** và gắn **Persistent Disk** tại `/var/data/qns`, chỉ cần đặt:
+  - Khi chạy Production trên Render mà chưa cấu hình `DATA_DIR` / `PERSISTENT_STORAGE_CONFIRMED=true`, server in cảnh báo nổi bật và gắn cờ trong `/api/admin/diagnostics`.
+  - Khi nâng lên gói Render **Starter ($7/tháng)** và gắn **Persistent Disk** tại `/var/data/qns`, đặt:
     - `DATA_DIR=/var/data/qns/data`
     - `UPLOADS_DIR=/var/data/qns/uploads/payment-proofs`
     - `BACKUP_DIR=/var/data/qns/backups`
@@ -120,6 +134,12 @@
 | | `GOOGLE_PRIVATE_KEY` | Tùy chọn (Degraded-safe) | Khóa riêng PEM của Service Account |
 | | `SUPABASE_URL` | Tùy chọn | URL dự án Supabase Cloud |
 | | `SUPABASE_SERVICE_ROLE_KEY` | Tùy chọn | Service Role Key (chỉ dùng ở Backend) |
+| | `SUPABASE_MIRROR_EXTENDED` | Tùy chọn (Mặc định `false`) | Bật `true` sau khi chạy `scripts/supabase-extended-schema.sql` để đồng bộ `marketing_unsubscribes`, `admin_revoked_tokens`, `loyalty_members`, `loyalty_ledger` |
+| **D2. Biên Cloudflare & Cảnh báo** | `TRUST_CLOUDFLARE` | Tùy chọn (Mặc định `false`) | Bật `true` khi domain chạy qua Cloudflare Proxy (cam) để xác thực `CF-Connecting-IP` đúng dải IP Cloudflare |
+| | `ENFORCE_CLOUDFLARE_ORIGIN` | Tùy chọn (Mặc định `false`) | Bật `true` (kèm `CLOUDFLARE_ORIGIN_SECRET`) để chặn truy cập trực tiếp `*.onrender.com` vượt mặt Cloudflare WAF |
+| | `CLOUDFLARE_ORIGIN_SECRET` | Khi bật `ENFORCE_CLOUDFLARE_ORIGIN` | Giá trị header `X-Origin-Secret` gắn qua Cloudflare Transform Rule |
+| | `OWNER_ALERT_TELEGRAM_ENABLED` | Tùy chọn (Mặc định `true`) | Gửi cảnh báo lỗi nghiêm trọng (Supabase degraded, circuit breaker) qua Telegram với cooldown |
+| | `OWNER_ALERT_EMAIL_ENABLED` | Tùy chọn (Mặc định `false`) | Gửi thêm email cảnh báo lỗi nghiêm trọng (cooldown 60 phút) |
 | **E. Cấm ở Production** | `AUTH_TEST_MODE` | **CẤM** (`Fatal`) | Tuyệt đối không đặt `true` ở Production |
 | | `ORDER_STORE_FILE` / `ACCOUNT_DB_FILE` | **CẤM** (`Fatal`) | Dùng `DATA_DIR` thay cho các biến ghi đè file test |
 

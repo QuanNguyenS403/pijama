@@ -6,7 +6,7 @@
  */
 
 export const INITIAL_SAMPLE_REVIEWS = [
-  // ─── 1. THE DAYBREAK SET (the-classic-set) ───
+  // ─── 1. FELIZ SET (the-classic-set) ───
   {
     "id": "rv-1",
     "productId": "the-classic-set",
@@ -16,7 +16,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": "/images/reviews/review-red-1.jpg",
-    "text": "Mở hộp ra cái là ưng cái màu liền luôn á mấy bà ơi! Màu đỏ ngoài đời nhìn sang xỉu chứ khum bị sến chút nào, mặc lên nhìn da sáng bừng. Lúc mới khui ra ở phần gấu áo có vương vài cọng chỉ thừa nhỏ xíu nhưng mình lấy kéo bấm cái rẹt là xong, không ảnh hưởng gì tới hòa bình thế giới. Tầm giá 390k mà lên form tiểu thư thế này là quá ổn áp, hôm nào có lương lại ghé shop chốt thêm bộ nữa đổi gió!"
+    "text": "Mở hộp ra cái là ưng cái màu liền luôn á mấy bà ơi! Màu đỏ ngoài đời nhìn sang xỉu chứ khum bị sến chút nào, mặc lên nhìn da sáng bừng. Lúc mới khui ra ở phần gấu áo có vương vài cọng chỉ thừa nhỏ xíu nhưng mình lấy kéo bấm cái rẹt là xong, không ảnh hưởng gì tới hòa bình thế giới. Tầm giá 698k mà lên form tiểu thư thế này là quá ổn áp, hôm nào có lương lại ghé shop chốt thêm bộ nữa đổi gió!"
   },
   {
     "id": "rv-2",
@@ -27,7 +27,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "M",
     "photo": "/images/reviews/review-red-2.jpg",
-    "text": "Săn được em này lúc đang giảm còn 390 cành phải gọi là hời thực sự. Mình 1m60 nặng 54kg mặc size M vừa xinh, dáng suông rộng rãi che được cái bắp tay to. Mặc bộ này chụp story gương trong phòng ngủ mà mấy đứa bạn cứ nhắn hỏi xin link mãi. Đường kim mũi chỉ nhìn chung ở mức vừa vặn với tầm giá, mặc ở nhà lăn lê thoải mái cực kỳ."
+    "text": "Săn được em này lúc đang có ưu đãi phải gọi là hời thực sự. Mình 1m60 nặng 54kg mặc size M vừa xinh, dáng suông rộng rãi che được cái bắp tay to. Mặc bộ này chụp story gương trong phòng ngủ mà mấy đứa bạn cứ nhắn hỏi xin link mãi. Đường kim mũi chỉ nhìn chung ở mức vừa vặn với tầm giá, mặc ở nhà lăn lê thoải mái cực kỳ."
   },
   {
     "id": "rv-3",
@@ -60,7 +60,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Màu hồng phấn phối sọc trắng nhìn dịu mắt cực, đúng kiểu nhìn vào là thấy tâm trạng vui vẻ liền. Đồ của mình nhận về có 1 chiếc cúc áo dưới cùng hơi lỏng chỉ một tẹo, mình tự lấy kim khâu cố định lại 2 phút là ngon lành cành đào. Nói chung chất lượng may ở mức khá thôi nhưng bù lại thiết kế với màu sắc quá nịnh mắt nên vẫn mê."
+    "text": "Màu đỏ hành hỏa phối sọc trắng nhìn rực rỡ mà vẫn dịu mắt cực, đúng kiểu nhìn vào là thấy tâm trạng vui vẻ liền. Đồ của mình nhận về có 1 chiếc cúc áo dưới cùng hơi lỏng chỉ một tẹo, mình tự lấy kim khâu cố định lại 2 phút là ngon lành cành đào. Nói chung chất lượng may ở mức khá thôi nhưng bù lại thiết kế với màu sắc quá nịnh mắt nên vẫn mê."
   },
   {
     "id": "rv-6",
@@ -71,7 +71,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Trộm vía hợp vía shop hay sao á mà đặt hôm trước hôm sau đã nhận được rồi. Hộp đồ mở ra thơm tho gọn gàng, cảm giác được nâng niu ghê. Bộ này mặc lên người nhẹ tênh, nằm điều hòa ngủ một mạch tới sáng. Với mức giá dưới 400k thì độ hoàn thiện vậy là vừa đủ xài rồi, tuần sau lĩnh lương mình quay lại rinh tiếp mẫu caro xanh nha shop!"
+    "text": "Trộm vía hợp vía shop hay sao á mà đặt hôm trước hôm sau đã nhận được rồi. Hộp đồ mở ra thơm tho gọn gàng, cảm giác được nâng niu ghê. Bộ này mặc lên người nhẹ tênh, nằm điều hòa ngủ một mạch tới sáng. Với mức giá 698k thì độ hoàn thiện vậy là vừa đủ xài rồi, tuần sau lĩnh lương mình quay lại rinh tiếp mẫu caro xanh nha shop!"
   },
   {
     "id": "rv-7",
@@ -93,7 +93,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "M",
     "photo": null,
-    "text": "Nhận hàng xong phải giặt mặc thử liền mới dám lên viết review nè. Tổng thể form quần ống suông mặc thoải mái, đứng lên ngồi xuống không bị kích. Tuy nhiên phần vắt sổ ở lai quần làm hơi vội hay sao á nên nhìn chưa được mượt lắm, còn sót xíu chỉ. Được cái mặc lên tổng thể vẫn xinh lung linh nên không ảnh hưởng mấy, giá 390k vậy là hợp lý rồi."
+    "text": "Nhận hàng xong phải giặt mặc thử liền mới dám lên viết review nè. Tổng thể form quần ống suông mặc thoải mái, đứng lên ngồi xuống không bị kích. Tuy nhiên phần vắt sổ ở lai quần làm hơi vội hay sao á nên nhìn chưa được mượt lắm, còn sót xíu chỉ. Được cái mặc lên tổng thể vẫn xinh lung linh nên không ảnh hưởng mấy, giá 698k vậy là hợp lý rồi."
   },
   {
     "id": "rv-9",
@@ -115,7 +115,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Bà nào da ngăm nhẹ đang phân vân màu hồng này thì cứ tự tin chốt đơn đi nha, tui da ngăm mặc lên vẫn sáng da bình thường luôn vì tông hồng của shop pha khéo lắm, không phải hồng cánh sen đâu. Mặc vào người cảm giác thoải mái, cuối tuần chỉ muốn nằm ườn trên giường đọc sách cả ngày."
+    "text": "Bà nào da ngăm nhẹ đang phân vân màu đỏ này thì cứ tự tin chốt đơn đi nha, tui da ngăm mặc lên vẫn sáng da bình thường luôn vì tông đỏ của shop pha khéo lắm, không bị chói hay sến đâu. Mặc vào người cảm giác thoải mái, cuối tuần chỉ muốn nằm ườn trên giường đọc sách cả ngày."
   },
   {
     "id": "rv-11",
@@ -159,7 +159,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Nói thật lòng cho các bạn dễ mua nha: nếu ai khó tính đòi hỏi đường may phải nét căng như hàng thiết kế tiền triệu thì bộ này chưa tới mức đó đâu, đường may ở mức bình thường thôi và có vài cọng chỉ dư. Nhưng nếu tìm một bộ pijama giá mềm, màu xinh, lên form chuẩn tiểu thư để mặc nhà vừa đẹp vừa thoải mái thì em này đáp ứng dư sức nha!"
+    "text": "Nói thật lòng cho các bạn dễ mua nha: nếu ai khó tính đòi hỏi đường may phải nét căng như hàng thiết kế tiền triệu thì bộ này chưa tới mức đó đâu, đường may ở mức bình thường thôi và có vài cọng chỉ dư. Nhưng nếu tìm một bộ pijama giá hợp lý, màu xinh, lên form chuẩn tiểu thư để mặc nhà vừa đẹp vừa thoải mái thì em này đáp ứng dư sức nha!"
   },
   {
     "id": "rv-15",
@@ -181,7 +181,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Giá giảm còn 390k là quá yêu thương cho một cuộc tình! Chỗ viền túi áo của mình có xíu chỉ thừa nhưng xử lý nhẹ cái là êm xuôi. Quan trọng là phom áo cổ V mặc lên nhìn cái cổ cao ráo thanh thoát hẳn, không bị bí bách như mấy bộ cổ tròn kín cổng cao tường."
+    "text": "Giá 698k cho form chuẩn tiểu thư thế này là quá yêu thương cho một cuộc tình! Chỗ viền túi áo của mình có xíu chỉ thừa nhưng xử lý nhẹ cái là êm xuôi. Quan trọng là phom áo cổ V mặc lên nhìn cái cổ cao ráo thanh thoát hẳn, không bị bí bách như mấy bộ cổ tròn kín cổng cao tường."
   },
   {
     "id": "rv-17",
@@ -203,10 +203,10 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Đỏ",
     "size": "S",
     "photo": null,
-    "text": "Lướt thấy ảnh mẫu mặc bộ đỏ này là dính thính ngay lập tức. Nhận hàng về không làm mình thất vọng, màu bên ngoài giống hình tới 98% (2% do ánh sáng phòng mình thôi). Mặc thoải mái, giá hợp túi tiền sinh viên mới đi làm, mãi keo nha shop ơi!"
+    "text": "Lướt thấy ảnh mẫu mặc bộ đỏ này là dính thính ngay lập tức. Nhận hàng về không làm mình thất vọng, màu bên ngoài giống hình tới 98% (2% do ánh sáng phòng mình thôi). Mặc thoải mái, giá hợp lý so với chất lượng nhận được, mãi keo nha shop ơi!"
   },
 
-  // ─── 2. THE STILLWATER SET (the-cafe-look) ───
+  // ─── 2. GALAXIA SET (the-cafe-look) ───
   {
     "id": "rv-19",
     "productId": "the-cafe-look",
@@ -249,7 +249,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Caro Navy",
     "size": "M",
     "photo": "/images/reviews/review-navy-4.jpg",
-    "text": "Chiều qua mặc bộ này dắt bé cún đi dạo quanh nội khu mà mấy chị hàng xóm hỏi mua đồ ở đâu nhìn hay thế haha. Đường kim mũi chỉ theo mình thấy là ở mức ổn trong tầm giá 550k, đủ chắc chắn, còn kiểu dáng thì ăn đứt mấy bộ pijama đại trà ngoài thị trường. Sẽ tiếp tục ủng hộ shop!"
+    "text": "Chiều qua mặc bộ này dắt bé cún đi dạo quanh nội khu mà mấy chị hàng xóm hỏi mua đồ ở đâu nhìn hay thế haha. Đường kim mũi chỉ theo mình thấy là ở mức ổn trong tầm giá 498k, đủ chắc chắn, còn kiểu dáng thì ăn đứt mấy bộ pijama đại trà ngoài thị trường. Sẽ tiếp tục ủng hộ shop!"
   },
   {
     "id": "rv-23",
@@ -293,7 +293,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Caro Navy",
     "size": "M",
     "photo": null,
-    "text": "Đánh giá công tâm cho các bạn tham khảo: với mức giá 550k thì chất lượng đường may của sản phẩm chỉ dừng ở mức trung bình khá thôi, các đường nối bên trong chưa thực sự tinh xảo xuất sắc. Nhưng bù lại cái phối màu caro navy và phom dáng thiết kế quá đẹp, mặc vào nhìn sang hẳn con người nên mình vẫn thấy xứng đáng và sẽ còn quay lại."
+    "text": "Đánh giá công tâm cho các bạn tham khảo: với mức giá 498k thì chất lượng đường may của sản phẩm chỉ dừng ở mức trung bình khá thôi, các đường nối bên trong chưa thực sự tinh xảo xuất sắc. Nhưng bù lại cái phối màu caro navy và phom dáng thiết kế quá đẹp, mặc vào nhìn sang hẳn con người nên mình vẫn thấy xứng đáng và sẽ còn quay lại."
   },
   {
     "id": "rv-27",
@@ -392,7 +392,7 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "color": "Caro Navy",
     "size": "M",
     "photo": null,
-    "text": "Tổng quan sản phẩm đạt kỳ vọng trong tầm giá 550k. Khâu hoàn thiện đường kim mũi chỉ ở mức trung bình, phần nẹp cổ còn sót chút chỉ thừa nhưng xử lý nhanh gọn. Bù lại thiết kế cổ V và phom suông cực kỳ tôn dáng, nhìn tổng thể vẫn toát lên vẻ sang trọng, đáng để quay lại mua thêm."
+    "text": "Tổng quan sản phẩm đạt kỳ vọng trong tầm giá 498k. Khâu hoàn thiện đường kim mũi chỉ ở mức trung bình, phần nẹp cổ còn sót chút chỉ thừa nhưng xử lý nhanh gọn. Bù lại thiết kế cổ V và phom suông cực kỳ tôn dáng, nhìn tổng thể vẫn toát lên vẻ sang trọng, đáng để quay lại mua thêm."
   },
   {
     "id": "rv-36",

@@ -106,15 +106,34 @@ export default function LoyaltyCheckoutPerks({
         {member ? (
           <TierPill tier={member.tier} />
         ) : (
-          <button
-            type="button"
-            onClick={() => setIsRegisterOpen(true)}
-            className="text-[11px] font-semibold text-[#631521] hover:underline cursor-pointer"
-          >
-            Đăng ký hội viên
-          </button>
+          <div className="flex items-center gap-2.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setIsRegisterOpen(true)}
+              className="font-medium text-[#8C7E74] hover:text-[#631521] underline cursor-pointer"
+            >
+              Đã là hội viên?
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsRegisterOpen(true)}
+              className="font-semibold text-[#631521] hover:underline cursor-pointer"
+            >
+              Đăng ký hội viên (SĐT + OTP)
+            </button>
+          </div>
         )}
       </div>
+
+      {/* Giải thích ngắn cơ chế tích điểm theo SĐT */}
+      <p className="text-[11px] text-[#6B5D54] leading-relaxed">
+        Điểm thưởng được ghi nhận theo <strong>Số điện thoại hội viên</strong> (100.000đ = 1 điểm) và chỉ cộng chính thức sau khi đơn chuyển sang trạng thái <strong>Đã giao thành công</strong>.
+        {(preview?.pricingPreview?.estimatedPointsToEarn ?? preview?.pricingPreview?.estimatedPoints ?? 0) > 0 && (
+          <span className="block mt-1 font-medium text-[#631521]">
+            Điểm dự kiến từ đơn này: +{preview.pricingPreview.estimatedPointsToEarn ?? preview.pricingPreview.estimatedPoints} điểm (chờ đơn giao thành công).
+          </span>
+        )}
+      </p>
 
       {/* Perks List: Highlight applicable, grey out inapplicable with clear reasons */}
       {perks.length > 0 && (

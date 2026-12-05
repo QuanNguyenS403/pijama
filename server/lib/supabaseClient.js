@@ -7,7 +7,7 @@ let supabaseInstance = null
  */
 export function isSupabaseConfigured() {
   const url = (process.env.SUPABASE_URL || '').trim()
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '').trim()
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
 
   return Boolean(
     url &&
@@ -29,7 +29,7 @@ export function getSupabase() {
   }
 
   const url = process.env.SUPABASE_URL.trim()
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY).trim()
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY.trim()
 
   supabaseInstance = createClient(url, key, {
     auth: {

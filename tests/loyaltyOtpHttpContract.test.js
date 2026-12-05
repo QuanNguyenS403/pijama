@@ -9,7 +9,7 @@ import { __getTestOtpForPhone, __clearTestOtpStore } from '../server/lib/loyalty
 
 let server
 let baseUrl
-let ipCounter = 300
+let ipCounter = 10
 
 function getNextIp() {
   ipCounter++

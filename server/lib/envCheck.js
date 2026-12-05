@@ -47,10 +47,16 @@ const TEST_RUNNER_PROTECTED_KEYS = new Set([
 export function loadEnvironment(rootDir = process.cwd(), options = {}) {
   const { onlyRootDir = false } = options || {}
   const inTestRunner = isNodeTestRunner()
+  const isIsolatedNoNetworkBoot =
+    Boolean(globalThis.__QNS_NO_REAL_NETWORK_INSTALLED__) &&
+    !onlyRootDir &&
+    isRenderEnvironment(process.env)
   const envFiles = ['.env', '.env.development', '.env.local']
-  const candidateDirs = onlyRootDir
-    ? [rootDir]
-    : Array.from(new Set([rootDir, path.resolve(rootDir, 'pijama'), projectRoot]))
+  const candidateDirs = isIsolatedNoNetworkBoot
+    ? []
+    : onlyRootDir
+      ? [rootDir]
+      : Array.from(new Set([rootDir, path.resolve(rootDir, 'pijama'), projectRoot]))
   for (const dir of candidateDirs) {
     for (const file of envFiles) {
       const fullPath = path.resolve(dir, file)
@@ -241,6 +247,15 @@ export function validateEnvironment(env = process.env) {
   const gasUrlCheck = checkVar(gasUrlKey, false, (v) => v.startsWith('https://') || 'URL Google Apps Script phải bắt đầu bằng https://')
   const gasSecretCheck = checkVar(gasSecretKey, true)
   const hasGas = gasUrlCheck.status === 'OK' && gasSecretCheck.status === 'OK'
+  if (gasUrlCheck.status === 'OK' && gasSecretCheck.status !== 'OK') {
+    results.warnings.push(
+      '[GAS CONFIG KHÔNG ĐẦY ĐỦ] Đã cấu hình GAS_EMAIL_WEBHOOK_URL nhưng thiếu GAS_WEBHOOK_SECRET — kênh gửi email Google Apps Script HTTPS 443 đang bị vô hiệu hóa!'
+    )
+  } else if (gasUrlCheck.status !== 'OK' && gasSecretCheck.status === 'OK') {
+    results.warnings.push(
+      '[GAS CONFIG KHÔNG ĐẦY ĐỦ] Đã cấu hình GAS_WEBHOOK_SECRET nhưng thiếu hoặc sai GAS_EMAIL_WEBHOOK_URL!'
+    )
+  }
 
   const resendKeyCheck = checkVar('RESEND_API_KEY', true)
   const resendFromCheck = checkVar('RESEND_FROM_EMAIL', false)
@@ -350,11 +365,38 @@ export function validateEnvironment(env = process.env) {
     { name: 'LOYALTY_OTP_DAILY_BUDGET_COUNT', isSecret: false },
     { name: 'LOYALTY_OTP_RESEND_COOLDOWN_SEC', isSecret: false },
     { name: 'LOYALTY_OTP_TTL_SEC', isSecret: false },
+    { name: 'TELEGRAM_GATEWAY_TOKEN', isSecret: true },
+    { name: 'CHAT_ENABLED', isSecret: false },
+    { name: 'CHAT_PROVIDER', isSecret: false },
+    { name: 'CHAT_FALLBACK_PROVIDER', isSecret: false },
+    { name: 'GEMINI_API_KEY', isSecret: true },
+    { name: 'GROQ_API_KEY', isSecret: true },
+    { name: 'OPENROUTER_API_KEY', isSecret: true },
+    { name: 'TURNSTILE_ENFORCE', isSecret: false },
+    { name: 'TURNSTILE_ENFORCE_ORDER', isSecret: false },
+    { name: 'UNPAID_QR_AUTOCANCEL_HOURS', isSecret: false },
+    { name: 'PUBLIC_SITE_URL', isSecret: false },
+    { name: 'DIAGNOSTIC_KEY', isSecret: true },
+    { name: 'FACEBOOK_APP_ID', isSecret: false },
+    { name: 'FACEBOOK_APP_SECRET', isSecret: true },
+    { name: 'TRUST_CLOUDFLARE', isSecret: false },
+    { name: 'ENFORCE_CLOUDFLARE_ORIGIN', isSecret: false },
+    { name: 'CLOUDFLARE_ORIGIN_SECRET', isSecret: true },
+    { name: 'SUPABASE_MIRROR_EXTENDED', isSecret: false },
+    { name: 'OWNER_ALERT_EMAIL_ENABLED', isSecret: false },
+    { name: 'OWNER_ALERT_TELEGRAM_ENABLED', isSecret: false },
   ]
 
   for (const spec of featureSpecs) {
     const res = checkVar(spec.name, spec.isSecret)
     results.featureGated.push(res)
+  }
+
+  const rawRedisVal = String(effectiveEnv.REDIS_URL || '').trim()
+  if (isProd && rawRedisVal && /(?:localhost|127\.0\.0\.1)/i.test(rawRedisVal)) {
+    results.warnings.push(
+      '[REDIS LOCALHOST] REDIS_URL đang trỏ về localhost trong khi NODE_ENV=production — server sẽ tự bỏ qua và dùng In-Memory Cache (trên Render nên xóa biến REDIS_URL nếu không dùng Redis Cloud).'
+    )
   }
 
   // Kiểm tra cấu hình Telegram Bot & Webhook (cảnh báo non-fatal nếu thiếu hoặc sai định dạng)
@@ -442,6 +484,20 @@ export function validateEnvironment(env = process.env) {
   if (telegramTokenOk && telegramOwnerStatus === 'THIẾU') {
     results.warnings.push(
       '[TELEGRAM CONFIG] TELEGRAM_OWNER_CHAT_ID chưa cấu hình — thông báo chủ shop qua Telegram sẽ tạm tắt'
+    )
+  }
+
+  const hasTelegramWebhookUrl = Boolean(String(effectiveEnv.TELEGRAM_WEBHOOK_URL || '').trim())
+  const hasTelegramWebhookSecret = Boolean(String(effectiveEnv.TELEGRAM_WEBHOOK_SECRET || '').trim())
+  if ((telegramTokenOk || hasTelegramWebhookUrl) && !hasTelegramWebhookSecret) {
+    results.warnings.push(
+      '[TELEGRAM SECURITY] TELEGRAM_WEBHOOK_SECRET chưa cấu hình — endpoint /api/telegram/webhook sẽ từ chối (fail-closed) khi có webhook nếu không có secret hợp lệ.'
+    )
+  }
+
+  if (String(effectiveEnv.ENFORCE_CLOUDFLARE_ORIGIN || '').trim().toLowerCase() === 'true' && !String(effectiveEnv.CLOUDFLARE_ORIGIN_SECRET || '').trim()) {
+    results.warnings.push(
+      '[CLOUDFLARE ORIGIN] ENFORCE_CLOUDFLARE_ORIGIN=true nhưng thiếu CLOUDFLARE_ORIGIN_SECRET — giữ mở để tránh khóa toàn bộ lưu lượng khi chưa cấu hình header bí mật trên Cloudflare.'
     )
   }
 
@@ -574,7 +630,7 @@ export function printEnvReport(results) {
         : '⚠️ KẾT LUẬN: ĐỦ ĐIỀU KIỆN CHẠY DEV (CÁC TÍNH NĂNG THIẾU KHÓA SẼ TỰ CHUYỂN SANG CHẾ ĐỘ DEGRADED).'
     )
   } else {
-    console.log('✅ KẾT LUẬN: TOÀN BỘ CẤU HÌNH HỢP LỆ VÀ SẴN SÀNG HOẠT ĐỘNG 100%!')
+    console.log('✅ KẾT LUẬN: TOÀN BỘ CẤU HÌNH ĐÃ KIỂM TRA HỢP LỆ!')
   }
   console.log('='.repeat(75) + '\n')
 }

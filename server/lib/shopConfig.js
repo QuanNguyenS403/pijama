@@ -29,9 +29,9 @@ export function isDevelopmentEnv(env = process.env) {
 export function isRenderEnvironment(env = process.env) {
   return Boolean(
     String(env?.RENDER || '').trim() ||
-      String(env?.RENDER_EXTERNAL_URL || '').trim() ||
-      String(env?.RENDER_SERVICE_ID || '').trim() ||
-      String(env?.RENDER_INSTANCE_ID || '').trim()
+    String(env?.RENDER_EXTERNAL_URL || '').trim() ||
+    String(env?.RENDER_SERVICE_ID || '').trim() ||
+    String(env?.RENDER_INSTANCE_ID || '').trim()
   )
 }
 
@@ -57,7 +57,7 @@ export function isManagedOrContainerRuntime(env = process.env) {
   if (env?.CONTAINER || env?.DOCKER_CONTAINER) return true
   try {
     if (fs.existsSync('/.dockerenv')) return true
-  } catch {}
+  } catch { }
   return false
 }
 

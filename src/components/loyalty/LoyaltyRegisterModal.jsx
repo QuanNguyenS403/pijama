@@ -127,6 +127,7 @@ export default function LoyaltyRegisterModal({
         fullName: fullName.trim(),
         verificationId: data.verificationId || '',
         telegramUrl: data.telegramUrl || '',
+        purpose,
       }
       try {
         sessionStorage.setItem('qns_pending_loyalty_verification', JSON.stringify(payload))
@@ -134,6 +135,7 @@ export default function LoyaltyRegisterModal({
 
       // Di chuyển trực tiếp đến trang điền mã xác minh Telegram
       const searchParams = new URLSearchParams({ phone: cleanPhone })
+      if (purpose === 'login') searchParams.set('purpose', 'login')
       if (fullName.trim()) searchParams.set('name', fullName.trim())
       if (data.verificationId) searchParams.set('v', data.verificationId)
       if (data.telegramUrl) searchParams.set('tg', data.telegramUrl)

@@ -29,7 +29,6 @@ import {
   updateAccountProfile,
   linkIdentityToAccount,
   findAccountByIdentity,
-  syncUserToSupabase,
 } from './accountDb.js'
 import {
   sendVerificationCodeEmail,
@@ -64,6 +63,9 @@ import { registerEnterpriseAuthEndpoints } from './enterpriseAuthEndpoints.js'
 import { logSecurityAudit } from './auditLogger.js'
 import { getDb, getCustomerCart, saveCustomerCart, clearCustomerCart } from './accountDb.js'
 import { getMemberByAccountId, getMemberByPhone } from './loyalty/loyaltyDb.js'
+import { getClientIp } from './clientIp.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
+import { notifyOwnerCriticalIssue } from './ownerAlertService.js'
 
 // Rate limiter cho gửi OTP xác minh (chống spam SMS/Email)
 const otpRateLimiter = createRateLimiter({
@@ -189,7 +191,15 @@ export function registerAuthEndpoints(app) {
         })
       }
 
-      // HỢP NHẤT TÀI KHOẢN VÀ BẢO ĐẢM TOÀN VẸN TRONG TRANSACTION
+      if (isSupabaseRestoreDegraded() && !findAccountByEmail(email) && !findAccountByGoogleId(googleSub)) {
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu tài khoản. Vui lòng thử lại sau 15 giây.',
+        })
+      }
+
+      // HỢP NHẤT TÀI KHOẢN VÀ BẢO ĐẢM TOÀN VẸN TRONG TRANSACTION (đã tự enqueue đồng bộ Supabase)
       const { account, userId, isNewAccount, preHijackMitigated, voucher } = upsertUnifiedOAuthAccount({
         provider: 'google',
         subject: googleSub,
@@ -199,16 +209,7 @@ export function registerAuthEndpoints(app) {
         marketingOptIn: Boolean(marketingOptIn),
       })
 
-      syncUserToSupabase({
-        id: userId,
-        email: account.email || email,
-        full_name: account.full_name || customerName,
-        avatar_url: account.avatar_url || avatarUrl,
-        verified: 1,
-        marketing_email_opt_in: Boolean(marketingOptIn) ? 1 : 0,
-      }).catch(() => {})
-
-      const clientIp = req.ip || req.socket?.remoteAddress || '127.0.0.1'
+      const clientIp = getClientIp(req)
       const clientUserAgent = req.headers['user-agent'] || ''
       const timeStr = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 
@@ -378,6 +379,14 @@ export function registerAuthEndpoints(app) {
         })
       }
 
+      if (isSupabaseRestoreDegraded() && !findAccountByFacebookId(facebookSub) && !(email && findAccountByEmail(email))) {
+        return res.status(503).json({
+          success: false,
+          code: 'STORAGE_RESTORE_DEGRADED',
+          error: 'Hệ thống đang đồng bộ lại dữ liệu tài khoản. Vui lòng thử lại sau 15 giây.',
+        })
+      }
+
       // HỢP NHẤT TÀI KHOẢN VÀ BẢO ĐẢM TOÀN VẸN TRONG TRANSACTION
       const { account, userId, isNewAccount, preHijackMitigated, voucher } = upsertUnifiedOAuthAccount({
         provider: 'facebook',
@@ -388,7 +397,7 @@ export function registerAuthEndpoints(app) {
         marketingOptIn: Boolean(marketingOptIn),
       })
 
-      const clientIp = req.ip || req.socket?.remoteAddress || '127.0.0.1'
+      const clientIp = getClientIp(req)
       const clientUserAgent = req.headers['user-agent'] || ''
 
       // Gửi email chào mừng nếu có email và là tài khoản mới
@@ -591,7 +600,7 @@ export function registerAuthEndpoints(app) {
       createCustomerSession({
         accountId: account.id,
         token: sessionToken,
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'] || '',
       })
 
@@ -659,7 +668,7 @@ export function registerAuthEndpoints(app) {
         targetType,
         code,
         ttlMinutes: 10,
-        ip: req.ip,
+        ip: getClientIp(req),
       })
 
       if (isPhone) {
@@ -992,7 +1001,7 @@ export function registerAuthEndpoints(app) {
         targetType: 'email',
         code,
         ttlMinutes: 10,
-        ip: req.ip,
+        ip: getClientIp(req),
       })
 
       await sendVerificationCodeEmail({
@@ -1120,7 +1129,7 @@ export function registerAuthEndpoints(app) {
           userId: 'admin',
           action: 'ADMIN_BROADCAST_SEND',
           status: 'SUCCESS',
-          ip: req.ip,
+          ip: getClientIp(req),
           userAgent: req.headers['user-agent'],
           details: { subject: subject.trim(), broadcastType, recipientsCount: 0 },
         })
@@ -1156,6 +1165,15 @@ export function registerAuthEndpoints(app) {
         }
       }
 
+      if (failedCount > 0 && failedCount >= sentCount) {
+        notifyOwnerCriticalIssue({
+          key: 'bulk_email_failure',
+          title: 'Gửi email broadcast gặp tỷ lệ lỗi cao',
+          message: `Đã gửi: ${sentCount}, thất bại: ${failedCount}/${audience.length}. Hãy kiểm tra GAS/Resend quota.`,
+          severity: 'HIGH',
+        }).catch(() => {})
+      }
+
       createBroadcastLog({
         subject: subject.trim(),
         content: contentHtml.trim(),
@@ -1167,7 +1185,7 @@ export function registerAuthEndpoints(app) {
         userId: 'admin',
         action: 'ADMIN_BROADCAST_SEND',
         status: 'SUCCESS',
-        ip: req.ip,
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'],
         details: {
           subject: subject.trim(),

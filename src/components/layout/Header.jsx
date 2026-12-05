@@ -6,6 +6,7 @@ import { useCart } from '../../hooks/useCart'
 import WishlistDrawer from '../ui/WishlistDrawer'
 import OrdersHistoryDrawer from '../ui/OrdersHistoryDrawer'
 import { getSavedOrders } from '../../lib/orderSync'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 import { smoothScrollTo } from '../../lib/smoothScroll'
 
 export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrdersDrawer }) {
@@ -227,7 +228,7 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
                 className="absolute inset-y-0 w-1/4 sm:w-1/5 bg-gradient-to-r from-transparent via-white/85 to-transparent pointer-events-none animate-gold-shimmer"
               />
               <div className="relative z-10 flex items-center justify-center gap-2 text-white font-sans tracking-[0.16em] sm:tracking-[0.22em] uppercase text-xs sm:text-[13px] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
-                <span>Freeship với đơn hàng trên 500k</span>
+                <span>Freeship đơn từ {Number(FREE_SHIP_THRESHOLD).toLocaleString('vi-VN')}đ</span>
               </div>
             </div>
           </div>

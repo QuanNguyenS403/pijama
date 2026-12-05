@@ -9,6 +9,15 @@ const __dirname = path.dirname(__filename)
 dotenv.config({ path: path.resolve(__dirname, '../.env') })
 
 async function main() {
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.error('🛑 [SAFETY GUARD] Từ chối chạy test-supabase.js trong môi trường Production / Render.')
+    process.exit(1)
+  }
+  if (!process.argv.includes('--confirm') && process.env.CONFIRM_RUN_DEV_SCRIPT !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Script kết nối Supabase thật. Truyền thêm --confirm (hoặc CONFIRM_RUN_DEV_SCRIPT=true) để chạy.')
+    process.exit(1)
+  }
+
   console.log('===========================================================')
   console.log('⚡ KIỂM TRA KẾT NỐI SUPABASE CLOUD DATABASE (QuanNguyenS)')
   console.log('===========================================================\n')
@@ -18,8 +27,8 @@ async function main() {
   const anonKey = process.env.SUPABASE_ANON_KEY
 
   console.log(`📍 SUPABASE_URL: ${url ? (url.includes('[project]') ? '⚠️ Đang là placeholder [project]' : url) : '❌ Chưa cấu hình'}`)
-  console.log(`🔑 SERVICE_ROLE_KEY: ${serviceKey ? (serviceKey.includes('eyJ...') ? '⚠️ Đang là placeholder eyJ...' : '✅ Đã nhập key (' + serviceKey.slice(0, 12) + '...)') : '❌ Chưa cấu hình'}`)
-  console.log(`🔑 ANON_KEY: ${anonKey ? (anonKey.includes('eyJ...') ? '⚠️ Đang là placeholder eyJ...' : '✅ Đã nhập key (' + anonKey.slice(0, 12) + '...)') : '❌ Chưa cấu hình'}\n`)
+  console.log(`🔑 SERVICE_ROLE_KEY: ${serviceKey ? (serviceKey.includes('eyJ...') ? '⚠️ Đang là placeholder eyJ...' : '✅ Đã nhập key (độ dài ' + serviceKey.length + ' ký tự, đã che)') : '❌ Chưa cấu hình'}`)
+  console.log(`🔑 ANON_KEY: ${anonKey ? (anonKey.includes('eyJ...') ? '⚠️ Đang là placeholder eyJ...' : '✅ Đã nhập key (độ dài ' + anonKey.length + ' ký tự, đã che)') : '❌ Chưa cấu hình'}\n`)
 
   if (!isSupabaseConfigured()) {
     console.log('❌ Supabase chưa được cấu hình khóa thật trong file .env!')

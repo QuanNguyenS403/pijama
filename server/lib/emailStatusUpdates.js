@@ -3,40 +3,53 @@
 
 import { transporter } from './emailConfig.js'
 
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+
 const vnd = (n) => Number(n).toLocaleString('vi-VN') + 'đ'
+
+const FONT_HEADING = "'Google Sans', Roboto, Arial, sans-serif"
+const FONT_BODY = "Roboto, Arial, sans-serif"
+const GOOGLE_FONTS_LINK = `<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">`
 
 // ── CSS dùng chung ────────────────────────────────────
 const baseStyles = `
+${GOOGLE_FONTS_LINK}
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Inter',Arial,sans-serif; background:#F5F0E8; color:#3A3535; }
+  body { font-family:${FONT_BODY}; background:#F5F0E8; color:#3A3535; }
   .wrap { max-width:600px; margin:20px auto; background:#fff; border:1px solid #D9CFC4; }
   .header { background:#7B2D3E; padding:28px 40px; text-align:center; }
-  .logo   { font-family:Georgia,serif; font-size:26px; font-weight:bold; color:#F5F0E8; letter-spacing:3px; }
-  .tag    { font-size:10px; color:rgba(245,240,232,.65); letter-spacing:2.5px; text-transform:uppercase; margin-top:5px; }
+  .logo   { font-family:${FONT_HEADING}; font-size:26px; font-weight:700; color:#F5F0E8; letter-spacing:2px; }
+  .tag    { font-family:${FONT_BODY}; font-size:10px; color:rgba(245,240,232,.65); letter-spacing:2.5px; text-transform:uppercase; margin-top:5px; }
   .body   { padding:32px 40px; }
-  .greeting { font-family:Georgia,serif; font-size:19px; margin-bottom:14px; }
-  .intro  { font-size:14px; line-height:1.75; color:#5A5050; margin-bottom:24px; }
-  .sec-label { font-size:9px; font-weight:500; letter-spacing:2.5px; text-transform:uppercase; color:#7A6E6E; border-bottom:1px solid #D9CFC4; padding-bottom:7px; margin-bottom:16px; }
+  .greeting { font-family:${FONT_HEADING}; font-size:19px; font-weight:700; margin-bottom:14px; }
+  .intro  { font-family:${FONT_BODY}; font-size:14px; line-height:1.75; color:#5A5050; margin-bottom:24px; }
+  .sec-label { font-family:${FONT_HEADING}; font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#7A6E6E; border-bottom:1px solid #D9CFC4; padding-bottom:7px; margin-bottom:16px; }
   .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; background:#F5F0E8; padding:18px; margin-bottom:24px; }
-  .info-label { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:#7A6E6E; display:block; margin-bottom:3px; }
-  .info-value { font-size:13px; font-weight:500; color:#3A3535; }
-  .items-table { width:100%; border-collapse:collapse; margin-bottom:20px; font-size:13px; }
+  .info-label { font-family:${FONT_BODY}; font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:#7A6E6E; display:block; margin-bottom:3px; }
+  .info-value { font-family:${FONT_BODY}; font-size:13px; font-weight:500; color:#3A3535; }
+  .items-table { width:100%; border-collapse:collapse; margin-bottom:20px; font-size:13px; font-family:${FONT_BODY}; }
   .items-table thead tr { background:#7B2D3E; }
-  .items-table th { color:#F5F0E8; font-size:9px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; padding:9px 12px; text-align:left; }
-  .items-table td { padding:11px 12px; border-bottom:1px solid #EDE8DF; color:#3A3535; }
+  .items-table th { color:#F5F0E8; font-family:${FONT_HEADING}; font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:9px 12px; text-align:left; }
+  .items-table td { padding:11px 12px; border-bottom:1px solid #EDE8DF; color:#3A3535; font-family:${FONT_BODY}; }
   .items-table tr:nth-child(even) td { background:#FAF7F3; }
-  .td-price { font-family:Georgia,serif; font-size:14px; color:#7B2D3E; font-weight:bold; text-align:right; }
+  .td-price { font-family:${FONT_BODY}; font-size:14px; color:#7B2D3E; font-weight:700; text-align:right; }
   .notice { border-left:3px solid #C9A87C; background:#FFF9F0; padding:14px 18px; margin-bottom:24px; }
-  .notice-title { font-size:13px; font-weight:500; color:#7B2D3E; margin-bottom:6px; }
-  .notice-text { font-size:13px; line-height:1.7; }
+  .notice-title { font-family:${FONT_HEADING}; font-size:13px; font-weight:700; color:#7B2D3E; margin-bottom:6px; }
+  .notice-text { font-family:${FONT_BODY}; font-size:13px; line-height:1.7; }
   .contact { text-align:center; border-top:1px solid #D9CFC4; padding-top:22px; margin-top:8px; }
-  .contact p { font-size:13px; color:#7A6E6E; margin-bottom:10px; }
-  .contact a { color:#7B2D3E; text-decoration:none; font-size:13px; margin:0 10px; }
+  .contact p { font-family:${FONT_BODY}; font-size:13px; color:#7A6E6E; margin-bottom:10px; }
+  .contact a { font-family:${FONT_BODY}; color:#7B2D3E; text-decoration:none; font-size:13px; margin:0 10px; font-weight:700; }
   .footer { background:#3A3535; padding:22px 40px; text-align:center; }
-  .footer-logo { font-family:Georgia,serif; font-size:17px; color:#F5F0E8; letter-spacing:2px; }
-  .footer-tag  { font-size:9px; color:rgba(245,240,232,.5); letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
-  .footer-info { font-size:11px; color:rgba(245,240,232,.55); margin-top:10px; line-height:1.9; }
+  .footer-logo { font-family:${FONT_HEADING}; font-size:17px; font-weight:700; color:#F5F0E8; letter-spacing:2px; }
+  .footer-tag  { font-family:${FONT_BODY}; font-size:9px; color:rgba(245,240,232,.5); letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+  .footer-info { font-family:${FONT_BODY}; font-size:11px; color:rgba(245,240,232,.55); margin-top:10px; line-height:1.9; }
 </style>
 `
 
@@ -92,18 +105,13 @@ export const sendConfirmedEmail = async (order) => {
 
   <!-- Banner xanh dương — shop đang xử lý -->
   <div style="background:#E3F2FD;padding:22px 40px;text-align:center;border-left:4px solid #1565C0">
-    <div style="font-size:40px">📦</div>
-    <div style="font-family:Georgia,serif;font-size:20px;color:#1565C0;margin-top:8px">
+    <div style="display:inline-block;background:#1565C0;color:#fff;font-family:${FONT_HEADING};font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 16px;">ĐÃ XÁC NHẬN — ĐANG CHUẨN BỊ HÀNG</div>
+    <div style="font-family:${FONT_HEADING};font-size:20px;font-weight:700;color:#1565C0;margin-top:10px">
       Đơn hàng đã được xác nhận!
     </div>
-    <div style="font-size:13px;color:#555;margin-top:5px">
+    <div style="font-family:${FONT_BODY};font-size:13px;color:#555;margin-top:5px">
       Chúng tôi đang chuẩn bị hàng cho bạn.
     </div>
-    <div style="
-      display:inline-block;background:#1565C0;color:#fff;
-      font-size:10px;font-weight:500;letter-spacing:1.5px;
-      text-transform:uppercase;padding:5px 16px;margin-top:10px
-    ">📦 ĐANG CHUẨN BỊ HÀNG</div>
   </div>
 
   <div class="body">
@@ -127,11 +135,11 @@ export const sendConfirmedEmail = async (order) => {
       </div>
       <div>
         <span class="info-label">Trạng thái</span>
-        <span class="info-value" style="color:#1565C0">📦 Đang chuẩn bị</span>
+        <span class="info-value" style="color:#1565C0">Đã xác nhận — Đang chuẩn bị</span>
       </div>
       <div>
         <span class="info-label">Tổng tiền</span>
-        <span class="info-value" style="color:#7B2D3E;font-family:Georgia,serif;font-size:15px">
+        <span class="info-value" style="color:#7B2D3E;font-family:${FONT_BODY};font-weight:700;font-size:15px">
           ${vnd(order.total)}
         </span>
       </div>
@@ -140,24 +148,24 @@ export const sendConfirmedEmail = async (order) => {
     ${renderItemsTable(order.items)}
 
     <div class="notice">
-      <div class="notice-title">⏱️ Thời gian giao hàng dự kiến</div>
+      <div class="notice-title">Thời gian giao hàng dự kiến</div>
       <div class="notice-text">
-        Bạn sẽ nhận được hàng trong <strong>2–4 ngày làm việc</strong>.
-        Chúng tôi sẽ gửi email có mã vận đơn ngay khi hàng được giao cho shipper.
+        Bạn sẽ nhận được hàng trong <strong>${order.hasPreOrder ? '7–10 ngày làm việc (Đơn có sản phẩm Đặt Trước)' : '2–4 ngày làm việc'}</strong>.
+        Chúng tôi sẽ gửi email có mã vận đơn ngay khi hàng được giao cho đơn vị vận chuyển.
       </div>
     </div>
 
     <p class="sec-label">Địa chỉ giao hàng</p>
-    <div style="background:#F5F0E8;padding:16px 18px;margin-bottom:24px;font-size:13px;line-height:1.8">
+    <div style="background:#F5F0E8;padding:16px 18px;margin-bottom:24px;font-family:${FONT_BODY};font-size:13px;line-height:1.8">
       <strong>${order.customer.fullName}</strong><br>
-      📞 ${order.customer.phone}<br>
-      📍 ${order.shipping.fullAddress}
+      SĐT: ${order.customer.phone}<br>
+      Địa chỉ: ${order.shipping.fullAddress}
     </div>
 
     <div class="contact">
       <p>Câu hỏi về đơn hàng? Liên hệ ngay:</p>
-      <a href="tel:0973486218">📞 0973 486 218</a>
-      <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
+      <a href="tel:0973486218">Hotline: 0973 486 218</a>
+      <a href="mailto:quannguyens403@gmail.com">Email hỗ trợ</a>
     </div>
   </div>
   ${renderFooter()}
@@ -167,7 +175,7 @@ export const sendConfirmedEmail = async (order) => {
   await transporter.sendMail({
     from:    `"QuanNguyenS" <${process.env.GMAIL_USER}>`,
     to:      order.customer.email,
-    subject: `📦 QuanNguyenS — Đơn hàng #${order.orderId} đã được xác nhận`,
+    subject: `QuanNguyenS — Đơn hàng #${order.orderId} đã được xác nhận`,
     html,
   })
   console.log(`✅ Email CONFIRMED → ${order.customer.email}`)
@@ -196,18 +204,13 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
 
   <!-- Banner cam — hàng đang di chuyển -->
   <div style="background:#FFF3E0;padding:22px 40px;text-align:center;border-left:4px solid #E65100">
-    <div style="font-size:44px">🚚</div>
-    <div style="font-family:Georgia,serif;font-size:22px;color:#E65100;margin-top:8px">
+    <div style="display:inline-block;background:#E65100;color:#fff;font-family:${FONT_HEADING};font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 16px;">ĐANG GIAO HÀNG</div>
+    <div style="font-family:${FONT_HEADING};font-size:22px;font-weight:700;color:#E65100;margin-top:10px">
       Đơn hàng đang trên đường đến!
     </div>
-    <div style="font-size:13px;color:#555;margin-top:5px">
+    <div style="font-family:${FONT_BODY};font-size:13px;color:#555;margin-top:5px">
       Hàng đã được bàn giao cho đơn vị vận chuyển ${carrierName}.
     </div>
-    <div style="
-      display:inline-block;background:#E65100;color:#fff;
-      font-size:10px;font-weight:500;letter-spacing:1.5px;
-      text-transform:uppercase;padding:5px 16px;margin-top:10px
-    ">🚚 ĐANG GIAO HÀNG</div>
   </div>
 
   <div class="body">
@@ -228,14 +231,14 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
                   color:rgba(245,240,232,.7);margin-bottom:8px">
         Mã vận đơn · ${carrierName}
       </div>
-      <div style="font-family:Georgia,serif;font-size:24px;font-weight:bold;
+      <div style="font-family:${FONT_BODY};font-size:24px;font-weight:700;
                   letter-spacing:3px">
         ${trackingNumber}
       </div>
       <div style="margin-top:12px">
         <a href="${trackingUrl}" target="_blank"
-           style="display:inline-block;background:#F5F0E8;color:#7B2D3E;font-size:12px;font-weight:bold;padding:9px 20px;text-decoration:none;border-radius:2px">
-          🔍 Tra cứu hành trình trên ${carrierName} →
+           style="display:inline-block;background:#F5F0E8;color:#7B2D3E;font-family:${FONT_HEADING};font-size:12px;font-weight:700;padding:9px 20px;text-decoration:none;border-radius:2px">
+          Tra cứu hành trình trên ${carrierName} →
         </a>
       </div>
       <div style="font-size:11px;color:rgba(245,240,232,.6);margin-top:8px">
@@ -251,7 +254,7 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
       </div>
       <div>
         <span class="info-label">Trạng thái</span>
-        <span class="info-value" style="color:#E65100">🚚 Đang giao hàng</span>
+        <span class="info-value" style="color:#E65100">Đang giao hàng</span>
       </div>
       <div>
         <span class="info-label">Phương thức TT</span>
@@ -259,7 +262,7 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
       </div>
       <div>
         <span class="info-label">Tổng tiền</span>
-        <span class="info-value" style="color:#7B2D3E;font-family:Georgia,serif;font-size:15px">
+        <span class="info-value" style="color:#7B2D3E;font-family:${FONT_BODY};font-weight:700;font-size:15px">
           ${vnd(order.total)}
         </span>
       </div>
@@ -268,7 +271,7 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
     ${renderItemsTable(order.items)}
 
     <div class="notice">
-      <div class="notice-title">📋 Lưu ý khi nhận hàng</div>
+      <div class="notice-title">Lưu ý khi nhận hàng</div>
       <div class="notice-text">
         ${order.payment.method === 'COD'
           ? `• Chuẩn bị <strong>${vnd(order.total)}</strong> bằng tiền mặt để thanh toán khi nhận<br>`
@@ -280,16 +283,16 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
     </div>
 
     <p class="sec-label">Giao hàng đến</p>
-    <div style="background:#F5F0E8;padding:16px 18px;margin-bottom:24px;font-size:13px;line-height:1.8">
+    <div style="background:#F5F0E8;padding:16px 18px;margin-bottom:24px;font-family:${FONT_BODY};font-size:13px;line-height:1.8">
       <strong>${order.customer.fullName}</strong><br>
-      📞 ${order.customer.phone}<br>
-      📍 ${order.shipping.fullAddress}
+      SĐT: ${order.customer.phone}<br>
+      Địa chỉ: ${order.shipping.fullAddress}
     </div>
 
     <div class="contact">
       <p>Cần hỗ trợ về đơn hàng đang giao?</p>
-      <a href="tel:0973486218">📞 0973 486 218</a>
-      <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
+      <a href="tel:0973486218">Hotline: 0973 486 218</a>
+      <a href="mailto:quannguyens403@gmail.com">Email hỗ trợ</a>
     </div>
   </div>
   ${renderFooter()}
@@ -299,7 +302,7 @@ export const sendShippedEmail = async (order, { trackingNumber } = {}) => {
   await transporter.sendMail({
     from:    `"QuanNguyenS" <${process.env.GMAIL_USER}>`,
     to:      order.customer.email,
-    subject: `🚚 QuanNguyenS — Đơn hàng #${order.orderId} đang trên đường giao`,
+    subject: `QuanNguyenS — Đơn hàng #${order.orderId} đang trên đường giao`,
     html,
   })
   console.log(`✅ Email SHIPPED → ${order.customer.email}`)
@@ -317,11 +320,11 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
 
   <!-- Banner xám nhạt — thông báo hủy -->
   <div style="background:#FAFAFA;padding:22px 40px;text-align:center;border-left:4px solid #757575">
-    <div style="font-size:36px">❌</div>
-    <div style="font-family:Georgia,serif;font-size:20px;color:#424242;margin-top:8px">
+    <div style="display:inline-block;background:#757575;color:#fff;font-family:${FONT_HEADING};font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 16px;">ĐÃ HỦY ĐƠN</div>
+    <div style="font-family:${FONT_HEADING};font-size:20px;font-weight:700;color:#424242;margin-top:10px">
       Đơn hàng đã được hủy
     </div>
-    <div style="font-size:13px;color:#757575;margin-top:5px">
+    <div style="font-family:${FONT_BODY};font-size:13px;color:#757575;margin-top:5px">
       Mã đơn: <strong>${order.orderId}</strong>
     </div>
   </div>
@@ -337,8 +340,8 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
     <!-- Lý do hủy -->
     ${reason ? `
     <div class="notice" style="border-color:#757575;background:#F5F5F5">
-      <div class="notice-title" style="color:#424242">📋 Lý do hủy đơn</div>
-      <div class="notice-text" style="color:#616161">${reason}</div>
+      <div class="notice-title" style="color:#424242">Lý do hủy đơn</div>
+      <div class="notice-text" style="color:#616161">${escapeHtml(reason)}</div>
     </div>` : ''}
 
     <!-- Đơn hàng đã hủy -->
@@ -354,7 +357,7 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
       </div>
       <div>
         <span class="info-label">Trạng thái</span>
-        <span class="info-value" style="color:#757575">❌ Đã hủy</span>
+        <span class="info-value" style="color:#757575">Đã hủy</span>
       </div>
       <div>
         <span class="info-label">Tổng tiền</span>
@@ -369,11 +372,11 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
     <!-- Hoàn tiền (nếu đã TT) -->
     ${order.payment.method !== 'COD' ? `
     <div class="notice" style="border-color:#2E7D32;background:#F1F8F1">
-      <div class="notice-title" style="color:#2E7D32">💳 Thông tin hoàn tiền</div>
+      <div class="notice-title" style="color:#2E7D32">Thông tin hoàn tiền</div>
       <div class="notice-text">
-        Vì bạn đã thanh toán qua <strong>${order.payment.methodLabel}</strong>,
+        Nếu bạn đã thanh toán qua <strong>${order.payment.methodLabel}</strong>,
         số tiền <strong>${vnd(order.total)}</strong> sẽ được hoàn lại
-        trong vòng <strong>3–7 ngày làm việc</strong> tùy theo ngân hàng/ví của bạn.
+        trong vòng <strong>3–7 ngày làm việc</strong> tùy theo ngân hàng của bạn.
         <br><br>
         Nếu sau 7 ngày chưa nhận được — vui lòng liên hệ: <strong>0973 486 218</strong>
       </div>
@@ -384,17 +387,17 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
       background:#EDD9D0;padding:20px 24px;
       margin-bottom:24px;text-align:center
     ">
-      <div style="font-family:Georgia,serif;font-size:16px;color:#3A3535;margin-bottom:8px">
+      <div style="font-family:${FONT_HEADING};font-size:16px;font-weight:700;color:#3A3535;margin-bottom:8px">
         Bạn vẫn muốn sở hữu sản phẩm này?
       </div>
-      <div style="font-size:13px;color:#7A6E6E;margin-bottom:14px">
+      <div style="font-family:${FONT_BODY};font-size:13px;color:#7A6E6E;margin-bottom:14px">
         Kho hàng của chúng tôi luôn được cập nhật. Đặt lại bất cứ lúc nào!
       </div>
-      <a href="${process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://quannguyens.com'}/bo-suu-tap"
+      <a href="${process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://quannguyens.com'}/"
          style="
            display:inline-block;
            background:#7B2D3E;color:#F5F0E8;
-           font-size:11px;font-weight:500;
+           font-family:${FONT_HEADING};font-size:11px;font-weight:700;
            text-transform:uppercase;letter-spacing:1.5px;
            padding:12px 28px;text-decoration:none;
          ">
@@ -404,8 +407,8 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
 
     <div class="contact">
       <p>Thắc mắc về việc hủy đơn? Liên hệ chúng tôi:</p>
-      <a href="tel:0973486218">📞 0973 486 218</a>
-      <a href="mailto:quannguyens403@gmail.com">✉️ Email</a>
+      <a href="tel:0973486218">Hotline: 0973 486 218</a>
+      <a href="mailto:quannguyens403@gmail.com">Email hỗ trợ</a>
     </div>
   </div>
   ${renderFooter()}
@@ -415,7 +418,7 @@ export const sendCancelledEmail = async (order, { reason } = {}) => {
   await transporter.sendMail({
     from:    `"QuanNguyenS" <${process.env.GMAIL_USER}>`,
     to:      order.customer.email,
-    subject: `❌ QuanNguyenS — Đơn hàng #${order.orderId} đã được hủy`,
+    subject: `QuanNguyenS — Đơn hàng #${order.orderId} đã được hủy`,
     html,
   })
   console.log(`✅ Email CANCELLED → ${order.customer.email}`)

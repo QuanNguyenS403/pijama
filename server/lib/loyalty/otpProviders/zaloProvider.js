@@ -1,5 +1,6 @@
 // server/lib/loyalty/otpProviders/zaloProvider.js
 import { normalizeVietnamesePhone } from '../../smsService.js'
+import { fetchWithResilience } from '../../httpClient.js'
 
 function toZaloPhone(phone) {
   const normalized = normalizeVietnamesePhone(phone)
@@ -40,7 +41,10 @@ export async function sendZaloOtp({ phone, code, ttlMinutes = 5 }) {
   const trackingId = `qns_otp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
 
   try {
-    const res = await fetch('https://business.openapi.zalo.me/message/template', {
+    const res = await fetchWithResilience('https://business.openapi.zalo.me/message/template', {
+      provider: 'zalo_zns',
+      timeoutMs: 6000,
+      retries: 0,
       method: 'POST',
       headers: {
         'access_token': token,

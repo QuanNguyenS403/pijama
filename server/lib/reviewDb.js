@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { getDb } from './accountDb.js'
+import { getDb, mirrorExtendedRow } from './accountDb.js'
 import { seedInitialReviews } from './seedReviews.js'
 
 /**
@@ -221,7 +221,33 @@ export function createReview({
     }
   }
 
+  if (source !== 'sample') mirrorReviewToSupabase(reviewId, database)
+
   return getReviewById(reviewId, database)
+}
+
+/**
+ * Mirror review (source != sample) + photos to Supabase (opt-in SUPABASE_MIRROR_EXTENDED). Never throws.
+ */
+function mirrorReviewToSupabase(reviewId, database) {
+  try {
+    const row = database.prepare('SELECT * FROM product_reviews WHERE id = ?').get(reviewId)
+    if (!row || row.source === 'sample') return
+    mirrorExtendedRow({ table: 'product_reviews', row, onConflict: 'id', key: row.id })
+    const photos = database
+      .prepare('SELECT id, review_id, photo_url, created_at FROM review_photos WHERE review_id = ? ORDER BY created_at ASC, id ASC')
+      .all(reviewId)
+    photos.forEach((p, idx) => {
+      mirrorExtendedRow({
+        table: 'review_photos',
+        row: { id: p.id, review_id: p.review_id, url: p.photo_url, sort_order: idx, created_at: p.created_at },
+        onConflict: 'id',
+        key: p.id,
+      })
+    })
+  } catch (err) {
+    console.warn('[REVIEWS] Supabase mirror failed:', err?.message || err)
+  }
 }
 
 /**
@@ -448,6 +474,7 @@ export function moderateReview(reviewId, { status, rejectReason = null }, databa
     WHERE id = ?
   `)
   const result = stmt.run(status, rejectReason, now, reviewId)
+  if (result.changes > 0) mirrorReviewToSupabase(reviewId, database)
   return result.changes > 0
 }
 
@@ -463,6 +490,7 @@ export function replyToReview(reviewId, shopReply, database = getDb()) {
     WHERE id = ?
   `)
   const result = stmt.run(shopReply, now, reviewId)
+  if (result.changes > 0) mirrorReviewToSupabase(reviewId, database)
   return result.changes > 0
 }
 

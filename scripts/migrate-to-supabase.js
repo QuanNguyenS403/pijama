@@ -4,6 +4,7 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { isSupabaseConfigured, getSupabase } from '../server/lib/supabaseClient.js'
 import { getDb } from '../server/lib/accountDb.js'
+import { isSyntheticTestOrderId } from '../server/lib/orderPersistence.js'
 import { loadEnvironment } from '../server/lib/envCheck.js'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -13,6 +14,15 @@ const __dirname = path.dirname(__filename)
 loadEnvironment(path.resolve(__dirname, '..'))
 
 async function migrateData() {
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.error('🛑 [SAFETY GUARD] Từ chối chạy migrate-to-supabase.js trong môi trường Production / Render.')
+    process.exit(1)
+  }
+  if (!process.argv.includes('--confirm') && process.env.CONFIRM_MIGRATE_TO_SUPABASE !== 'true') {
+    console.error('🛑 [SAFETY GUARD] Script ghi đè/upsert dữ liệu lên Supabase thật. Truyền thêm --confirm (hoặc CONFIRM_MIGRATE_TO_SUPABASE=true) để chạy.')
+    process.exit(1)
+  }
+
   console.log('===========================================================')
   console.log('🚀 ĐỒNG BỘ DỮ LIỆU TỪ SQLITE / DISK LÊN SUPABASE CLOUD')
   console.log('===========================================================\n')
@@ -35,7 +45,7 @@ async function migrateData() {
       const { error } = await client.from('users').upsert(
         localUsers.map((u) => ({
           id: u.id,
-          email: u.email,
+          email: u.email ? String(u.email).trim().toLowerCase() : null,
           password_hash: u.password_hash,
           full_name: u.full_name,
           avatar_url: u.avatar_url,
@@ -69,13 +79,19 @@ async function migrateData() {
         localVouchers.map((v) => ({
           code: v.code,
           account_id: v.account_id,
-          discount_percent: v.discount_percent || 10,
-          freeship: v.freeship !== undefined ? v.freeship : 1,
+          discount_percent: Number(v.discount_percent ?? 10),
+          freeship: v.free_shipping !== undefined ? v.free_shipping : (v.freeship !== undefined ? v.freeship : 1),
           single_use: v.single_use !== undefined ? v.single_use : 1,
           used: v.used || 0,
           used_at: v.used_at,
           order_id: v.order_id,
           created_at: v.created_at || new Date().toISOString(),
+          kind: v.kind || 'percent',
+          discount_amount: Number(v.discount_amount ?? 0),
+          min_subtotal: Number(v.min_subtotal ?? 0),
+          expires_at: v.expires_at || null,
+          member_id: v.member_id || null,
+          source: v.source || 'welcome',
         })),
         { onConflict: 'code' }
       )
@@ -98,26 +114,40 @@ async function migrateData() {
       console.log(`   Tìm thấy ${rawOrders.length} đơn hàng trong disk.`)
 
       if (rawOrders.length > 0) {
-        const payload = rawOrders.map((o) => ({
-          id: o.orderId || o.id,
-          order_id: o.orderId || o.id,
-          customer_name: o.customer?.fullName || o.customerName || 'Khách hàng',
-          customer_phone: o.customer?.phone || o.customerPhone || '',
-          customer_email: o.customer?.email || o.customerEmail || null,
-          shipping_address: typeof o.shippingAddress === 'string' ? o.shippingAddress : JSON.stringify(o.shippingAddress || {}),
-          items: o.items || [],
-          subtotal: o.subtotal || o.total || 0,
-          discount_amount: o.discountAmount || 0,
-          shipping_fee: o.shippingFee || 0,
-          total: o.total || 0,
-          payment_method: o.paymentMethod || 'COD',
-          payment_status: o.paymentStatus || 'PENDING',
-          order_status: o.status || 'PENDING',
-          tracking_code: o.trackingCode || null,
-          notes: o.notes || '',
-          created_at: o.createdAt || new Date().toISOString(),
-          updated_at: o.updatedAt || new Date().toISOString(),
-        }))
+        const payload = rawOrders
+          .filter((o) => !isSyntheticTestOrderId(o?.orderId || o?.id))
+          .map((o) => {
+            const { paymentProofBackup: _omitProof, ...safeRawOrder } = o
+            const id = o.orderId || o.id
+            return {
+              id,
+              order_id: id,
+              customer_name: o.customer?.fullName || o.customerName || 'Khách hàng',
+              customer_phone: o.customer?.phone || o.customerPhone || '',
+              customer_email: o.customer?.email || o.customerEmail || null,
+              shipping_address:
+                (typeof o.shippingAddress === 'string' && o.shippingAddress.trim()) ||
+                o.shipping?.fullAddress ||
+                JSON.stringify(o.shipping || o.shippingAddress || {}),
+              items: o.items || [],
+              subtotal: o.subtotal ?? o.total ?? 0,
+              discount_amount: o.discount ?? o.discountAmount ?? 0,
+              shipping_fee: o.shippingFee || 0,
+              total: o.total || 0,
+              payment_method: o.payment?.method || o.paymentMethod || 'COD',
+              payment_status: o.payment?.status || o.paymentStatus || 'PENDING',
+              order_status: o.status || 'PENDING',
+              tracking_code: o.trackingCode || null,
+              notes: o.note ?? o.notes ?? '',
+              metadata: {
+                voucherCode: o.voucherCode || null,
+                deliveryOption: o.deliveryOption || 'COMBINED',
+                rawOrder: safeRawOrder,
+              },
+              created_at: o.createdAt || new Date().toISOString(),
+              updated_at: o.updatedAt || new Date().toISOString(),
+            }
+          })
 
         const { error } = await client.from('orders').upsert(payload, { onConflict: 'id' })
         if (error) throw error

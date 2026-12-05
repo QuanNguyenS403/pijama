@@ -6,7 +6,7 @@
  */
 
 import { products } from '../../../src/data/products.js'
-import { policiesData } from '../../../src/data/policies.js'
+import { LOYALTY_TIERS, TIER_ORDER, LOYALTY_RULES } from '../loyalty/loyaltyConfig.js'
 
 // Hàm chuẩn hóa chuỗi tiếng Việt: bỏ dấu, chuyển chữ thường để so khớp
 export function removeVietnameseTones(str) {
@@ -122,29 +122,26 @@ function buildKnowledgeChunks() {
     topic: 'shipping',
     title: 'Chính sách Vận chuyển & Giao hàng',
     text: [
-      'Miễn phí vận chuyển (Freeship) toàn quốc cho tất cả đơn hàng từ 500.000đ trở lên.',
-      'Đơn hàng dưới 500.000đ áp dụng phí vận chuyển tiêu chuẩn 30.000đ toàn quốc.',
-      'Thời gian giao hàng tiêu chuẩn: Nội thành Hà Nội từ 1–2 ngày làm việc; Các tỉnh thành khác từ 2–4 ngày làm việc.',
-      'Sản phẩm đặt may thủ công (Pre-order): Thời gian hoàn thiện và giao hàng dự kiến 7–10 ngày làm việc.',
-      'Đồng kiểm COD: Quý khách được quyền kiểm tra niêm phong kiện hàng bên ngoài cùng nhân viên bưu tá trước khi thanh toán.',
-      'Khung giờ chỉnh sửa đơn: Quý khách có 1 giờ kể từ khi đặt hàng để liên hệ chỉnh sửa địa chỉ, số điện thoại hoặc mẫu mã.',
+      'Miễn phí vận chuyển (Freeship) toàn quốc cho đơn hàng có tạm tính từ 500.000đ trở lên (tính theo tạm tính trước giảm giá).',
+      'Đơn hàng có tạm tính dưới 500.000đ áp dụng phí vận chuyển tiêu chuẩn 30.000đ toàn quốc.',
+      'Thời gian giao hàng dự kiến: Hàng có sẵn giao trong 2–4 ngày làm việc kể từ thời điểm xác nhận đơn hàng; Hàng đặt trước (Pre-order) dự kiến 7–10 ngày làm việc.',
+      'Đơn hỗn hợp (vừa hàng có sẵn vừa Pre-order) có thể chọn giao gộp hoặc giao tách 2 đợt; giao tách 2 đợt phụ thu thêm 30.000đ.',
+      'Thanh toán khi nhận hàng (COD): Áp dụng cho các đơn hàng trong bán kính 30km từ kho hàng (Hai Bà Trưng, Hà Nội).',
     ].join(' '),
-    keywords: 'ship giao hang phi ship van chuyen freeship dong kiem thoi gian 30000 500000 ha noi',
+    keywords: 'ship giao hang phi ship van chuyen freeship thoi gian 30000 500000 ha noi cod 30km giao tach 2 dot pre-order',
   })
 
-  // 3. Chunks Chính sách Đổi trả & Bảo hành
+  // 3. Chunks Chính sách Đổi hàng & Trả hàng
   chunks.push({
     id: 'policy_return',
     topic: 'return',
-    title: 'Chính sách Đổi trả & Cam kết Chất lượng',
+    title: 'Chính sách Đổi hàng & Trả hàng',
     text: [
-      'Cam kết chất lượng: Hỗ trợ đổi trả trong vòng 30 ngày kể từ khi nhận hàng nếu không hài lòng với chất lượng sản phẩm.',
-      'Trường hợp hoàn tiền dựa trên sự hài lòng chịu phí xử lý môi trường 15%, phí vận chuyển ban đầu không được hoàn lại, và chi phí gửi hàng trả lại do khách hàng chi trả.',
-      'Hàng hóa bị hư hỏng hoặc thiếu do vận chuyển: Khách hàng cần liên hệ trong vòng 24 giờ kể từ khi nhận hàng kèm hình ảnh minh chứng để được gửi bù ngay lập tức.',
-      'Chỉnh sửa và hủy đơn: Hỗ trợ chỉnh sửa hoặc hủy đơn trong vòng 1 giờ đầu tiên sau khi đặt hàng.',
-      'Hotline tiếp nhận đổi trả: 0973 486 218 hoặc Email: quannguyens403@gmail.com.',
+      'Chính sách Đổi hàng: Khách hàng được đổi sản phẩm 01 lần duy nhất trong 07 ngày kể từ ngày nhận hàng (sản phẩm chưa qua sử dụng, giặt tẩy, còn hóa đơn và nguyên tag mác; nguyên giá hoặc sale dưới 30%). Đổi theo nhu cầu khách hàng chịu phí ship 02 chiều; đổi do lỗi nhà sản xuất miễn phí vận chuyển 02 chiều.',
+      'Chính sách Trả hàng: Áp dụng 01 lần duy nhất, thời hạn gửi yêu cầu trả hàng là 03 ngày kể từ ngày nhận hàng và gửi trả sản phẩm tối đa 02 ngày kể từ lúc gửi yêu cầu (trong vòng 05 ngày). Hàng chưa qua sử dụng, còn hóa đơn và nguyên tag mác, không áp dụng cho hàng sale từ 30% trở lên, đồng giá, phụ kiện hoặc đơn dùng Giftcard.',
+      'Hotline tiếp nhận hỗ trợ: 0973 486 218 hoặc Email: quannguyens403@gmail.com.',
     ].join(' '),
-    keywords: 'doi tra hoan tien tra hang bao hanh 30 ngay 15% loi rach hu hong huy don',
+    keywords: 'doi tra hoan tien tra hang doi hang 7 ngay 3 ngay 5 ngay loi nha san xuat phi ship',
   })
 
   // 4. Chunks Phương thức Thanh toán & Ưu đãi Chuyển khoản
@@ -155,7 +152,7 @@ function buildKnowledgeChunks() {
     text: [
       'QuanNguyenS hỗ trợ 2 phương thức thanh toán an toàn:',
       '1. Thanh toán khi nhận hàng (COD): Áp dụng cho đơn hàng trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội; quý khách được đồng kiểm gói hàng cùng bưu tá trước khi thanh toán.',
-      '2. Chuyển khoản VietQR / Napas 24/7 (áp dụng toàn quốc): Nhận ngay ưu đãi GIẢM 10% TRỰC TIẾP trên tổng giá trị sản phẩm.',
+      '2. Chuyển khoản VietQR / Napas 24/7 (áp dụng toàn quốc): Nhận ưu đãi GIẢM thêm 10% trên giá trị đơn hàng sau các ưu đãi khác (hạng hội viên, voucher).',
       'Thông tin thanh toán: Vietcombank (VCB), STK: 1050773506, Chủ tài khoản: NGUYEN DUC QUAN.',
       'Sau khi quét mã VietQR và chuyển khoản thành công, quý khách tải lên ảnh chụp màn hình giao dịch và bấm xác nhận Thanh toán trên trang đơn hàng để chủ shop đối soát và xác nhận đơn.',
     ].join(' '),
@@ -171,10 +168,10 @@ function buildKnowledgeChunks() {
       'Thương hiệu: QuanNguyenS — Thời trang sleepwear cao cấp định vị Style To Be Lived In ("Every girls deserve QuanNguyenS\'s Sleepwear").',
       'Slogan chính: "Style To Be Lived In".',
       'Địa chỉ: Hai Bà Trưng, Hà Nội.',
-      'Hotline & Zalo tư vấn 24/7: 0973 486 218.',
+      'Hotline & Zalo tư vấn: 0973 486 218.',
       'Link chat Zalo trực tiếp: https://zalo.me/0973486218.',
       'Email: quannguyens403@gmail.com.',
-      'Website chính thức: https://quannguyens.com.',
+      'Website chính thức: https://www.quannguyens.com.',
     ].join(' '),
     keywords: 'dia chi quannguyens hai ba trung ha noi hotline zalo 0973 486 218 email lien he',
   })
@@ -190,6 +187,28 @@ function buildKnowledgeChunks() {
       'Trợ lý QuanNguyenS không tự ý đọc hoặc chỉnh sửa thông tin đơn hàng trong khung chat vì lý do bảo mật quyền riêng tư.',
     ].join(' '),
     keywords: 'tra cuu don hang o dau kiem tra don hanh trinh viettel post ma don link',
+  })
+
+  // 7. Chương trình Hội viên Thân Thiết (đọc trực tiếp từ loyaltyConfig.js)
+  const fmtVnd = (n) => Number(n).toLocaleString('vi-VN')
+  const tierLines = TIER_ORDER.map((code) => {
+    const t = LOYALTY_TIERS[code]
+    return code === 'MEMBER'
+      ? `Hạng ${t.name}: mặc định khi đăng ký, chưa có giảm giá hạng.`
+      : `Hạng ${t.name}: từ ${fmtVnd(t.thresholdSpend)}đ chi tiêu (trong ${LOYALTY_RULES.TIER_WINDOW_DAYS} ngày), giảm ${t.discountPercent}% mọi đơn hàng.`
+  })
+  chunks.push({
+    id: 'loyalty_program',
+    topic: 'loyalty',
+    title: 'Chương trình Hội viên Thân Thiết QuanNguyenS',
+    text: [
+      'Đăng ký hội viên bằng Số điện thoại + mã OTP gửi qua Telegram.',
+      `Tích điểm: ${fmtVnd(LOYALTY_RULES.SPEND_PER_POINT)}đ = 1 điểm, điểm chỉ được cộng chính thức khi đơn hàng giao thành công.`,
+      `Đổi điểm: ${LOYALTY_RULES.POINTS_PER_VOUCHER} điểm = voucher ${fmtVnd(LOYALTY_RULES.VOUCHER_AMOUNT_PER_REDEEM)}đ (yêu cầu xác thực OTP).`,
+      ...tierLines,
+      'Ưu đãi hạng hội viên được tính trước, sau đó đến voucher, và cuối cùng là giảm 10% khi thanh toán VietQR.',
+    ].join(' '),
+    keywords: 'hoi vien than thiet tich diem doi diem uu dai hang bac vang kim cuong loyalty member voucher sinh nhat',
   })
 
   return chunks
@@ -247,11 +266,11 @@ export function retrieveKnowledge(query, topK = 3) {
     // Ưu tiên sản phẩm đích danh nếu query nhắc đúng tên hoặc màu sắc đặc trưng
     if (chunk.topic === 'product') {
       const titleLower = chunk.title.toLowerCase()
-      if ((titleLower.includes('daybreak') || titleLower.includes('feliz') || ((chunk.slug === 'feliz-set' || chunk.slug === 'the-feliz-set') || chunk.slug === 'the-daybreak-set')) && (cleanQuery.includes('daybreak') || cleanQuery.includes('feliz') || cleanQuery.includes('do') || cleanQuery.includes('red') || cleanQuery.includes('hong') || cleanQuery.includes('pink') || cleanQuery.includes('nang som'))) {
+      if ((titleLower.includes('feliz') || chunk.slug === 'feliz-set') && (cleanQuery.includes('feliz') || cleanQuery.includes('do') || cleanQuery.includes('red'))) {
         score += 35
-      } else if ((titleLower.includes('stillwater') || titleLower.includes('galaxia') || ((chunk.slug === 'galaxia-set' || chunk.slug === 'the-galaxia-set') || chunk.slug === 'the-stillwater-set')) && (cleanQuery.includes('stillwater') || cleanQuery.includes('galaxia') || cleanQuery.includes('navy') || cleanQuery.includes('caro') || cleanQuery.includes('size l') || cleanQuery.includes('65kg') || cleanQuery.includes('1m72') || cleanQuery.includes('nam'))) {
+      } else if ((titleLower.includes('galaxia') || chunk.slug === 'galaxia-set') && (cleanQuery.includes('galaxia') || cleanQuery.includes('navy') || cleanQuery.includes('caro'))) {
         score += 35
-      } else if ((titleLower.includes('blanca') || titleLower.includes('hearth')) && (cleanQuery.includes('blanca') || cleanQuery.includes('trang') || cleanQuery.includes('white') || cleanQuery.includes('hearth') || cleanQuery.includes('nau') || cleanQuery.includes('brown'))) {
+      } else if (titleLower.includes('blanca') && (cleanQuery.includes('blanca') || cleanQuery.includes('trang') || cleanQuery.includes('white'))) {
         score += 35
       }
     }

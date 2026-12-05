@@ -5,6 +5,74 @@ import useCartStore from '../store/cartStore'
 
 export const ACTIVE_ORDERS_KEY = 'pijama_orders'
 export const PERMANENT_ORDERS_KEY = 'pijama_orders_archive'
+const LEGACY_CUTOFF_MS = Date.parse('2026-12-04T17:00:00.000Z') // 00:00 05/12/2026 (VN)
+const SYNTHETIC_FALLBACK_DATE = '2026-08-26T00:00:00.000Z' // ngay gia lap khi don thieu createdAt
+
+export function isLegacyTestOrder(order) {
+  if (!order || typeof order !== 'object') return false
+  const items = Array.isArray(order.items) ? order.items : []
+  const hasLegacyName = items.some((it) => {
+    const n = String(it?.productName || it?.name || '').toUpperCase()
+    return n.includes('DAYBREAK') || n.includes('STILLWATER') || n.includes('HEARTH')
+  })
+  if (hasLegacyName) return true
+
+  const rawDate = order.createdAt || order.orderDate
+  if (rawDate && rawDate !== SYNTHETIC_FALLBACK_DATE) {
+    const ts = Date.parse(rawDate)
+    if (Number.isFinite(ts) && ts < LEGACY_CUTOFF_MS) return true
+  } else if (typeof order.orderDateVN === 'string') {
+    const m = order.orderDateVN.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+    if (m) {
+      const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T00:00:00+07:00`
+      const ts = Date.parse(iso)
+      if (Number.isFinite(ts) && ts < LEGACY_CUTOFF_MS) return true
+    }
+  }
+  return false
+}
+
+export function removeOrderLocallyOnly(orderId, { keepDeliveredArchive = false } = {}) {
+  if (typeof window === 'undefined' || !orderId) return
+  try {
+    for (const key of [ACTIVE_ORDERS_KEY, PERMANENT_ORDERS_KEY]) {
+      const list = JSON.parse(localStorage.getItem(key) || '[]')
+      if (Array.isArray(list)) {
+        const next = list.filter((o) => {
+          if ((o?.orderId || o?.id) !== orderId) return true
+          return keepDeliveredArchive && key === PERMANENT_ORDERS_KEY && String(o?.status || '').toUpperCase() === 'DELIVERED'
+        })
+        if (next.length !== list.length) {
+          localStorage.setItem(key, JSON.stringify(next))
+        }
+      }
+    }
+    const latest = JSON.parse(sessionStorage.getItem('latest_order') || 'null')
+    if (latest && (latest.orderId || latest.id) === orderId) {
+      sessionStorage.removeItem('latest_order')
+    }
+    sessionStorage.removeItem(`last_order_${orderId}`)
+  } catch {}
+}
+
+export function purgeLegacyLocalOrders() {
+  if (typeof window === 'undefined') return
+  try {
+    for (const key of [ACTIVE_ORDERS_KEY, PERMANENT_ORDERS_KEY]) {
+      const list = JSON.parse(localStorage.getItem(key) || '[]')
+      if (Array.isArray(list)) {
+        const cleaned = list.filter((o) => !isLegacyTestOrder(o))
+        if (cleaned.length !== list.length) {
+          localStorage.setItem(key, JSON.stringify(cleaned))
+        }
+      }
+    }
+    const latest = JSON.parse(sessionStorage.getItem('latest_order') || 'null')
+    if (latest && isLegacyTestOrder(latest)) {
+      sessionStorage.removeItem('latest_order')
+    }
+  } catch {}
+}
 
 let eventSourceInstance = null
 let broadcastChannelInstance = null
@@ -142,6 +210,7 @@ export function purgeCancelledOrdersFromStorage() {
 export function getSavedOrders({ filterAccountId = null, excludeAccountOrders = false } = {}) {
   if (typeof window === 'undefined') return []
   try {
+    purgeLegacyLocalOrders()
     const active = JSON.parse(localStorage.getItem(ACTIVE_ORDERS_KEY) || '[]')
     const archive = JSON.parse(localStorage.getItem(PERMANENT_ORDERS_KEY) || '[]')
 
@@ -388,12 +457,20 @@ export async function syncBatchOrders(orderIds, { force = false } = {}) {
       body: JSON.stringify({ orderIds: cleanIds }),
     })
 
+    if (res.status === 503) return []
     if (!res.ok) return []
-    const data = await res.json()
+    const data = await res.json().catch(() => null)
+    if (!data?.success) return []
 
     lastBatchSyncTime = Date.now()
 
     if (data.success && Array.isArray(data.orders)) {
+      const returnedIds = new Set(data.orders.map((o) => o?.orderId || o?.id).filter(Boolean))
+      cleanIds.forEach((id) => {
+        if (!returnedIds.has(id)) {
+          removeOrderLocallyOnly(id, { keepDeliveredArchive: true })
+        }
+      })
       data.orders.forEach((order) => {
         applyOrderUpdateLocally(order)
       })
@@ -412,6 +489,7 @@ export function initOrderSync() {
   if (typeof window === 'undefined' || isInitialized) return
 
   isInitialized = true
+  purgeLegacyLocalOrders()
 
   // 1. Lắng nghe BroadcastChannel đa tab
   try {

@@ -41,7 +41,7 @@ export function useProductReviews(productId, { rating = null, hasPhoto = false, 
         }
 
         const json = await res.json()
-        if (json.success && json.data && (json.data.totalReviews > 0 || (json.data.reviews && json.data.reviews.length > 0))) {
+        if (json.success && json.data && ((json.data.summary?.totalReviews ?? json.data.totalReviews ?? 0) > 0 || (json.data.reviews && json.data.reviews.length > 0))) {
           setReviews(json.data.reviews || [])
           setSummary(json.data.summary || {
             totalReviews: 0,

@@ -1,9 +1,11 @@
 // server/lib/loyalty/redemption.js
 import crypto from 'crypto'
-import { getLoyaltyDb, getMemberById, maskPhone, createAlert } from './loyaltyDb.js'
+import { getLoyaltyDb, getMemberById, maskPhone, createAlert, syncLoyaltyLedgerEntryToSupabase } from './loyaltyDb.js'
 import { recordLedgerEntry, getMemberPointsBalance } from './ledger.js'
 import { LOYALTY_RULES } from './loyaltyConfig.js'
 import { verifyLoyaltyOtp } from './phoneVerifier.js'
+import { getVoucherByCode, syncVoucherToSupabase } from '../accountDb.js'
+import { enqueueSupabaseWrite } from '../supabaseSync.js'
 
 /**
  * Đổi 10 điểm thưởng lấy voucher 50.000đ (A7: hạn 90 ngày, áp dụng đơn từ 0đ).
@@ -137,6 +139,28 @@ export function redeemPointsForVoucher({
   try {
     const result = executeRedeemTransaction()
     console.log(`🎫 [LOYALTY REDEEM] Hội viên ${maskPhone(member.phone)} đã đổi 10 điểm thành voucher ${result.voucher.code}`)
+    try {
+      const redeemedVoucherCode = result.voucher.code
+      enqueueSupabaseWrite({
+        key: `voucher:${String(redeemedVoucherCode).toUpperCase()}`,
+        label: redeemedVoucherCode,
+        fn: async () => {
+          const row = getVoucherByCode(redeemedVoucherCode)
+          if (!row) return { ok: true, skipped: true }
+          return { ok: await syncVoucherToSupabase(row) }
+        },
+      })
+      const ledgerRow = db
+        .prepare('SELECT * FROM loyalty_ledger WHERE idempotency_key = ?')
+        .get(`redeem:${redeemedVoucherCode}`)
+      if (ledgerRow) {
+        enqueueSupabaseWrite({
+          key: `loyalty_ledger:${ledgerRow.idempotency_key}`,
+          label: `ledger:${ledgerRow.id}`,
+          fn: () => syncLoyaltyLedgerEntryToSupabase(ledgerRow),
+        })
+      }
+    } catch (_) {}
     return result
   } catch (err) {
     return {

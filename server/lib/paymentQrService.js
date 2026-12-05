@@ -5,9 +5,10 @@
  * Bất biến: Số tiền và nội dung bắt buộc lấy từ đơn trong kho lưu trữ, bỏ qua dữ liệu từ client.
  */
 
-import { orderPersistence } from './orderPersistence.js'
+import { orderPersistence, fetchOrderFromSupabaseById } from './orderPersistence.js'
 import { getPaymentPhase } from './paymentState.js'
 import { generateAiNapasQR } from './aiNapasQrService.js'
+import { isSupabaseRestoreDegraded } from './supabaseSync.js'
 
 /**
  * Lấy dữ liệu mã QR thanh toán chuẩn hóa cho một đơn hàng
@@ -20,7 +21,20 @@ export async function getPaymentQrData(orderId, now = Date.now()) {
     return { ok: false, status: 400, error: 'Thiếu mã đơn hàng' }
   }
 
-  const order = orderPersistence.get(orderId)
+  let order = orderPersistence.get(orderId)
+  if (!order && isSupabaseRestoreDegraded()) {
+    const sbLookup = await fetchOrderFromSupabaseById(orderId)
+    if (sbLookup.order) {
+      order = sbLookup.order
+    } else if (sbLookup.error) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'STORAGE_RESTORE_DEGRADED',
+        error: 'Hệ thống đang đồng bộ lại dữ liệu đơn hàng. Vui lòng thử lại sau 15 giây.',
+      }
+    }
+  }
   if (!order) {
     return { ok: false, status: 404, error: 'Không tìm thấy đơn hàng trong hệ thống' }
   }

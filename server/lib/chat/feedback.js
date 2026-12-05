@@ -6,7 +6,7 @@
  */
 
 import crypto from 'crypto'
-import { getDb } from '../accountDb.js'
+import { getDb, mirrorExtendedRow } from '../accountDb.js'
 import { getTransporter } from '../emailConfig.js'
 import { escapeHtml } from '../emailAccount.js'
 import { sendTelegramOwnerNotification } from '../loyalty/otpProviders/telegramProvider.js'
@@ -44,10 +44,10 @@ export function initFeedbackSchema() {
 }
 
 const FEEDBACK_TYPE_LABELS = {
-  suggestion: '💡 Đóng góp ý kiến cải tiến',
-  complaint: '⚠️ Phàn nàn / Khiếu nại dịch vụ & đơn hàng',
-  request: '💌 Yêu cầu / Nguyện vọng đặc biệt',
-  other: '📝 Ý kiến khác',
+  suggestion: 'Đóng góp ý kiến cải tiến',
+  complaint: 'Phàn nàn / Khiếu nại dịch vụ & đơn hàng',
+  request: 'Yêu cầu / Nguyện vọng đặc biệt',
+  other: 'Ý kiến khác',
 }
 
 /**
@@ -59,12 +59,13 @@ async function notifyOwnerByEmail({ id, feedbackType, customerName, phone, email
     const ownerEmail = process.env.OWNER_EMAIL || 'quannguyens403@gmail.com'
     const typeLabel = FEEDBACK_TYPE_LABELS[feedbackType] || FEEDBACK_TYPE_LABELS.other
 
-    let subjectPrefix = '💡 [Ý KIẾN KHÁCH HÀNG]'
-    if (feedbackType === 'complaint') subjectPrefix = '🚨 [PHÀN NÀN - KHIẾU NẠI]'
-    else if (feedbackType === 'request') subjectPrefix = '💌 [YÊU CẦU ĐẶC BIỆT]'
+    let subjectPrefix = '[Ý KIẾN KHÁCH HÀNG]'
+    if (feedbackType === 'complaint') subjectPrefix = '[PHÀN NÀN - KHIẾU NẠI]'
+    else if (feedbackType === 'request') subjectPrefix = '[YÊU CẦU ĐẶC BIỆT]'
 
-    const subject = `${subjectPrefix} ${customerName || 'Khách hàng'} — ${phone}`
-    const safeName = escapeHtml(customerName || 'Chưa cung cấp')
+    const contactSummary = phone || email || 'Ẩn danh'
+    const subject = `${subjectPrefix} ${customerName || 'Khách hàng'} — ${contactSummary} (${id})`
+    const safeName = escapeHtml(customerName || 'Khách ẩn danh')
     const safePhone = escapeHtml(phone || '')
     const safeEmail = escapeHtml(email || '')
     const safeOrderId = escapeHtml(orderId || '')
@@ -75,11 +76,11 @@ async function notifyOwnerByEmail({ id, feedbackType, customerName, phone, email
     <!DOCTYPE html>
     <html>
     <head><meta charset="UTF-8"><title>Ý kiến đóng góp & Phàn nàn từ khách hàng</title></head>
-    <body style="font-family: Arial, sans-serif; background: #FAF8F5; margin: 0; padding: 20px; color: #2C201A;">
+    <body style="font-family: Roboto, Arial, sans-serif; background: #FAF8F5; margin: 0; padding: 20px; color: #2C201A;">
       <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #E8DFD5; border-radius: 4px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
         <div style="background: ${feedbackType === 'complaint' ? '#8C1D2F' : '#631521'}; padding: 18px 24px; color: #FAF8F5;">
-          <h2 style="margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(typeLabel.toUpperCase())}</h2>
-          <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.85;">Thời gian tiếp nhận: ${new Date(createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
+          <h2 style="font-family: 'Google Sans', Roboto, Arial, sans-serif; margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(typeLabel.toUpperCase())}</h2>
+          <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.85;">Mã tham chiếu: ${escapeHtml(id)} · Thời gian: ${new Date(createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
         </div>
         <div style="padding: 24px;">
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
@@ -87,10 +88,10 @@ async function notifyOwnerByEmail({ id, feedbackType, customerName, phone, email
               <td style="padding: 8px 0; color: #8C7E74; width: 140px; font-weight: bold;">HỌ VÀ TÊN:</td>
               <td style="padding: 8px 0; font-weight: bold; color: #631521;">${safeName}</td>
             </tr>
-            <tr>
+            ${safePhone ? `<tr>
               <td style="padding: 8px 0; color: #8C7E74; font-weight: bold;">SỐ ĐIỆN THOẠI:</td>
               <td style="padding: 8px 0; font-weight: bold;"><a href="tel:${safePhone}" style="color: #631521; text-decoration: none;">${safePhone}</a></td>
-            </tr>
+            </tr>` : ''}
             ${safeEmail ? `
             <tr>
               <td style="padding: 8px 0; color: #8C7E74; font-weight: bold;">EMAIL:</td>
@@ -112,10 +113,10 @@ async function notifyOwnerByEmail({ id, feedbackType, customerName, phone, email
             <div style="margin-top: 6px; white-space: pre-wrap; color: #2C201A;">${safeContent}</div>
           </div>
 
-          <div style="text-align: center; margin-top: 24px;">
+          ${safePhone ? `<div style="text-align: center; margin-top: 24px;">
             <a href="tel:${safePhone}" style="display: inline-block; background: #631521; color: #ffffff; padding: 10px 22px; text-decoration: none; font-weight: bold; border-radius: 2px; font-size: 13px;">GỌI NGAY CHO KHÁCH</a>
             <a href="https://zalo.me/${safeZaloPhone}" style="display: inline-block; background: #0068FF; color: #ffffff; padding: 10px 22px; text-decoration: none; font-weight: bold; border-radius: 2px; font-size: 13px; margin-left: 8px;">NHẮN TIN ZALO</a>
-          </div>
+          </div>` : ''}
         </div>
       </div>
     </body>
@@ -162,6 +163,33 @@ async function notifyOwnerByTelegram({ feedbackType, customerName, phone, orderI
 }
 
 /**
+ * Phản chiếu 1 dòng customer_feedbacks lên Supabase (opt-in SUPABASE_MIRROR_EXTENDED=true). Không bao giờ throw.
+ */
+function mirrorFeedbackRow(row) {
+  try {
+    if (!row || !row.id) return
+    mirrorExtendedRow({
+      table: 'customer_feedbacks',
+      key: row.id,
+      onConflict: 'id',
+      row: {
+        id: row.id,
+        feedback_type: row.feedback_type,
+        customer_name: row.customer_name || '',
+        phone: row.phone || '',
+        email: row.email || '',
+        order_id: row.order_id || '',
+        content: row.content,
+        created_at: row.created_at,
+        status: row.status || 'pending',
+        notified_email: Number(row.notified_email) || 0,
+        notified_telegram: Number(row.notified_telegram) || 0,
+      },
+    })
+  } catch { }
+}
+
+/**
  * Tiếp nhận và xử lý Ý kiến đóng góp / Phàn nàn / Yêu cầu
  * @param {Object} data
  * @param {string} data.feedbackType - 'suggestion' | 'complaint' | 'request' | 'other'
@@ -182,10 +210,30 @@ export async function createFeedbackSubmission({
   const validTypes = ['suggestion', 'complaint', 'request', 'other']
   const cleanType = validTypes.includes(feedbackType) ? feedbackType : 'suggestion'
 
-  if (!isValidVnPhone(phone)) {
+  const cleanPhoneRaw = String(phone || '').trim().replace(/[\s.-]/g, '')
+  const cleanEmail = String(email || '').trim().slice(0, 100)
+  const cleanOrderId = String(orderId || '').trim().slice(0, 50)
+  const needsContact = cleanType === 'complaint' || cleanType === 'request' || Boolean(cleanOrderId)
+
+  const hasValidPhone = cleanPhoneRaw ? isValidVnPhone(cleanPhoneRaw) : false
+  const hasValidEmail = cleanEmail ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) : false
+
+  if (cleanPhoneRaw && !hasValidPhone) {
     return {
       success: false,
-      error: 'Số điện thoại không hợp lệ. Vui lòng nhập số điện thoại gồm 10 chữ số (ví dụ: 0973 486 218) để Ban Quản Trị có thể liên hệ lại hỗ trợ chu đáo ạ.',
+      error: 'Số điện thoại không hợp lệ. Vui lòng nhập số điện thoại Việt Nam gồm 10 chữ số (ví dụ: 0973 486 218).',
+    }
+  }
+  if (cleanEmail && !hasValidEmail) {
+    return {
+      success: false,
+      error: 'Email không hợp lệ. Vui lòng kiểm tra lại địa chỉ email.',
+    }
+  }
+  if (needsContact && !hasValidPhone && !hasValidEmail) {
+    return {
+      success: false,
+      error: 'Vui lòng để lại Số điện thoại hoặc Email để shop có thể liên hệ phản hồi và xử lý yêu cầu của quý khách.',
     }
   }
 
@@ -197,13 +245,11 @@ export async function createFeedbackSubmission({
     }
   }
 
-  const cleanPhone = phone.trim().replace(/[\s.-]/g, '')
+  const cleanPhone = hasValidPhone ? cleanPhoneRaw : ''
   const cleanName = (name || '').trim().slice(0, 80)
-  const cleanEmail = (email || '').trim().slice(0, 100)
-  const cleanOrderId = (orderId || '').trim().slice(0, 50)
   const safeContent = cleanContent.slice(0, 2000)
 
-  const id = `fb_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`
+  const id = `FB-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`
   const now = new Date().toISOString()
 
   initFeedbackSchema()
@@ -215,53 +261,143 @@ export async function createFeedbackSubmission({
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
   `).run(id, cleanType, cleanName, cleanPhone, cleanEmail, cleanOrderId, safeContent, now)
 
-  // Gửi thông báo email và telegram (nền)
-  let emailSent = false
-  let telegramSent = false
+  // Phản chiếu lên Supabase (không chặn, không throw)
+  mirrorFeedbackRow({
+    id,
+    feedback_type: cleanType,
+    customer_name: cleanName,
+    phone: cleanPhone,
+    email: cleanEmail,
+    order_id: cleanOrderId,
+    content: safeContent,
+    created_at: now,
+    status: 'pending',
+    notified_email: 0,
+    notified_telegram: 0,
+  })
 
+  // Gửi thông báo email và telegram ở chế độ nền (không chặn phản hồi cho khách)
   try {
-    emailSent = await notifyOwnerByEmail({
-      id,
-      feedbackType: cleanType,
-      customerName: cleanName,
-      phone: cleanPhone,
-      email: cleanEmail,
-      orderId: cleanOrderId,
-      content: safeContent,
-      createdAt: now,
-    })
-  } catch {}
+    Promise.allSettled([
+      notifyOwnerByEmail({
+        id,
+        feedbackType: cleanType,
+        customerName: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        orderId: cleanOrderId,
+        content: safeContent,
+        createdAt: now,
+      }),
+      notifyOwnerByTelegram({
+        feedbackType: cleanType,
+        customerName: cleanName,
+        phone: cleanPhone || cleanEmail || 'Ẩn danh',
+        orderId: cleanOrderId,
+        content: safeContent,
+      }),
+    ])
+      .then(([emailRes, telegramRes]) => {
+        const emailSent = emailRes.status === 'fulfilled' && emailRes.value === true
+        const telegramSent = telegramRes.status === 'fulfilled' && telegramRes.value === true
+        try {
+          database.prepare(`
+            UPDATE customer_feedbacks
+            SET notified_email = ?, notified_telegram = ?
+            WHERE id = ?
+          `).run(emailSent ? 1 : 0, telegramSent ? 1 : 0, id)
+          mirrorFeedbackRow(
+            database.prepare('SELECT * FROM customer_feedbacks WHERE id = ?').get(id)
+          )
+        } catch { }
+      })
+      .catch(() => { })
+  } catch { }
 
-  try {
-    telegramSent = await notifyOwnerByTelegram({
-      feedbackType: cleanType,
-      customerName: cleanName,
-      phone: cleanPhone,
-      orderId: cleanOrderId,
-      content: safeContent,
-    })
-  } catch {}
-
-  // Cập nhật cờ thông báo
-  try {
-    database.prepare(`
-      UPDATE customer_feedbacks
-      SET notified_email = ?, notified_telegram = ?
-      WHERE id = ?
-    `).run(emailSent ? 1 : 0, telegramSent ? 1 : 0, id)
-  } catch {}
-
-  let responseMessage = 'QuanNguyenS xin chân thành cảm ơn ý kiến đóng góp của quý khách! Ban Quản Trị sẽ lắng nghe và phản hồi sớm nhất qua số điện thoại đã cung cấp ạ.'
+  let responseMessage = `QuanNguyenS đã lưu ý kiến đóng góp của quý khách (Mã tham chiếu: ${id}). Xin chân thành cảm ơn!`
   if (cleanType === 'complaint') {
-    responseMessage = 'QuanNguyenS chân thành cáo lỗi vì trải nghiệm chưa trọn vẹn của quý khách. Ban Quản Trị đã tiếp nhận khiếu nại và sẽ gọi điện trực tiếp xử lý thỏa đáng trong vòng 24 giờ làm việc ạ!'
+    responseMessage = `QuanNguyenS chân thành cáo lỗi vì trải nghiệm chưa trọn vẹn của quý khách. Ban Quản Trị đã ghi nhận khiếu nại (Mã: ${id}) và sẽ liên hệ xử lý trong vòng 24 giờ làm việc ạ!`
   } else if (cleanType === 'request') {
-    responseMessage = 'QuanNguyenS đã ghi nhận yêu cầu đặc biệt của quý khách. Đội ngũ tư vấn sẽ liên hệ để xác nhận và phục vụ quý khách chu đáo nhất ạ!'
+    responseMessage = `QuanNguyenS đã ghi nhận yêu cầu đặc biệt của quý khách (Mã: ${id}). Đội ngũ tư vấn sẽ liên hệ lại sớm nhất ạ!`
   }
 
   return {
     success: true,
     feedbackId: id,
+    createdAt: now,
     message: responseMessage,
   }
+}
+
+/**
+ * Lấy danh sách góp ý & khiếu nại cho Admin
+ */
+export function listFeedbackSubmissions({ status = 'ALL', type = 'ALL', search = '', limit = 100 } = {}) {
+  initFeedbackSchema()
+  const database = getDb()
+
+  const where = []
+  const params = []
+
+  if (status && status !== 'ALL') {
+    where.push('status = ?')
+    params.push(status)
+  }
+  if (type && type !== 'ALL') {
+    where.push('feedback_type = ?')
+    params.push(type)
+  }
+  if (search && search.trim()) {
+    const q = `%${search.trim()}%`
+    where.push('(id LIKE ? OR customer_name LIKE ? OR phone LIKE ? OR email LIKE ? OR order_id LIKE ? OR content LIKE ?)')
+    params.push(q, q, q, q, q, q)
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''
+  const safeLimit = Math.max(1, Math.min(500, Number(limit) || 100))
+
+  const rows = database
+    .prepare(
+      `SELECT id, feedback_type, customer_name, phone, email, order_id, content, created_at, status, notified_email, notified_telegram
+       FROM customer_feedbacks
+       ${whereSql}
+       ORDER BY created_at DESC
+       LIMIT ?`
+    )
+    .all(...params, safeLimit)
+
+  const countsRows = database
+    .prepare('SELECT status, COUNT(*) as cnt FROM customer_feedbacks GROUP BY status')
+    .all()
+  const counts = { total: 0, pending: 0, reviewed: 0, resolved: 0 }
+  for (const r of countsRows) {
+    const c = Number(r.cnt) || 0
+    counts.total += c
+    if (r.status in counts) counts[r.status] = c
+  }
+
+  return { feedbacks: rows, counts }
+}
+
+/**
+ * Cập nhật trạng thái xử lý góp ý từ Admin
+ */
+export function updateFeedbackStatus(id, { status } = {}) {
+  initFeedbackSchema()
+  const validStatuses = ['pending', 'reviewed', 'resolved']
+  if (!validStatuses.includes(status)) {
+    return { success: false, error: 'Trạng thái không hợp lệ' }
+  }
+  const database = getDb()
+  const info = database
+    .prepare('UPDATE customer_feedbacks SET status = ? WHERE id = ?')
+    .run(status, String(id || '').trim())
+  if (!info.changes) {
+    return { success: false, error: 'Không tìm thấy góp ý này' }
+  }
+  try {
+    mirrorFeedbackRow(database.prepare('SELECT * FROM customer_feedbacks WHERE id = ?').get(String(id || '').trim()))
+  } catch { }
+  return { success: true, id, status }
 }
 

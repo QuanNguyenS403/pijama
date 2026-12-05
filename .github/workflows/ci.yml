@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   verify:
     name: Build, Test & Security Verification
@@ -28,20 +32,20 @@ jobs:
 
       - name: Verify No Real Credentials In Tracked Config & Env Templates
         run: |
-          if grep -rnE 'GMAIL_APP_PASSWORD\s*=\s*["'\'']?[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}' *.env.example render.yaml 2>/dev/null; then
+          if grep -rnE 'GMAIL_APP_PASSWORD\s*=\s*["'\'']?[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}\s+[a-z]{4}' .env.example *.env.example render.yaml scripts/ docs/ *.md 2>/dev/null | grep -vE 'xxxx'; then
             echo "ERROR: Real Gmail App Password detected in tracked template!"
             exit 1
           fi
-          if grep -rnE 'script\.google\.com/macros/s/AKfy[a-zA-Z0-9_-]+' *.env.example render.yaml 2>/dev/null; then
-            echo "ERROR: Real Google Apps Script deployment URL detected in tracked template!"
+          if grep -rnE 'script\.google\.com/macros/s/AKfy[a-zA-Z0-9_-]{15,}' .env.example *.env.example render.yaml scripts/ docs/ *.md server/ 2>/dev/null; then
+            echo "ERROR: Real Google Apps Script deployment URL detected in tracked files!"
             exit 1
           fi
-          if grep -rnE '^(GMAIL_APP_PASSWORD|GAS_WEBHOOK_SECRET|GMAIL_BRIDGE_SECRET|SUPABASE_SERVICE_ROLE_KEY)\s*=\s*["'\'']?[^"'\''#\s]+' *.env.example 2>/dev/null | grep -vE '(CHANGE_ME|your_|change-me|placeholder|example|xxxx)'; then
-            echo "ERROR: Non-empty secret value detected in *.env.example!"
+          if grep -rnE '^(ADMIN_PASSWORD|ADMIN_SESSION_SECRET|ORDER_TOKEN_SECRET|CUSTOMER_AUTH_SECRET|JWT_SECRET|SEPAY_WEBHOOK_API_KEY|PAYMENT_WEBHOOK_SECRET|GMAIL_APP_PASSWORD|GAS_WEBHOOK_SECRET|GMAIL_BRIDGE_SECRET|SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|TELEGRAM_WEBHOOK_SECRET|GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY|TURNSTILE_SECRET_KEY|ZALO_OA_ACCESS_TOKEN|ZALO_SECRET_KEY|VIETTELPOST_WEBHOOK_SECRET|CLOUDFLARE_ORIGIN_SECRET|RESEND_API_KEY|DIAGNOSTIC_KEY|TELEGRAM_GATEWAY_TOKEN|FACEBOOK_APP_SECRET)\s*=\s*["'\'']?[^"'\''#\s]+' .env.example *.env.example 2>/dev/null | grep -vE '(CHANGE_ME|your[-_]|change-me|placeholder|example|xxxx|\[.+\])'; then
+            echo "ERROR: Non-empty secret value detected in env templates!"
             exit 1
           fi
-          if grep -rnE '[0-9]{8,}:AA[A-Za-z0-9_-]{30,}' *.env.example render.yaml tests/ 2>/dev/null; then
-            echo "ERROR: Real Telegram bot token detected in tracked config or tests!"
+          if grep -rnE '[0-9]{8,}:AA[A-Za-z0-9_-]{30,}' .env.example *.env.example render.yaml tests/ scripts/ server/ docs/ *.md 2>/dev/null; then
+            echo "ERROR: Real Telegram bot token detected in tracked config, code, or tests!"
             exit 1
           fi
 

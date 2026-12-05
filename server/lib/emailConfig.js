@@ -18,6 +18,7 @@ export const getTransporter = () => {
         text: mailOptions.text,
         from: mailOptions.from,
         fromName,
+        headers: mailOptions.headers && typeof mailOptions.headers === 'object' ? mailOptions.headers : undefined,
       })
     },
     verify: async () => {

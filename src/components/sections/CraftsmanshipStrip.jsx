@@ -1,10 +1,13 @@
-import { ShieldCheck, Truck, Sparkles, Crown } from 'lucide-react'
+import { ShieldCheck, Truck, RefreshCw, Crown } from 'lucide-react'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
+
+const freeShipLabel = `Freeship đơn từ ${new Intl.NumberFormat('vi-VN').format(FREE_SHIP_THRESHOLD)}đ`
 
 export default function CraftsmanshipStrip() {
   const features = [
     { icon: ShieldCheck, text: 'Cam kết chất lượng' },
-    { icon: Truck, text: 'Miễn phí vận chuyển' },
-    { icon: Sparkles, text: 'Bảo hành miễn phí' },
+    { icon: Truck, text: freeShipLabel },
+    { icon: RefreshCw, text: 'Đổi hàng trong 07 ngày' },
     { icon: Crown, text: 'Ưu đãi hội viên' },
   ]
 

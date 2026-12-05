@@ -1,5 +1,8 @@
 import { motion } from 'framer-motion'
-import { Wind, Droplets, Sparkles, Heart } from 'lucide-react'
+import { Wind, Droplets, RefreshCw, Heart } from 'lucide-react'
+import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
+
+const formattedFreeShip = new Intl.NumberFormat('vi-VN').format(FREE_SHIP_THRESHOLD) + 'đ'
 
 export default function Section4FeatureGrid() {
   const features = [
@@ -12,24 +15,24 @@ export default function Section4FeatureGrid() {
     },
     {
       icon: Droplets,
-      title: 'Miễn phí vận chuyển',
-      englishSubtitle: 'NHẬN HÀNG TRONG 2-4 NGÀY',
+      title: `Freeship đơn từ ${formattedFreeShip}`,
+      englishSubtitle: 'GIAO HÀNG TOÀN QUỐC 2-4 NGÀY LÀM VIỆC',
       description:
-        'Miễn phí vận chuyển toàn quốc với đơn hàng từ 500.000VNĐ',
+        `Miễn phí vận chuyển toàn quốc cho đơn hàng có tạm tính từ ${formattedFreeShip} (trước giảm giá). Hàng đặt trước giao dự kiến 7–10 ngày làm việc.`,
     },
     {
-      icon: Sparkles,
-      title: 'Bảo hành miễn phí',
-      englishSubtitle: '',
+      icon: RefreshCw,
+      title: 'Hỗ trợ đổi & trả hàng',
+      englishSubtitle: 'MINH BẠCH THEO CHÍNH SÁCH SHOP',
       description:
-        '1 đổi 1 trong vòng 7 ngày kể từ ngày nhận hàng đối với các lỗi theo chính sách đổi trả.',
+        'Đổi hàng 01 lần trong 07 ngày kể từ ngày nhận (miễn phí ship 2 chiều nếu lỗi NSX; khách thanh toán ship 2 chiều nếu đổi theo nhu cầu). Trả hàng gửi yêu cầu trong 03 ngày và gửi lại hàng trong 02 ngày.',
     },
     {
       icon: Heart,
       title: 'Ưu đãi hội viên',
-      englishSubtitle: 'HÀNG NGÀN VOUCHER ĐỘC QUYỀN MEMBERSHIP',
+      englishSubtitle: 'TÍCH ĐIỂM & ĐẶC QUYỀN MEMBERSHIP',
       description:
-        'Nhận ngay ưu đãi giảm giá cho đơn hàng đầu tiên khi đăng ký. Tận hưởng chính sách tích điểm thăng hạng, quà tặng sinh nhật cá nhân hóa và đặc quyền sở hữu sớm các bộ sưu tập mới nhất.',
+        'Tích điểm 100.000đ = 1 điểm khi đơn giao thành công, nâng hạng tự động theo chi tiêu 365 ngày để nhận ưu đãi giảm 5%–15%, voucher sinh nhật và thăng hạng.',
     },
   ]
 

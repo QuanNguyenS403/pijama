@@ -103,3 +103,15 @@ services:
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
+      - key: TRUST_CLOUDFLARE
+        value: "true"
+      - key: ENFORCE_CLOUDFLARE_ORIGIN
+        value: "false"
+      - key: CLOUDFLARE_ORIGIN_SECRET
+        sync: false
+      - key: SUPABASE_MIRROR_EXTENDED
+        value: "true"
+      - key: OWNER_ALERT_TELEGRAM_ENABLED
+        value: "true"
+      - key: OWNER_ALERT_EMAIL_ENABLED
+        value: "false"

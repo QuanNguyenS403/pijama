@@ -1,4 +1,4 @@
-import { orderPersistence } from './orderPersistence.js'
+import { orderPersistence, isSyntheticTestOrderId } from './orderPersistence.js'
 
 let cachedSheetsDeps = null
 async function getSheetsFactory() {
@@ -29,9 +29,77 @@ async function getSheetsFactory() {
 }
 
 // ── Auth với Google Service Account ─────────────────────
+const SHEETS_REQUEST_TIMEOUT_MS = 12000
+const inFlightSheetOps = new Set()
+const sheetsMetrics = {
+  succeededTotal: 0,
+  failedTotal: 0,
+  retriedTotal: 0,
+  lastSuccessAt: null,
+  lastFailureAt: null,
+  lastError: null,
+}
+
+export function getSheetsMetrics() {
+  return {
+    ...sheetsMetrics,
+    inFlightCount: inFlightSheetOps.size,
+  }
+}
+
+export async function flushSheetsSyncQueue(timeoutMs = 5000) {
+  if (inFlightSheetOps.size === 0) return { remaining: 0 }
+  const deadline = new Promise((resolve) => setTimeout(resolve, timeoutMs))
+  await Promise.race([Promise.allSettled(Array.from(inFlightSheetOps)), deadline])
+  return { remaining: inFlightSheetOps.size }
+}
+
+async function withSheetsRetry(label, fn, { maxRetries = 2 } = {}) {
+  let lastErr = null
+  const trackPromise = (async () => {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fn()
+        sheetsMetrics.succeededTotal += 1
+        sheetsMetrics.lastSuccessAt = new Date().toISOString()
+        return res
+      } catch (err) {
+        lastErr = err
+        const status = err?.code || err?.status || err?.response?.status
+        const isTransient =
+          status === 429 ||
+          (Number(status) >= 500 && Number(status) < 600) ||
+          /timeout|ETIMEDOUT|ECONNRESET|EAI_AGAIN|socket hang up/i.test(err?.message || '')
+
+        if (!isTransient || attempt >= maxRetries) {
+          sheetsMetrics.failedTotal += 1
+          sheetsMetrics.lastFailureAt = new Date().toISOString()
+          sheetsMetrics.lastError = String(err?.message || 'Google Sheets error').slice(0, 240)
+          throw err
+        }
+
+        sheetsMetrics.retriedTotal += 1
+        const delayMs = Math.min(8000, 800 * Math.pow(2, attempt) + Math.floor(Math.random() * 400))
+        await new Promise((resolve) => setTimeout(resolve, delayMs))
+      }
+    }
+    throw lastErr
+  })()
+
+  inFlightSheetOps.add(trackPromise)
+  try {
+    return await trackPromise
+  } finally {
+    inFlightSheetOps.delete(trackPromise)
+  }
+}
+
 const getSheetsClient = async () => {
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
     throw new Error('Thiếu cấu hình GOOGLE_SERVICE_ACCOUNT_EMAIL hoặc GOOGLE_PRIVATE_KEY trong .env')
+  }
+  if (globalThis.__QNS_NO_REAL_NETWORK_INSTALLED__) {
+    throw new Error('[NO-REAL-NETWORK] Google Sheets network disabled in isolated test runner')
   }
 
   const { sheets, GoogleAuth } = await getSheetsFactory()
@@ -42,7 +110,7 @@ const getSheetsClient = async () => {
     },
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
   })
-  return sheets({ version: 'v4', auth })
+  return sheets({ version: 'v4', auth, timeout: SHEETS_REQUEST_TIMEOUT_MS })
 }
 
 // ── Tên các sheet tabs trong file Google Sheets ─────────────────
@@ -127,6 +195,32 @@ export const sanitizeSheetValue = (val) => {
   }
   return str
 }
+
+// SĐT Việt Nam bắt đầu bằng 0: thêm tiền tố ' để USER_ENTERED không ép thành số (mất số 0 đầu)
+export const sheetPhoneCell = (val) => {
+  const str = String(val ?? '').trim()
+  return /^0\d{8,10}$/.test(str) ? `'${str}` : str
+}
+
+// Chuẩn hóa nhãn tiếng Việt trên Sheet về giá trị chuẩn khi backfill ngược vào hệ thống
+export const normalizeSheetPaymentMethod = (raw) => {
+  const s = String(raw || '').trim()
+  if (/^bank_transfer$/i.test(s) || /chuy[eể]n\s*kho[aả]n|vietqr/i.test(s)) return 'BANK_TRANSFER'
+  if (/^cod$/i.test(s) || /ship\s*cod|thu\s*hộ|cod/i.test(s)) return 'COD'
+  return s || 'COD'
+}
+
+export const normalizeSheetOrderStatus = (raw) => {
+  const s = String(raw || '').trim()
+  if (!s) return 'PENDING'
+  if (/chờ\s*chuyển\s*khoản/i.test(s)) return 'AWAITING_PAYMENT'
+  if (/đã\s*thanh\s*toán/i.test(s)) return 'CONFIRMED'
+  const upper = s.toUpperCase()
+  const valid = ['PENDING', 'AWAITING_PAYMENT', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+  return valid.includes(upper) ? upper : 'PENDING'
+}
+
+let isSheetInitialized = false
 
 // ── Đảm bảo các sheet tabs tồn tại, nếu chưa có thì tự tạo ────────────
 export const ensureSheetsExist = async (sheets, spreadsheetId) => {
@@ -244,11 +338,14 @@ export const appendOrderToSheet = async (order) => {
     throw new Error('Thiếu GOOGLE_SHEET_ID trong .env')
   }
 
-  // Tự động kiểm tra / tạo tabs và header nếu chưa có
-  try {
-    await initializeSheet()
-  } catch (initErr) {
-    console.warn('⚠️ Google Sheets init check warning:', initErr.message)
+  // Tự động kiểm tra / tạo tabs và header (chỉ 1 lần/phiên để không tốn 4 request đọc cho mỗi đơn)
+  if (!isSheetInitialized) {
+    try {
+      await initializeSheet()
+      isSheetInitialized = true
+    } catch (initErr) {
+      console.warn('⚠️ Google Sheets init check warning:', initErr.message)
+    }
   }
 
   // Tách ngày và giờ theo múi giờ Việt Nam
@@ -287,7 +384,7 @@ export const appendOrderToSheet = async (order) => {
     dateStr, // B: Ngày Đặt
     timeStr, // C: Giờ Đặt
     customerName, // D: Tên Khách
-    phone, // E: Số ĐT
+    sheetPhoneCell(phone), // E: Số ĐT
     email, // F: Email
     address, // G: Địa Chỉ
     ward, // H: Phường/Xã
@@ -311,13 +408,15 @@ export const appendOrderToSheet = async (order) => {
     order.carrier || '', // Z: Đơn Vị Vận Chuyển
   ]
 
-  // Ghi vào sheet ORDERS
-  await sheets.spreadsheets.values.append({
-    spreadsheetId,
-    range: `${SHEET_TABS.ORDERS}!A:Z`,
-    valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [orderRow.map(sanitizeSheetValue)] },
-  })
+  // Ghi vào sheet ORDERS (có retry chống 429/5xx)
+  await withSheetsRetry(`appendOrder:${order.orderId || order.id}`, () =>
+    sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: `${SHEET_TABS.ORDERS}!A:Z`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: [orderRow.map(sanitizeSheetValue)] },
+    })
+  )
 
   // ── Dòng cho sheet PRODUCTS (1 SP = 1 dòng riêng) ────
   const productRows = items.map((item) => {
@@ -342,13 +441,15 @@ export const appendOrderToSheet = async (order) => {
   })
 
   if (productRows.length > 0) {
-    // Ghi vào sheet PRODUCTS
-    await sheets.spreadsheets.values.append({
-      spreadsheetId,
-      range: `${SHEET_TABS.PRODUCTS}!A:I`,
-      valueInputOption: 'USER_ENTERED',
-      requestBody: { values: productRows.map((r) => r.map(sanitizeSheetValue)) },
-    })
+    // Ghi vào sheet PRODUCTS (có retry chống 429/5xx)
+    await withSheetsRetry(`appendProducts:${order.orderId || order.id}`, () =>
+      sheets.spreadsheets.values.append({
+        spreadsheetId,
+        range: `${SHEET_TABS.PRODUCTS}!A:I`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: productRows.map((r) => r.map(sanitizeSheetValue)) },
+      })
+    )
   }
 
   // Xóa cache để các truy vấn sau nhận được đơn mới ngay
@@ -434,11 +535,11 @@ export const fetchAllOrdersFromSheetCached = async ({ forceRefresh = false } = {
             discount: Number(r[16]) || 0,
             voucherCode: r[17] || '',
             total: Number(r[18]) || 0,
-            payment: { methodLabel: r[19] || 'COD', status: r[20] || 'UNPAID' },
-            paymentMethod: r[19] || 'COD',
+            payment: { methodLabel: r[19] || 'COD', method: normalizeSheetPaymentMethod(r[19]), status: r[20] || 'UNPAID' },
+            paymentMethod: normalizeSheetPaymentMethod(r[19]),
             paymentStatus: r[20] || 'UNPAID',
             note: r[21] || '',
-            status: r[22] || 'PENDING',
+            status: normalizeSheetOrderStatus(r[22]),
             source: r[23] || 'website',
             trackingCode: r[24] || null,
             trackingNumber: r[24] || null,
@@ -528,56 +629,26 @@ export const updateOrderStatusInSheet = async (orderId, newStatus, note = '', tr
     const rowNumber = rowIndex + 1
     const now = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 
-    const updates = [
-      sheets.spreadsheets.values.update({
-        spreadsheetId,
-        range: `${SHEET_TABS.ORDERS}!W${rowNumber}`,
-        valueInputOption: 'USER_ENTERED',
-        requestBody: { values: [[newStatus]] },
-      }),
+    const data = [
+      { range: `${SHEET_TABS.ORDERS}!W${rowNumber}`, values: [[sanitizeSheetValue(newStatus)]] },
     ]
-
     if (note) {
-      updates.push(
-        sheets.spreadsheets.values.update({
-          spreadsheetId,
-          range: `${SHEET_TABS.ORDERS}!V${rowNumber}`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: [[`${now}: ${note}`]] },
-        })
-      )
+      data.push({ range: `${SHEET_TABS.ORDERS}!V${rowNumber}`, values: [[sanitizeSheetValue(`${now}: ${note}`)]] })
     }
-
     if (trackingCode) {
-      updates.push(
-        sheets.spreadsheets.values.update({
-          spreadsheetId,
-          range: `${SHEET_TABS.ORDERS}!Y${rowNumber}`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: [[trackingCode]] },
-        })
-      )
+      data.push({ range: `${SHEET_TABS.ORDERS}!Y${rowNumber}`, values: [[sanitizeSheetValue(trackingCode)]] })
     }
-
     if (carrier) {
-      updates.push(
-        sheets.spreadsheets.values.update({
-          spreadsheetId,
-          range: `${SHEET_TABS.ORDERS}!Z${rowNumber}`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: [[carrier]] },
-        })
-      )
+      data.push({ range: `${SHEET_TABS.ORDERS}!Z${rowNumber}`, values: [[sanitizeSheetValue(carrier)]] })
     }
 
-    const results = await Promise.allSettled(updates)
-    const rejected = results.filter((r) => r.status === 'rejected')
-
-    if (rejected.length > 0) {
-      const errMsgs = rejected.map((r) => r.reason?.message || 'Lỗi không xác định').join('; ')
-      console.error(`❌ [SHEET ERROR] Cập nhật ô cho đơn ${orderId} thất bại:`, errMsgs)
-      return { success: false, error: errMsgs }
-    }
+    // 1 lệnh batchUpdate nằm BÊN TRONG callback retry -> retry thực sự gửi lại request mới và cập nhật nguyên tử
+    await withSheetsRetry(`updateOrderStatus:${idStr}`, () =>
+      sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: { valueInputOption: 'USER_ENTERED', data },
+      })
+    )
 
     invalidateSheetOrdersCache()
     console.log(`✅ Sheet: đơn ${orderId} → ${newStatus}`)
@@ -637,12 +708,21 @@ export const syncProductCatalogToSheet = async () => {
     ])
   })
 
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'${SHEET_TABS.CATALOG}'!A1:Q${catalogRows.length}`,
-    valueInputOption: 'USER_ENTERED',
-    requestBody: { values: catalogRows },
-  })
+  await withSheetsRetry('syncProductCatalogToSheet:clear', () =>
+    sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: `'${SHEET_TABS.CATALOG}'!A1:Z1000`,
+    })
+  )
+
+  await withSheetsRetry('syncProductCatalogToSheet:update', () =>
+    sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${SHEET_TABS.CATALOG}'!A1:Q${catalogRows.length}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: catalogRows },
+    })
+  )
 
   return { success: true, count: products.length }
 }
@@ -659,7 +739,14 @@ export const syncAllToGoogleSheets = async () => {
   await syncProductCatalogToSheet()
 
   // 2. Đồng bộ Đơn Hàng & Chi Tiết SP
-  const orders = orderPersistence.getAll() || []
+  // Giữ cả đơn CANCELLED để lịch sử trên Sheet không bị xóa; chỉ loại đơn test tổng hợp
+  const orders = Array.from(orderPersistence.values()).filter(
+    (o) => o && !isSyntheticTestOrderId(o.orderId || o.id)
+  )
+  if (orders.length === 0) {
+    console.warn('⚠️ [SHEETS SYNC] Không có đơn hàng cục bộ — bỏ qua ghi đè tab Đơn Hàng & Chi Tiết SP để tránh mất dữ liệu.')
+    return { success: true, ordersSynced: 0, productsSynced: 0, skippedEmptyOrdersOverwrite: true }
+  }
   const orderRows = [ORDER_HEADERS]
   const productRows = [PRODUCT_HEADERS]
 
@@ -728,7 +815,7 @@ export const syncAllToGoogleSheets = async () => {
       sanitizeSheetValue(dateStr),
       sanitizeSheetValue(timeStr),
       sanitizeSheetValue(customerName),
-      sanitizeSheetValue(phone),
+      sheetPhoneCell(phone),
       sanitizeSheetValue(email),
       sanitizeSheetValue(address),
       sanitizeSheetValue(ward),
@@ -788,21 +875,37 @@ export const syncAllToGoogleSheets = async () => {
     }
   })
 
-  // Cập nhật tab Đơn Hàng
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'${SHEET_TABS.ORDERS}'!A1:Z${orderRows.length}`,
-    valueInputOption: 'USER_ENTERED',
-    requestBody: { values: orderRows },
-  })
+  // Xóa dữ liệu cũ và cập nhật tab Đơn Hàng
+  await withSheetsRetry('syncAll:clearOrders', () =>
+    sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: `'${SHEET_TABS.ORDERS}'!A1:Z5000`,
+    })
+  )
+  await withSheetsRetry('syncAll:updateOrders', () =>
+    sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${SHEET_TABS.ORDERS}'!A1:Z${orderRows.length}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: orderRows },
+    })
+  )
 
-  // Cập nhật tab Chi Tiết SP
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'${SHEET_TABS.PRODUCTS}'!A1:I${productRows.length}`,
-    valueInputOption: 'USER_ENTERED',
-    requestBody: { values: productRows },
-  })
+  // Xóa dữ liệu cũ và cập nhật tab Chi Tiết SP
+  await withSheetsRetry('syncAll:clearProducts', () =>
+    sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: `'${SHEET_TABS.PRODUCTS}'!A1:Z5000`,
+    })
+  )
+  await withSheetsRetry('syncAll:updateProducts', () =>
+    sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${SHEET_TABS.PRODUCTS}'!A1:I${productRows.length}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: productRows },
+    })
+  )
 
   invalidateSheetOrdersCache()
 

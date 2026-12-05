@@ -1,7 +1,7 @@
 # Sổ Tay Vận Hành & Bảo Mật Backend — QuanNguyenS (`pijama`)
 
 > Tài liệu vận hành cho hệ thống backend (`server/`), cơ sở dữ liệu, sao lưu, và các script rà soát dữ liệu.
-> Cập nhật theo đợt rà soát & gia cố backend Go-Live (HEAD `9002bf6`, 13/11/2026). Xem thêm [`docs/HIEN-TRANG-HE-THONG.md`](./HIEN-TRANG-HE-THONG.md).
+> Cập nhật theo đợt rà soát & gia cố backend (mốc `1ac3dc7`, 05/12/2026). Xem thêm [`docs/HIEN-TRANG-HE-THONG.md`](./HIEN-TRANG-HE-THONG.md).
 
 ---
 
@@ -118,3 +118,21 @@ Các thay đổi bảo mật bắt buộc đã áp dụng ở backend mà Admin 
    - Đã khóa sau `requireAdminAuth` và che thông tin email; không còn mở công khai.
 4. **Đăng xuất Admin (`POST /api/admin/logout`):**
    - Bổ sung endpoint mới thu hồi tức thì token phiên Admin đang dùng và ghi log kiểm toán bảo mật.
+
+---
+
+## 6. Quy Trình Khôi Phục Thảm Họa (Disaster Recovery Runbook — 05/12/2026)
+
+1. **Render Free spin-down / mất ổ tạm (`server/data/`):**
+   - Khi server thức dậy, `server/index.js` tự khôi phục phân trang `.range()` 3 bảng `users`, `orders`, `vouchers` từ Supabase. Theo dõi trạng thái qua `GET /api/admin/diagnostics` (kiểm tra `supabaseSync.restoreStatus === 'ready'`).
+   - Nếu Google Sheets đầy đủ hơn hoặc Supabase tạm gián đoạn, đọc Google Sheets để đối chiếu; chỉ dùng `scripts/rebuild-order-cache.js` trên máy local ngoài production.
+2. **Supabase gói Free bị tạm dừng (pause sau 7 ngày) hoặc đầy quota 500 MB:**
+   - Vào Supabase Dashboard -> nhấn **Restore project** (chờ vài phút). Backend đang chạy sẽ tự thử khôi phục lại nền khi ở trạng thái `degraded`.
+   - Chạy truy vấn chỉ-đọc trong [`scripts/audit-data/supabase-audit-readonly.sql`](../scripts/audit-data/supabase-audit-readonly.sql) và [`scripts/supabase-optimize-schema.sql`](../scripts/supabase-optimize-schema.sql) để kiểm tra bảng nào chiếm dung lượng lớn (ví dụ ảnh base64 trong `orders.metadata`).
+3. **Sự cố lộ khóa bí mật (Telegram Token, Gmail App Password, GAS Webhook URL, SePay Key):**
+   - **Telegram Bot Token:** Vào `@BotFather` -> `/mybots` -> chọn bot -> `API Token` -> `Revoke current token`; cập nhật `TELEGRAM_BOT_TOKEN` mới + đặt `TELEGRAM_WEBHOOK_SECRET` ngẫu nhiên trên Render.
+   - **Gmail App Password:** Vào Google Account -> Bảo mật -> Xác minh 2 bước -> Mật khẩu ứng dụng -> Thu hồi (Revoke) mật khẩu cũ.
+   - **Google Apps Script URL:** Mở Apps Script -> Quản lý triển khai -> Lưu trữ/Vô hiệu hóa deployment cũ -> tạo deployment mới và xoay `GAS_WEBHOOK_SECRET`.
+   - **SePay / Session Secrets (`ADMIN_SESSION_SECRET`, `ORDER_TOKEN_SECRET`, `JWT_SECRET`):** Sinh chuỗi 64 hex mới, cập nhật trên Render và chọn Redeploy (lưu ý `ADMIN_SESSION_SECRET`/`ORDER_TOKEN_SECRET` thay đổi sẽ vô hiệu hóa phiên/link cũ).
+4. **Sự cố Turnstile / Cloudflare Origin Lock (`403 DIRECT_ORIGIN_DENIED`):**
+   - Nếu chặn nhầm lưu lượng hợp lệ: kiểm tra header `X-Origin-Secret` trong Cloudflare Transform Rules, hoặc tạm đặt `ENFORCE_CLOUDFLARE_ORIGIN=false` trên Render Dashboard để khôi phục dịch vụ tức thì trong lúc kiểm tra.
