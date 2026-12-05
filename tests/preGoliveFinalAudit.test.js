@@ -334,3 +334,33 @@ describe('Pre-golive: Giỏ hàng khách vãng lai bền vững sau tải lại 
     assert.equal(s2.getState().items[0].id, 'the-classic-set-red-M')
   })
 })
+
+describe('Pre-golive: Loại bỏ sạch FACEBOOK_APP_* & Supabase Storage an toàn trong test', () => {
+  it('envCheck không liệt kê FACEBOOK_APP_ID / FACEBOOK_APP_SECRET và /api/auth/config tắt Facebook', async () => {
+    const { validateEnvironment } = await import('../server/lib/envCheck.js')
+    const envRes = validateEnvironment(process.env)
+    const serializedEnv = JSON.stringify(envRes)
+    assert.equal(serializedEnv.includes('FACEBOOK_APP_ID'), false)
+    assert.equal(serializedEnv.includes('FACEBOOK_APP_SECRET'), false)
+
+    const { uploadCompressedDbBackup, uploadPaymentProofToCloud, downloadPaymentProofFromCloud } = await import('../server/lib/supabaseStorage.js')
+    const upDb = await uploadCompressedDbBackup('nonexistent.db', 'test')
+    assert.equal(upDb.skipped, 'test_env')
+    const upProof = await uploadPaymentProofToCloud('proof_aaaaaaaaaaaaaaaa.jpg', Buffer.from('abc'), 'image/jpeg')
+    assert.equal(upProof.skipped, 'test_env')
+    const dlProof = await downloadPaymentProofFromCloud('proof_aaaaaaaaaaaaaaaa.jpg')
+    assert.equal(dlProof, null)
+
+    const { app } = await import('../server/index.js')
+    const { server, baseUrl } = await startServer(app)
+    try {
+      const cfg = await (await fetch(`${baseUrl}/api/auth/config`)).json()
+      assert.equal(cfg.facebookEnabled, false)
+      assert.equal(cfg.facebookAppId, undefined)
+      const fbRes = await fetch(`${baseUrl}/api/auth/facebook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      assert.equal(fbRes.status, 410)
+    } finally {
+      await stopServer(server)
+    }
+  })
+})

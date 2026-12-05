@@ -22,6 +22,7 @@ import { updateOrderStatusInSheet } from './googleSheets.js'
 import { getTransporter } from './emailConfig.js'
 import { isAutomatedTestEnvironment, isNodeTestRunner } from './emailRecipientGuard.js'
 import { getClientIp } from './clientIp.js'
+import { uploadPaymentProofToCloud, deletePaymentProofFromCloud } from './supabaseStorage.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -194,6 +195,7 @@ function removeReplacedProofFile(previousUrl, uploadsDir) {
   } catch {
     // Ignore cleanup errors
   }
+  deletePaymentProofFromCloud(oldFileName).catch(() => {})
 }
 
 async function notifyOwnerProofUploaded(order, imageUrl, note) {
@@ -359,6 +361,9 @@ export async function handleUploadPaymentProof(req, res) {
     const filePath = path.join(uploadsDir, fileName)
     fs.writeFileSync(filePath, req.file.buffer)
 
+    const mimeByExt = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
+    const contentType = mimeByExt[ext] || 'application/octet-stream'
+
     const imageUrl = `/uploads/payment-proofs/${fileName}`
     const signedImageUrl = createSignedProofUrl(imageUrl)
     const previousUrl = order.payment?.proofImageUrl
@@ -366,6 +371,7 @@ export async function handleUploadPaymentProof(req, res) {
 
     if (!order.payment) order.payment = {}
     order.payment.proofImageUrl = imageUrl
+    order.payment.proofStoragePath = `payment-proofs/${fileName}`
     order.payment.proofUploadedAt = nowIso
     order.payment.proofUploadCount = currentUploadCount + 1
     if (cleanNote) {
@@ -380,6 +386,7 @@ export async function handleUploadPaymentProof(req, res) {
     order.updatedAt = nowIso
 
     orderPersistence.set(orderId, order)
+    uploadPaymentProofToCloud(fileName, req.file.buffer, contentType).catch(() => {})
     removeReplacedProofFile(previousUrl, uploadsDir)
 
     broadcastOrderUpdate(formatAdminOrder(order))

@@ -377,8 +377,6 @@ export function validateEnvironment(env = process.env) {
     { name: 'UNPAID_QR_AUTOCANCEL_HOURS', isSecret: false },
     { name: 'PUBLIC_SITE_URL', isSecret: false },
     { name: 'DIAGNOSTIC_KEY', isSecret: true },
-    { name: 'FACEBOOK_APP_ID', isSecret: false },
-    { name: 'FACEBOOK_APP_SECRET', isSecret: true },
     { name: 'TRUST_CLOUDFLARE', isSecret: false },
     { name: 'ENFORCE_CLOUDFLARE_ORIGIN', isSecret: false },
     { name: 'CLOUDFLARE_ORIGIN_SECRET', isSecret: true },

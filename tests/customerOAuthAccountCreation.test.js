@@ -90,45 +90,24 @@ test('Google OAuth: Tạo tài khoản riêng trên website và đặt tên theo
   }
 })
 
-test('Facebook OAuth: Tạo tài khoản riêng trên website và đặt tên theo tên Facebook', async () => {
+test('Facebook OAuth: Đã ngừng hỗ trợ và trả HTTP 410 Gone', async () => {
   const server = await createAuthTestServer()
   try {
-    const uniqueSub = `fb-sub-${Date.now()}`
-    const testEmail = `fbuser-${Date.now()}@example.com`
-    const mockToken = `mock-fb-token:${uniqueSub}:${testEmail}`
-
     const res = await fetch(`${server.baseUrl}/api/auth/facebook`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken: mockToken }),
+      body: JSON.stringify({ accessToken: 'any-token' }),
     })
 
     const data = await res.json()
-    assert.equal(res.status, 200)
-    assert.equal(data.success, true)
-    assert.equal(data.authenticated, true)
-
-    // Kiểm tra tài khoản trong database
-    assert.ok(data.account?.id)
-    const dbAccount = findAccountById(data.account.id)
-    assert.ok(dbAccount, 'Tài khoản riêng phải tồn tại trong cơ sở dữ liệu accounts.db')
-
-    // Tên tài khoản phải được đặt theo tên Facebook (trong test double là "Facebook Test User")
-    assert.equal(dbAccount.full_name, 'Facebook Test User')
-    assert.equal(data.account.fullName, 'Facebook Test User')
-    assert.equal(dbAccount.facebook_id, uniqueSub)
-    assert.equal(dbAccount.verified, true)
-
-    // Kiểm tra voucher chào mừng
-    assert.ok(data.voucher?.code)
-    assert.equal(data.voucher.discountPercent, 10)
-    assert.equal(data.voucher.freeShipping, true)
+    assert.equal(res.status, 410)
+    assert.equal(data.success, false)
   } finally {
     server.close()
   }
 })
 
-test('OAuth Fallback: Cho phép tạo tài khoản với họ tên Google/Facebook tùy chỉnh từ người dùng', async () => {
+test('OAuth Fallback: Cho phép tạo tài khoản với họ tên Google tùy chỉnh từ người dùng', async () => {
   const server = await createAuthTestServer()
   try {
     const customName = 'Nguyễn Đức Quân'

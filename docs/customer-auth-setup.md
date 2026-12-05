@@ -1,13 +1,13 @@
 # 📖 Hướng Dẫn Thiết Lập & Vận Hành Hệ Thống Tài Khoản Khách Hàng (Customer Auth) — QuanNguyenS
 
-Tài liệu này cung cấp hướng dẫn toàn diện về kiến trúc bảo mật, quy trình tích hợp các nhà cung cấp định danh (Google, Facebook, Zalo ZNS) và các chính sách quản lý phiên, voucher và tiếp thị qua email cho cửa hàng **QuanNguyenS**.
+Tài liệu này cung cấp hướng dẫn toàn diện về kiến trúc bảo mật, quy trình tích hợp các nhà cung cấp định danh (Google OAuth, Email OTP, Zalo ZNS) và các chính sách quản lý phiên, voucher và tiếp thị qua email cho cửa hàng **QuanNguyenS**.
 
 ---
 
 ## 1. Tổng Quan Kiến Trúc & Quyết Định Kỹ Thuật
 
 - **Mô hình Optional Auth:** Khách hàng không bắt buộc phải đăng nhập. Khách vẫn có thể duyệt sản phẩm, thêm vào giỏ hàng và thanh toán dưới hình thức Guest Checkout mà không gặp bất kỳ rào cản nào.
-- **Bắt buộc OTP Challenge cho mọi luồng:** Kể cả khi khách hàng chọn đăng nhập qua Google hoặc Facebook, hệ thống **không** tự động cấp quyền truy cập ngay. Một mã xác minh một lần (OTP 6 số CSPRNG) sẽ được gửi đến email đã xác thực của tài khoản đó (hoặc SĐT nếu Facebook không trả email) nhằm bảo đảm chính chủ và chống bot/tài khoản rác.
+- **Bắt buộc OTP Challenge cho luồng đăng ký email:** Một mã xác minh một lần (OTP 6 số CSPRNG) sẽ được gửi đến email của khách hàng nhằm bảo đảm chính chủ và chống bot/tài khoản rác; đồng thời hỗ trợ đăng nhập bảo mật qua Google Identity Services.
 - **Bảo Mật Phiên Server-side (HttpOnly Cookie):**
   - Session token là chuỗi ngẫu nhiên 32 bytes (`crypto.randomBytes(32)`).
   - Server chỉ lưu trữ hash SHA-256 của session token trong SQLite (`customer_sessions`).
@@ -34,19 +34,7 @@ Tài liệu này cung cấp hướng dẫn toàn diện về kiến trúc bảo 
    ```
 6. **Cơ chế xác thực phía Server:** Server sử dụng `OAuth2Client.verifyIdToken` (từ thư viện `googleapis`) để giải mã và kiểm tra chữ ký số từ máy chủ Google, kiểm tra `iss`, `aud`, `exp` và yêu cầu `email_verified: true`. Claim `sub` được dùng làm khóa định danh duy nhất (identity key).
 
-### 2.2. Meta / Facebook Login
-1. Truy cập [Meta for Developers](https://developers.facebook.com/).
-2. Tạo App mới (Loại ứng dụng: *Consumer* hoặc *Business*).
-3. Thêm sản phẩm **Facebook Login** và cấu hình URL trang web hợp lệ.
-4. Lấy `App ID` và `App Secret` từ mục **App Settings** > **Basic**:
-   ```env
-   FACEBOOK_APP_ID=xxxx
-   FACEBOOK_APP_SECRET=xxxx
-   ```
-5. **Cơ chế xác thực phía Server:** Server gọi Meta Graph API `debug_token` để kiểm tra tính hợp lệ của token, xác minh `app_id` khớp với ứng dụng của shop và token chưa hết hạn trước khi truy vấn thông tin người dùng từ `/me`.
-6. Nếu tài khoản Facebook không chia sẻ email, hệ thống sẽ tự động chuyển hướng khách hàng sang xác thực số điện thoại qua OTP.
-
-### 2.3. Số Điện Thoại Việt Nam (Zalo ZNS / SMS)
+### 2.2. Số Điện Thoại Việt Nam (Zalo ZNS / SMS)
 1. Sử dụng tài khoản Zalo Official Account (OA) đã xác thực tại [oa.zalo.me](https://oa.zalo.me).
 2. Tạo mẫu thông báo OTP tại mục **ZNS Dashboard** và gửi phê duyệt.
 3. Điền token và Template ID vào file môi trường:
@@ -111,8 +99,6 @@ Xem file mẫu chi tiết tại [customer-auth.env.example](file:///d:/Pijima/pi
 | :--- | :---: | :--- |
 | `GOOGLE_CLIENT_ID` | Có (nếu bật Google) | Khóa Client ID của Google Cloud OAuth |
 | `GOOGLE_CLIENT_SECRET` | Có (nếu bật Google) | Secret Key tương ứng của Google Client |
-| `FACEBOOK_APP_ID` | Có (nếu bật FB) | Meta App ID |
-| `FACEBOOK_APP_SECRET` | Có (nếu bật FB) | Meta App Secret để xác thực token phía server |
 | `ZALO_OA_TOKEN` | Có (nếu bật Phone) | Access Token Zalo Official Account |
 | `ZALO_OTP_TEMPLATE_ID` | Có (nếu bật Phone) | Mã mẫu tin nhắn ZNS chứa OTP |
 | `CUSTOMER_AUTH_SECRET` | Có | Khóa bí mật dùng để ký HMAC token hủy đăng ký |
@@ -125,4 +111,4 @@ Xem file mẫu chi tiết tại [customer-auth.env.example](file:///d:/Pijima/pi
 Nếu xảy ra sự cố khẩn cấp trên Production liên quan đến xác thực khách hàng:
 1. **Dữ liệu đơn hàng & Guest Checkout:** Hoàn toàn độc lập, khách hàng vẫn đặt hàng bình thường qua luồng COD hoặc VietQR.
 2. **Khôi phục SQLite Database:** File database độc lập tại `server/data/accounts.db`. Backup định kỳ file này trước mỗi đợt bảo trì.
-3. **Chế độ suy giảm an toàn (Degraded Mode):** Nếu một nhà cung cấp (Google / FB / Zalo) gặp sự cố mạng, các phương thức còn lại vẫn hoạt động độc lập và không làm gián đoạn trang web bán hàng.
+3. **Chế độ suy giảm an toàn (Degraded Mode):** Nếu một nhà cung cấp (Google / Zalo) gặp sự cố mạng, các phương thức còn lại vẫn hoạt động độc lập và không làm gián đoạn trang web bán hàng.

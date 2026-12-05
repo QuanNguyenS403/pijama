@@ -79,7 +79,8 @@ export async function sendTelegramDirectMessage({
     const res = await fetchWithResilience(url, {
       provider: 'telegram_bot',
       timeoutMs: 8000,
-      retries: 0,
+      retries: 1,
+      retryable: true,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -652,7 +653,8 @@ export function syncTelegramWebhook(options = {}) {
       const infoRes = await fetchWithResilience(`https://api.telegram.org/bot${tokenCheck.token}/getWebhookInfo`, {
         provider: 'telegram_bot',
         timeoutMs: 8000,
-        retries: 1,
+        retries: 2,
+        retryable: true,
       })
       const infoData = await infoRes.json()
       const currentInfo = infoData?.result || {}
@@ -687,7 +689,8 @@ export function syncTelegramWebhook(options = {}) {
       const setRes = await fetchWithResilience(`https://api.telegram.org/bot${tokenCheck.token}/setWebhook`, {
         provider: 'telegram_bot',
         timeoutMs: 8000,
-        retries: 0,
+        retries: 2,
+        retryable: true,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(setWebhookBody),

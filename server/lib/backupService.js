@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { isRenderEnvironment } from './shopConfig.js'
+import { uploadCompressedDbBackup } from './supabaseStorage.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -29,12 +30,17 @@ export function ensureBackupDir() {
 export async function performDatabaseBackup() {
   const dataDir = getDataDir()
   const isEphemeralRender = isRenderEnvironment() && !String(process.env.DATA_DIR || '').trim()
-  if (isEphemeralRender) {
-    console.warn('⚠️ [BACKUP] Bản sao lưu hiện ghi vào ổ tạm Render (sẽ mất khi spin-down/redeploy). Chỉ có tác dụng ngắn hạn trong chu kỳ chạy hiện tại.')
-  }
   const backupDir = ensureBackupDir()
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const results = { ordersStore: false, processedTx: false, accountsDb: false, ephemeralStorageWarning: isEphemeralRender, timestamp, backupDir }
+  const results = {
+    ordersStore: false,
+    processedTx: false,
+    accountsDb: false,
+    cloudBackup: false,
+    ephemeralStorageWarning: isEphemeralRender,
+    timestamp,
+    backupDir,
+  }
 
   // 1. Sao lưu orders_store.json
   const ordersFile = process.env.ORDER_STORE_FILE
@@ -75,6 +81,18 @@ export async function performDatabaseBackup() {
       await db.backup(backupPath)
       results.accountsDb = true
       console.log(`💾 [BACKUP] Đã sao lưu accounts.db qua SQLite API -> ${path.basename(backupPath)}`)
+
+      // 2b. Đồng bộ bản sao lưu nén dài hạn lên Supabase Storage (private bucket, 0đ, giữ tối đa 7 bản)
+      const cloudRes = await uploadCompressedDbBackup(backupPath, timestamp)
+      if (cloudRes?.ok) {
+        results.cloudBackup = true
+        results.ephemeralStorageWarning = false
+        console.log(
+          `☁️ [BACKUP CLOUD] Đã lưu trữ dài hạn bản sao lưu nén SQLite lên Supabase Storage (${cloudRes.path}, ${(cloudRes.bytes / 1024).toFixed(1)} KB — giữ tối đa 7 bản).`
+        )
+      } else if (isEphemeralRender) {
+        console.warn('⚠️ [BACKUP] Bản sao lưu hiện ghi vào ổ tạm Render (chưa đồng bộ được lên Supabase Storage).')
+      }
     }
   } catch (err) {
     console.warn('⚠️ Lỗi sao lưu accounts.db:', err.message)

@@ -51,6 +51,7 @@ import {
 import { isProductionEnv } from './shopConfig.js'
 import { getClientIp } from './clientIp.js'
 import { redactSecretsInText } from './httpClient.js'
+import { isNodeTestRunner, isAutomatedTestEnvironment } from './emailRecipientGuard.js'
 
 /**
  * Middleware phân giải phiên Hội viên từ Cookie hoặc Bearer Token
@@ -146,7 +147,22 @@ const loyaltyVerifyIpLimiter = createRateLimiter({
 
 export function startLoyaltyBackgroundServices() {
   try {
-    syncTelegramWebhook().catch(() => {})
+    syncTelegramWebhook()
+      .then((res) => {
+        if (
+          !res?.ok &&
+          res?.action === 'failed' &&
+          res?.reason !== 'INVALID_WEBHOOK_SECRET' &&
+          !isNodeTestRunner() &&
+          !isAutomatedTestEnvironment()
+        ) {
+          const retryTimer = setTimeout(() => {
+            syncTelegramWebhook().catch(() => {})
+          }, 15000)
+          retryTimer.unref?.()
+        }
+      })
+      .catch(() => {})
     startTelegramPolling()
   } catch (pollErr) {
     console.warn('⚠️ [TELEGRAM BOT START WARNING]:', pollErr?.message || pollErr)

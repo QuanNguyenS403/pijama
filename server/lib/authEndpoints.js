@@ -6,7 +6,6 @@ import {
   createAccount,
   findAccountById,
   findAccountByGoogleId,
-  findAccountByFacebookId,
   findAccountByPhone,
   findAccountByEmail,
   markAccountVerified,
@@ -41,7 +40,7 @@ import {
 import { validateVoucher } from './voucherValidator.js'
 import { requireAdminAuth } from './adminAuth.js'
 import { generateOtpCode, verifyUnsubscribeToken, hashSessionToken } from './authCrypto.js'
-import { verifyGoogleIdToken, verifyFacebookAccessToken } from './providerOAuth.js'
+import { verifyGoogleIdToken } from './providerOAuth.js'
 import {
   setCustomerSessionCookie,
   clearCustomerSessionCookie,
@@ -126,14 +125,12 @@ export function registerAuthEndpoints(app) {
     const isProd = process.env.NODE_ENV === 'production'
     const isTestMode = process.env.AUTH_TEST_MODE === 'true' && !isProd
     const googleClientId = (process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '').trim()
-    const facebookAppId = (process.env.FACEBOOK_APP_ID || '').trim()
 
     res.json({
       success: true,
       googleEnabled: Boolean(googleClientId) || isTestMode,
       googleClientId: googleClientId || (isTestMode ? 'test-google-client-id.apps.googleusercontent.com' : null),
-      facebookEnabled: Boolean(facebookAppId) || isTestMode,
-      facebookAppId: facebookAppId || null,
+      facebookEnabled: false,
       phoneEnabled: false,
       requireOAuthVerification: isProd && !isTestMode,
     })
@@ -143,7 +140,7 @@ export function registerAuthEndpoints(app) {
   app.post('/api/auth/phone/send-otp', (req, res) => {
     return res.status(410).json({
       success: false,
-      error: 'Phương thức xác thực bằng số điện thoại/Zalo đã ngừng hỗ trợ. Vui lòng sử dụng đăng nhập bảo mật bằng Google hoặc Facebook.',
+      error: 'Phương thức xác thực bằng số điện thoại/Zalo đã ngừng hỗ trợ. Vui lòng sử dụng đăng nhập bảo mật bằng Email hoặc Google.',
     })
   })
 
@@ -336,144 +333,12 @@ export function registerAuthEndpoints(app) {
     }
   })
 
-    // ── 4. Đăng nhập / Đăng ký qua Facebook (OAuth) ─────────────────
-  app.post('/api/auth/facebook', oauthRateLimiter, async (req, res) => {
-    try {
-      const accessToken = req.body.accessToken
-      const marketingOptIn = req.body.marketingOptIn
-      const isProd = process.env.NODE_ENV === 'production'
-      const isTestMode = process.env.AUTH_TEST_MODE === 'true' && !isProd
-
-      let effectiveToken = accessToken
-      if (!effectiveToken && isTestMode && req.body.sub) {
-        effectiveToken = `mock-fb-token:${req.body.sub}:${req.body.email || 'no-email'}`
-      }
-
-      if (!effectiveToken || typeof effectiveToken !== 'string' || !effectiveToken.trim()) {
-        return res.status(400).json({
-          success: false,
-          error: 'Thiếu Facebook Access Token hợp lệ',
-        })
-      }
-
-      let fbUser = null
-      try {
-        fbUser = await verifyFacebookAccessToken(effectiveToken)
-      } catch (tokenErr) {
-        console.warn('⛔ [FACEBOOK AUTH REJECTED] Xác thực Facebook token thất bại:', tokenErr.message)
-        return res.status(401).json({
-          success: false,
-          error: safeAuthError(tokenErr, 'Xác thực Facebook token không thành công'),
-        })
-      }
-
-      const facebookSub = fbUser.sub
-      const email = fbUser.email ? fbUser.email.toLowerCase().trim() : null
-      const customerName = fbUser.name?.trim() || 'Quý khách Facebook'
-      const avatarUrl = fbUser.picture || null
-
-      if (!facebookSub) {
-        return res.status(400).json({
-          success: false,
-          error: 'Không lấy được thông tin định danh từ tài khoản Facebook',
-        })
-      }
-
-      if (isSupabaseRestoreDegraded() && !findAccountByFacebookId(facebookSub) && !(email && findAccountByEmail(email))) {
-        return res.status(503).json({
-          success: false,
-          code: 'STORAGE_RESTORE_DEGRADED',
-          error: 'Hệ thống đang đồng bộ lại dữ liệu tài khoản. Vui lòng thử lại sau 15 giây.',
-        })
-      }
-
-      // HỢP NHẤT TÀI KHOẢN VÀ BẢO ĐẢM TOÀN VẸN TRONG TRANSACTION
-      const { account, userId, isNewAccount, preHijackMitigated, voucher } = upsertUnifiedOAuthAccount({
-        provider: 'facebook',
-        subject: facebookSub,
-        email,
-        fullName: customerName,
-        avatarUrl,
-        marketingOptIn: Boolean(marketingOptIn),
-      })
-
-      const clientIp = getClientIp(req)
-      const clientUserAgent = req.headers['user-agent'] || ''
-
-      // Gửi email chào mừng nếu có email và là tài khoản mới
-      if (isNewAccount && account.email && voucher) {
-        sendWelcomeVoucherEmail({
-          to: account.email,
-          code: voucher.code,
-          name: account.full_name || customerName,
-        }).catch((err) => console.warn('⚠️ Gửi email chào mừng lỗi:', err.message))
-      }
-
-      // Phát hành Opaque Session Token riêng
-      const cookies = parseCookies(req.headers.cookie)
-      const oldToken = cookies[HOST_COOKIE_NAME] || cookies[COOKIE_NAME]
-      if (oldToken) {
-        revokeCustomerSession(oldToken)
-      }
-
-      const sessionToken = generateSessionToken()
-      createCustomerSession({
-        accountId: userId,
-        token: sessionToken,
-        ip: clientIp,
-        userAgent: clientUserAgent,
-      })
-      setCustomerSessionCookie(res, sessionToken)
-
-      const userTokens = await createSessionAndTokens(
-        { id: userId, email: account.email, full_name: account.full_name, role: 'customer', avatar_url: account.avatar_url },
-        { ip: clientIp, userAgent: clientUserAgent }
-      )
-      setRefreshTokenCookie(res, userTokens.refreshToken)
-
-      return res.json({
-        success: true,
-        authenticated: true,
-        accessToken: userTokens.accessToken,
-        expiresIn: userTokens.expiresIn,
-        account: {
-          id: account.id,
-          email: account.email,
-          fullName: account.full_name,
-          full_name: account.full_name,
-          phone: account.phone || '',
-          avatarUrl: account.avatar_url,
-          avatar_url: account.avatar_url,
-          verified: Boolean(account.verified),
-          marketingEmailOptIn: Boolean(account.marketing_email_opt_in),
-        },
-        user: {
-          id: account.id,
-          email: account.email,
-          fullName: account.full_name,
-          full_name: account.full_name,
-          avatarUrl: account.avatar_url,
-          avatar_url: account.avatar_url,
-          phone: account.phone || '',
-          role: 'customer',
-          verified: Boolean(account.verified),
-        },
-        voucher: voucher
-          ? {
-              code: voucher.code,
-              discountPercent: voucher.discount_percent,
-              freeShipping: Boolean(voucher.free_shipping),
-              used: Boolean(voucher.used),
-            }
-          : null,
-      })
-    } catch (err) {
-      console.error('Facebook Auth error:', err)
-      return res.status(500).json({
-        success: false,
-        error: safeAuthError(err, 'Lỗi xác thực Facebook'),
-      })
-    }
+  // ── 4. Đăng nhập / Đăng ký qua Facebook (Đã loại bỏ) ─────────────
+  app.post('/api/auth/facebook', (_req, res) => {
+    return res.status(410).json({
+      success: false,
+      error: 'Phương thức đăng nhập bằng Facebook không được hỗ trợ. Vui lòng sử dụng Email hoặc Google.',
+    })
   })
 
     // ── 5. Xác minh Mã OTP (Tạo Account, Cấp Voucher, Sinh Session) ──

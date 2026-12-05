@@ -1,5 +1,3 @@
-import { fetchWithResilience } from './httpClient.js'
-
 /**
  * Xác thực Google Identity Services ID Token chính thức qua googleapis
  * Kiểm tra chữ ký số mật mã, audience (Client ID), issuer, expiry và email_verified
@@ -91,88 +89,5 @@ export async function verifyGoogleIdToken(idToken, { clientIdOverride = null } =
   } catch (err) {
     // Fail-Closed: Tuyệt đối không decode giải mã dự phòng JWT không chữ ký
     throw new Error(`Xác thực Google ID token thất bại: ${err.message}`)
-  }
-}
-
-/**
- * Xác thực Meta / Facebook User Access Token qua Graph API debug_token
- * Kiểm tra app_id, is_valid, user_id và hạn dùng
- */
-export async function verifyFacebookAccessToken(accessToken, { appIdOverride = null, appSecretOverride = null } = {}) {
-  const isProduction = process.env.NODE_ENV === 'production'
-  const appId = (appIdOverride || process.env.FACEBOOK_APP_ID || '').trim()
-  const appSecret = (appSecretOverride || process.env.FACEBOOK_APP_SECRET || '').trim()
-
-  if ((!appId || !appSecret) && isProduction) {
-    throw new Error('FACEBOOK_APP_ID hoặc FACEBOOK_APP_SECRET chưa được cấu hình trên máy chủ')
-  }
-
-  if (!accessToken || typeof accessToken !== 'string') {
-    throw new Error('Facebook Access Token không hợp lệ')
-  }
-
-  // Chế độ test double có kiểm soát khi chạy test tự động
-  if (process.env.AUTH_TEST_MODE === 'true' && !isProduction && accessToken.startsWith('mock-fb-token:')) {
-    const parts = accessToken.split(':')
-    const sub = parts[1] || 'fb-sub-mock-123'
-    const email = parts[2] === 'no-email' ? null : (parts[2] || 'test-fb@example.com')
-    return {
-      provider: 'facebook',
-      sub,
-      email,
-      name: 'Facebook Test User',
-      picture: 'https://example.com/fb.jpg',
-      requiresPhone: !email,
-    }
-  }
-
-  // 1. Kiểm tra tính hợp lệ của token qua debug_token endpoint chính thức của Meta
-  const appAccessToken = `${appId}|${appSecret}`
-  const debugUrl = `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appAccessToken)}`
-
-  const debugRes = await fetchWithResilience(debugUrl, {
-    provider: 'facebook_oauth',
-    timeoutMs: 5000,
-    retries: 1,
-  })
-  if (!debugRes.ok) {
-    throw new Error('Không thể kết nối tới Meta Graph API để kiểm tra token')
-  }
-
-  const debugData = await debugRes.json()
-  const tokenInfo = debugData?.data
-
-  if (!tokenInfo || !tokenInfo.is_valid) {
-    throw new Error(tokenInfo?.error?.message || 'Access token Facebook không hợp lệ hoặc đã hết hạn')
-  }
-
-  // Kiểm tra token có đúng được cấp cho App của QuanNguyenS hay không
-  if (String(tokenInfo.app_id) !== String(appId)) {
-    throw new Error('Access token Facebook không thuộc về ứng dụng của QuanNguyenS')
-  }
-
-  const userId = tokenInfo.user_id
-
-  // 2. Lấy profile chính thức từ server sau khi token hợp lệ
-  const profileUrl = `https://graph.facebook.com/v19.0/${encodeURIComponent(userId)}?fields=id,name,email,picture&access_token=${encodeURIComponent(accessToken)}`
-  const profileRes = await fetchWithResilience(profileUrl, {
-    provider: 'facebook_oauth',
-    timeoutMs: 5000,
-    retries: 1,
-  })
-  if (!profileRes.ok) {
-    throw new Error('Không thể lấy thông tin profile người dùng từ Facebook')
-  }
-
-  const profile = await profileRes.json()
-  const email = profile.email ? profile.email.trim().toLowerCase() : null
-
-  return {
-    provider: 'facebook',
-    sub: String(profile.id),
-    email,
-    name: profile.name || 'Quý khách',
-    picture: profile.picture?.data?.url || null,
-    requiresPhone: !email,
   }
 }

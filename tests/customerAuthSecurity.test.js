@@ -37,7 +37,8 @@ import {
   findAccountByIdentity,
 } from '../server/lib/accountDb.js'
 import { validateVoucher } from '../server/lib/voucherValidator.js'
-import { verifyGoogleIdToken, verifyFacebookAccessToken } from '../server/lib/providerOAuth.js'
+import * as providerOAuth from '../server/lib/providerOAuth.js'
+const { verifyGoogleIdToken } = providerOAuth
 import { customerSessionMiddleware, parseCookies, COOKIE_NAME } from '../server/lib/customerSessionMiddleware.js'
 import { registerAuthEndpoints } from '../server/lib/authEndpoints.js'
 import { handleOrderSubmit } from '../server/apiHandler.js'
@@ -169,18 +170,9 @@ test('Provider OAuth: Google test double kiểm tra claim sub và email_verified
   assert.equal(res.emailVerified, true)
 })
 
-test('Provider OAuth: Facebook test double xử lý kịch bản thiếu email', async () => {
-  // 1. Facebook có email
-  const tokenWithEmail = 'mock-fb-token:fb-sub-111:fbuser@example.com'
-  const resWithEmail = await verifyFacebookAccessToken(tokenWithEmail)
-  assert.equal(resWithEmail.requiresPhone, false)
-  assert.equal(resWithEmail.email, 'fbuser@example.com')
-
-  // 2. Facebook không có email -> requiresPhone = true
-  const tokenNoEmail = 'mock-fb-token:fb-sub-222:no-email'
-  const resNoEmail = await verifyFacebookAccessToken(tokenNoEmail)
-  assert.equal(resNoEmail.requiresPhone, true)
-  assert.equal(resNoEmail.email, null)
+test('Provider OAuth: Đã loại bỏ hoàn toàn verifyFacebookAccessToken theo yêu cầu hệ thống', () => {
+  assert.equal(typeof providerOAuth.verifyGoogleIdToken, 'function')
+  assert.equal(providerOAuth.verifyFacebookAccessToken, undefined)
 })
 
 test('Provider OAuth: Identity Mapping độc lập, ngăn chặn Account Takeover', () => {

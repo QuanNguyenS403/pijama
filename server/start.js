@@ -1,4 +1,13 @@
+import dns from 'node:dns'
+
 const bootStartMs = Date.now()
+
+// Ưu tiên IPv4 trên container Linux (Render) để tránh lỗi TypeError: fetch failed qua nhánh IPv6 của api.telegram.org
+try {
+  dns.setDefaultResultOrder('ipv4first')
+} catch {
+  // Bỏ qua nếu runtime không hỗ trợ
+}
 
 // Khởi chạy trực tiếp ở chế độ Production mà không cần spawn thêm tiến trình con `cross-env`
 process.env.NODE_ENV = 'production'

@@ -1,4 +1,8 @@
 import './lib/bootstrapEnv.js'
+import dns from 'node:dns'
+try {
+  dns.setDefaultResultOrder('ipv4first')
+} catch {}
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -52,6 +56,7 @@ import {
 } from './lib/supabaseSync.js'
 import { getProviderCircuitsSnapshot } from './lib/httpClient.js'
 import { notifyOwnerCriticalIssue } from './lib/ownerAlertService.js'
+import { downloadPaymentProofFromCloud } from './lib/supabaseStorage.js'
 
 // Đảm bảo nạp môi trường nếu module được import trong ngữ cảnh đặc biệt
 const serverBootStartMs = Date.now()
@@ -1414,7 +1419,7 @@ if (!fs.existsSync(publicUploadsPath)) {
   fs.mkdirSync(publicUploadsPath, { recursive: true })
 }
 
-app.get('/uploads/payment-proofs/:filename', (req, res) => {
+app.get('/uploads/payment-proofs/:filename', async (req, res) => {
   const rawFilename = String(req.params.filename || '').trim()
   const cleanFilename = path.basename(rawFilename)
   if (!/^proof_[a-f0-9]{16,64}\.(jpg|png|webp)$/i.test(cleanFilename)) {
@@ -1465,6 +1470,21 @@ app.get('/uploads/payment-proofs/:filename', (req, res) => {
       }
     } catch (restoreErr) {
       console.warn('⚠️ Không thể khôi phục tệp chứng từ từ bản sao lưu:', restoreErr?.message || restoreErr)
+    }
+  }
+  if (!foundPath) {
+    try {
+      const cloudBuf = await downloadPaymentProofFromCloud(cleanFilename)
+      if (cloudBuf && cloudBuf.length > 0) {
+        if (!fs.existsSync(primaryDir)) {
+          fs.mkdirSync(primaryDir, { recursive: true })
+        }
+        const restoredPath = path.join(primaryDir, cleanFilename)
+        fs.writeFileSync(restoredPath, cloudBuf)
+        foundPath = restoredPath
+      }
+    } catch (cloudErr) {
+      console.warn('⚠️ Không thể khôi phục tệp chứng từ từ Supabase Storage:', cloudErr?.message || cloudErr)
     }
   }
   if (!foundPath) {
