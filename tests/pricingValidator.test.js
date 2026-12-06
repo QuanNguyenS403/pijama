@@ -73,9 +73,9 @@ test('PricingValidator: Từ chối đơn hàng khi client cố tình sửa gi�
       },
     ],
     subtotal: 1000,
-    shippingFee: 30000,
+    shippingFee: 10000,
     discount: 0,
-    total: 31000,
+    total: 11000,
   }
 
   const result = validateOrderPricing(tamperedOrder)
@@ -123,10 +123,92 @@ test('PricingValidator: Từ chối đơn hàng với mã sản phẩm không t�
       },
     ],
     subtotal: 100000,
-    total: 130000,
+    total: 110000,
   }
 
   const result = validateOrderPricing(fakeOrder)
   assert.equal(result.isValid, false)
   assert.match(result.error, /không tồn tại/i)
+})
+
+test('PricingValidator: Tính đúng đơn hàng COD dưới 500k (Ship đồng giá 10.000đ)', () => {
+  const order = {
+    orderId: 'QNS-TEST-COD-UNDER-500K',
+    customer: { email: 'test@example.com' },
+    payment: { method: 'COD' },
+    items: [
+      {
+        productId: 'the-cafe-look',
+        productName: 'GALAXIA SET',
+        unitPrice: 498000,
+        quantity: 1,
+        totalPrice: 498000,
+      },
+    ],
+    subtotal: 498000,
+    shippingFee: 10000,
+    discount: 0,
+    total: 508000,
+  }
+
+  const result = validateOrderPricing(order)
+  assert.equal(result.isValid, true)
+  assert.equal(result.summary.subtotal, 498000)
+  assert.equal(result.summary.baseShippingFee, 10000)
+  assert.equal(result.summary.shippingFee, 10000)
+  assert.equal(result.summary.discount, 0)
+  assert.equal(result.summary.total, 508000)
+})
+
+test('PricingValidator: Tính đúng đơn hàng Bank Transfer dưới 500k (Giảm 10% + Ship 10.000đ)', () => {
+  const order = {
+    orderId: 'QNS-TEST-QR-UNDER-500K',
+    customer: { email: 'test@example.com' },
+    payment: { method: 'BANK_TRANSFER' },
+    items: [
+      {
+        productId: 'the-cafe-look',
+        productName: 'GALAXIA SET',
+        unitPrice: 498000,
+        quantity: 1,
+        totalPrice: 498000,
+      },
+    ],
+    subtotal: 498000,
+    shippingFee: 10000,
+    discount: 49800,
+    total: 458200,
+  }
+
+  const result = validateOrderPricing(order)
+  assert.equal(result.isValid, true)
+  assert.equal(result.summary.subtotal, 498000)
+  assert.equal(result.summary.shippingFee, 10000)
+  assert.equal(result.summary.discount, 49800)
+  assert.equal(result.summary.total, 458200)
+})
+
+test('PricingValidator: Từ chối đơn dưới 500k nếu client gửi mức ship cũ 30.000đ', () => {
+  const oldShipOrder = {
+    orderId: 'QNS-TEST-OLD-SHIP-30K',
+    customer: { email: 'test@example.com' },
+    payment: { method: 'COD' },
+    items: [
+      {
+        productId: 'the-cafe-look',
+        productName: 'GALAXIA SET',
+        unitPrice: 498000,
+        quantity: 1,
+        totalPrice: 498000,
+      },
+    ],
+    subtotal: 498000,
+    shippingFee: 30000,
+    discount: 0,
+    total: 528000,
+  }
+
+  const result = validateOrderPricing(oldShipOrder)
+  assert.equal(result.isValid, false)
+  assert.match(result.error, /Tổng thanh toán không hợp lệ/i)
 })

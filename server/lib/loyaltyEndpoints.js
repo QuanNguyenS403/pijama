@@ -28,6 +28,7 @@ import {
 } from './loyalty/loyaltyDb.js'
 import { sendLoyaltyOtp, verifyLoyaltyOtp } from './loyalty/phoneVerifier.js'
 import { enrollLoyaltyMember, authenticateMemberByOtp } from './loyalty/enrollment.js'
+import { STANDARD_SHIPPING_FEE } from '../../src/lib/pricingCalculator.js'
 import {
   recordLedgerEntry,
   getMemberPointsBalance,
@@ -469,7 +470,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         subtotal: Number(subtotal) || 0,
         paymentMethod: paymentMethod || 'COD',
         voucherCode: voucherCode ? String(voucherCode).trim() : null,
-        originalShippingFee: 30000,
+        originalShippingFee: STANDARD_SHIPPING_FEE,
         isMixedPreOrder: Boolean(isMixedPreOrder),
         deliveryOption: deliveryOption === 'SPLIT_SHIPPING' ? 'SPLIT_SHIPPING' : 'COMBINED',
       })

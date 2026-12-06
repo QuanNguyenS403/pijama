@@ -7,7 +7,7 @@ export const PAYMENT_METHODS = [
     value: "COD",
     label: "Thanh toán khi nhận hàng (COD)",
     icon: "🚚",
-    description: "\n",
+    description: "Thanh toán bằng tiền mặt khi nhận hàng — Áp dụng giao hàng toàn quốc",
   },
   {
     value: "BANK_TRANSFER",

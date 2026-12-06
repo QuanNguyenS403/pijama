@@ -37,7 +37,7 @@ test('knowledgeBase: Chuẩn hóa tiếng Việt và truy xuất chính xác the
 test('liveFacts: Cung cấp đúng thông tin voucher và ngưỡng freeship từ hệ thống', () => {
   const facts = buildLiveFacts({ cartSummary: { subtotal: 390000 } })
   assert.equal(facts.freeShipThreshold, 500000)
-  assert.equal(facts.standardShippingFee, 30000)
+  assert.equal(facts.standardShippingFee, 10000)
   assert.equal(facts.bankTransferDiscountPercent, 10)
   assert.ok(facts.cartUpsellFact.includes('110.000'), 'Tính đúng số tiền cần mua thêm để được freeship')
 })
@@ -75,7 +75,15 @@ test('intents: Xử lý Tầng 0 cho lời chào, chính sách ship và handoff'
   assert.equal(shipping.handled, true)
   assert.equal(shipping.intentName, 'POLICY_SHIPPING')
   assert.ok(shipping.reply.includes('500.000đ'))
-  assert.ok(shipping.reply.includes('30.000đ'))
+  assert.ok(shipping.reply.includes('10.000đ'))
+
+  // Test thanh toán COD toàn quốc (không còn giới hạn 30km) & outputGuard cho phép 10.000đ
+  const payment = processTier0Intent('Shop có ship cod không?')
+  assert.equal(payment.handled, true)
+  assert.equal(payment.intentName, 'POLICY_PAYMENT')
+  assert.equal(payment.reply.includes('30km'), false)
+  const guardedShip = guardOutput(shipping.reply, { activeVoucherCodes: ['QNS10'] })
+  assert.equal(guardedShip.isValid, true)
 
   // Test handoff gặp chủ shop
   const handoff = processTier0Intent('Tôi muốn nói chuyện trực tiếp với chủ shop')

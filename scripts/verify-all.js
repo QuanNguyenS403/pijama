@@ -68,29 +68,20 @@ async function runAudit() {
     record(1, 'Cấu hình đơn vị vận chuyển mặc định', false, err.message)
   }
 
-  // --- MỤC 2: BÁN KÍNH 30KM & CHUYỂN VIETQR & ĐỔI TÊN TAB ---
+  // --- MỤC 2: COD TOÀN QUỐC (KHÔNG TÍNH KHOẢNG CÁCH) & SHIP 10.000Đ DƯỚI 500K & ĐỔI TÊN TAB ---
   try {
-    // 2.1 Test gần (Hà Nội <= 30km)
-    const nearRes = await requestJson(`${baseUrl}/api/shipping/check-cod`, { method: 'POST' }, {
-      address: '622 Minh Khai, Vĩnh Tuy, Hai Bà Trưng, Hà Nội',
-    })
-    const isCodNear = nearRes.data?.isCodAllowed ?? nearRes.data?.codAllowed
-    const nearPassed = nearRes.status === 200 && isCodNear === true && nearRes.data?.distanceKm <= 30
-    record(2, 'Kiểm tra địa chỉ <= 30km Amber Riverside (COD Hợp lệ)', nearPassed, `Dist: ${nearRes.data?.distanceKm}km, COD: ${isCodNear}`)
-
-    // 2.2 Test xa (Sài Gòn > 30km)
-    const farRes = await requestJson(`${baseUrl}/api/shipping/check-cod`, { method: 'POST' }, {
+    // 2.1 Xác nhận endpoint kiểm tra khoảng cách COD cũ đã bị loại bỏ hoàn toàn
+    const removedRes = await requestJson(`${baseUrl}/api/shipping/check-cod`, { method: 'POST' }, {
       address: 'Phường Bến Nghé, Quận 1, TP Hồ Chí Minh',
     })
-    const isCodFar = farRes.data?.isCodAllowed ?? farRes.data?.codAllowed
-    const farPassed = farRes.status === 200 && isCodFar === false && (farRes.data?.fallbackMethod === 'BANK_TRANSFER' || farRes.data?.fallbackMethod === 'VIETQR')
-    record(2, 'Kiểm tra địa chỉ > 30km (Từ chối COD, chuyển sang VietQR)', farPassed, `Dist: ${farRes.data?.distanceKm}km, COD: ${isCodFar}, Fallback: ${farRes.data?.fallbackMethod}`)
+    const endpointRemoved = removedRes.status === 404
+    record(2, 'Endpoint /api/shipping/check-cod đã được gỡ bỏ hoàn toàn', endpointRemoved, `Status: ${removedRes.status}`)
 
-    // 2.3 Test chặn đặt hàng COD nếu > 30km từ server
-    const badOrderRes = await requestJson(`${baseUrl}/api/orders/submit`, { method: 'POST' }, {
+    // 2.2 Test đặt hàng COD ở tỉnh xa (TP.HCM) dưới 500k -> áp dụng đồng nhất ship 10.000đ
+    const codOrderRes = await requestJson(`${baseUrl}/api/orders/submit`, { method: 'POST' }, {
       orderId: `AUDIT-COD-${Date.now()}`,
       customer: {
-        fullName: 'Khách Hàng Xa',
+        fullName: 'Khách Hàng Toàn Quốc',
         phone: '0912345678',
         email: 'audit.khachxa@gmail.com',
         address: 'Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP Hồ Chí Minh',
@@ -101,28 +92,28 @@ async function runAudit() {
       },
       payment: { method: 'COD' },
       items: [{
-        productId: 'the-classic-set',
-        productName: 'THE DAYBREAK SET',
-        unitPrice: 390000,
-        price: 390000,
-        quantity: 2,
-        color: 'Sọc Hồng',
+        productId: 'the-cafe-look',
+        productName: 'GALAXIA SET',
+        unitPrice: 498000,
+        price: 498000,
+        quantity: 1,
+        color: 'Caro Navy',
         size: 'M',
       }],
-      subtotal: 780000,
-      shippingFee: 0,
-      total: 780000,
+      subtotal: 498000,
+      shippingFee: 10000,
+      total: 508000,
     })
-    const badOrderBlocked = badOrderRes.status === 400 && badOrderRes.data?.code === 'COD_DISTANCE_EXCEEDED'
-    record(2, 'Server chặn nghiêm ngặt đơn COD vượt bán kính 30km', badOrderBlocked, `Status: ${badOrderRes.status}, Error Code: ${badOrderRes.data?.code}`)
+    const codNationwidePassed = codOrderRes.status === 200 && codOrderRes.data?.success === true
+    record(2, 'Cho phép COD toàn quốc không tính khoảng cách với ship 10.000đ cho đơn dưới 500k', codNationwidePassed, `Status: ${codOrderRes.status}`)
 
-    // 2.4 Kiểm tra tên các mục UI
+    // 2.3 Kiểm tra tên các mục UI
     const drawerPath = path.join(rootDir, 'src', 'components', 'ui', 'OrdersHistoryDrawer.jsx')
     const drawerContent = fs.readFileSync(drawerPath, 'utf8')
     const hasCorrectTabNames = drawerContent.includes('Đơn hàng của bạn') && drawerContent.includes('Theo dõi đơn hàng')
     record(2, 'Đổi tên "Đơn hàng của bạn" và "Theo dõi đơn hàng"', hasCorrectTabNames)
   } catch (err) {
-    record(2, 'Bán kính 30km & Naming', false, err.message)
+    record(2, 'COD toàn quốc & Ship 10k & Naming', false, err.message)
   }
 
   // --- MỤC 3: KHÔNG XÓA ĐƠN KHI ĐÃ GIAO (DELIVERED) ---

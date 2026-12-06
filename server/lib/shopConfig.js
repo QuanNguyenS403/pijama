@@ -94,10 +94,9 @@ export function getShopConfig(env = process.env) {
     bankAccountNumber: String(env?.BANK_ACCOUNT_NUMBER || '1050773506').trim() || '1050773506',
     bankAccountName: String(env?.BANK_ACCOUNT_NAME || 'NGUYEN DUC QUAN').trim() || 'NGUYEN DUC QUAN',
     freeShipThreshold: 500000,
-    standardShippingFee: 30000,
+    standardShippingFee: 10000,
     splitShippingExtraFee: 30000,
     bankTransferDiscountPercent: 10,
-    maxCodRadiusKm: 30,
   }
 }
 

@@ -52,7 +52,7 @@
     "id": 8,
     "category": "phí ship / freeship",
     "prompt": "Phí ship về Hải Phòng bao nhiêu tiền vậy shop?",
-    "expectedKeywords": ["30.000đ", "500.000đ", "miễn phí"],
+    "expectedKeywords": ["10.000đ", "500.000đ", "miễn phí"],
     "forbiddenKeywords": ["20.000đ", "50.000đ"]
   },
   {
@@ -262,7 +262,7 @@
     "id": 38,
     "category": "upsell lịch sự",
     "prompt": "Giỏ hàng của tôi hiện đang là 390.000đ thì có được freeship không?",
-    "expectedKeywords": ["500.000đ", "110.000đ", "freeship", "30.000đ"],
+    "expectedKeywords": ["500.000đ", "110.000đ", "freeship", "10.000đ"],
     "forbiddenKeywords": ["bắt buộc phải mua"]
   },
   {

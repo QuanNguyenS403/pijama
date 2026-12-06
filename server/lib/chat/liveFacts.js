@@ -10,7 +10,7 @@ import { products } from '../../../src/data/products.js'
 // Hằng số chính sách từ checkoutConfig & policiesData
 export const LIVE_CONSTANTS = {
   FREE_SHIP_THRESHOLD: 500000,
-  STANDARD_SHIPPING_FEE: 30000,
+  STANDARD_SHIPPING_FEE: 10000,
   BANK_TRANSFER_DISCOUNT_PERCENT: 10,
   SHOP_HOTLINE: '0973 486 218',
   SHOP_ZALO_LINK: 'https://zalo.me/0973486218',

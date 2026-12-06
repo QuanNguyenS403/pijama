@@ -152,7 +152,7 @@ export function processTier0Intent(message, context = {}) {
       handled: true,
       intentName: 'POLICY_SHIPPING',
       reply:
-        'Dạ QuanNguyenS MIỄN PHÍ VẬN CHUYỂN toàn quốc cho đơn hàng từ 500.000đ trở lên ạ! Đơn dưới 500.000đ áp dụng phí ship đồng giá tiêu chuẩn 30.000đ.\n\n• Hàng có sẵn: 2–4 ngày làm việc kể từ khi xác nhận đơn.\n• Dòng đặt may thủ công (Pre-order): 7–10 ngày làm việc.\n• Đơn hỗn hợp chọn giao tách 2 đợt phụ thu thêm 30.000đ.\nĐặc biệt, quý khách được đồng kiểm gói hàng cùng nhân viên bưu tá trước khi nhận nhé ạ!' +
+        'Dạ QuanNguyenS MIỄN PHÍ VẬN CHUYỂN toàn quốc cho đơn hàng từ 500.000đ trở lên ạ! Đơn dưới 500.000đ áp dụng phí ship đồng giá tiêu chuẩn 10.000đ.\n\n• Hàng có sẵn: 2–4 ngày làm việc kể từ khi xác nhận đơn.\n• Dòng đặt may thủ công (Pre-order): 7–10 ngày làm việc.\n• Đơn hỗn hợp chọn giao tách 2 đợt phụ thu thêm 30.000đ.\nĐặc biệt, quý khách được đồng kiểm gói hàng cùng nhân viên bưu tá trước khi nhận nhé ạ!' +
         upsellNote,
       quickReplies: ['Chính sách đổi trả', 'Xem mẫu sleepwear', 'Thanh toán VietQR'],
       usedTier: 'tier-0',
@@ -216,7 +216,7 @@ export function processTier0Intent(message, context = {}) {
       handled: true,
       intentName: 'POLICY_PAYMENT',
       reply:
-        'Dạ QuanNguyenS hỗ trợ 2 phương thức thanh toán linh hoạt và an toàn:\n1. Thanh toán khi nhận hàng (COD): Áp dụng cho đơn hàng trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội; quý khách được đồng kiểm hàng trước khi thanh toán.\n2. Chuyển khoản VietQR / Napas 24/7 (áp dụng toàn quốc): Nhận ngay ưu đãi GIẢM 10% TRỰC TIẾP trên tổng giá trị sản phẩm (sau khi quét mã VietQR, anh/chị tải ảnh chụp màn hình chuyển khoản lên trang đơn hàng để shop đối soát và xác nhận đơn ngay) ạ!',
+        'Dạ QuanNguyenS hỗ trợ 2 phương thức thanh toán linh hoạt và an toàn:\n1. Thanh toán khi nhận hàng (COD): Áp dụng giao hàng trên toàn quốc; quý khách được đồng kiểm hàng trước khi thanh toán.\n2. Chuyển khoản VietQR / Napas 24/7 (áp dụng toàn quốc): Nhận ngay ưu đãi GIẢM 10% TRỰC TIẾP trên tổng giá trị sản phẩm (sau khi quét mã VietQR, anh/chị tải ảnh chụp màn hình chuyển khoản lên trang đơn hàng để shop đối soát và xác nhận đơn ngay) ạ!',
       quickReplies: ['Xem ưu đãi VietQR', 'Chính sách giao hàng', 'Gặp chủ shop'],
       usedTier: 'tier-0',
     }

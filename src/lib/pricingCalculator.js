@@ -2,7 +2,7 @@
 // Công thức tính giá & chiết khấu lũy tiến (Compounding) dùng chung giữa Client và Server
 
 export const FREE_SHIP_THRESHOLD = 500000
-export const STANDARD_SHIPPING_FEE = 30000
+export const STANDARD_SHIPPING_FEE = 10000
 export const SPLIT_SHIPPING_EXTRA_FEE = 30000
 export const BANK_TRANSFER_DISCOUNT_PERCENT = 10
 

@@ -123,12 +123,12 @@ function buildKnowledgeChunks() {
     title: 'Chính sách Vận chuyển & Giao hàng',
     text: [
       'Miễn phí vận chuyển (Freeship) toàn quốc cho đơn hàng có tạm tính từ 500.000đ trở lên (tính theo tạm tính trước giảm giá).',
-      'Đơn hàng có tạm tính dưới 500.000đ áp dụng phí vận chuyển tiêu chuẩn 30.000đ toàn quốc.',
+      'Đơn hàng có tạm tính dưới 500.000đ áp dụng phí vận chuyển tiêu chuẩn 10.000đ toàn quốc.',
       'Thời gian giao hàng dự kiến: Hàng có sẵn giao trong 2–4 ngày làm việc kể từ thời điểm xác nhận đơn hàng; Hàng đặt trước (Pre-order) dự kiến 7–10 ngày làm việc.',
       'Đơn hỗn hợp (vừa hàng có sẵn vừa Pre-order) có thể chọn giao gộp hoặc giao tách 2 đợt; giao tách 2 đợt phụ thu thêm 30.000đ.',
-      'Thanh toán khi nhận hàng (COD): Áp dụng cho các đơn hàng trong bán kính 30km từ kho hàng (Hai Bà Trưng, Hà Nội).',
+      'Thanh toán khi nhận hàng (COD): Áp dụng giao hàng trên toàn quốc; quý khách được đồng kiểm gói hàng trước khi thanh toán.',
     ].join(' '),
-    keywords: 'ship giao hang phi ship van chuyen freeship thoi gian 30000 500000 ha noi cod 30km giao tach 2 dot pre-order',
+    keywords: 'ship giao hang phi ship van chuyen freeship thoi gian 10000 500000 toan quoc cod giao tach 2 dot pre-order',
   })
 
   // 3. Chunks Chính sách Đổi hàng & Trả hàng
@@ -151,12 +151,12 @@ function buildKnowledgeChunks() {
     title: 'Phương thức Thanh toán & Ưu đãi',
     text: [
       'QuanNguyenS hỗ trợ 2 phương thức thanh toán an toàn:',
-      '1. Thanh toán khi nhận hàng (COD): Áp dụng cho đơn hàng trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội; quý khách được đồng kiểm gói hàng cùng bưu tá trước khi thanh toán.',
+      '1. Thanh toán khi nhận hàng (COD): Áp dụng giao hàng trên toàn quốc; quý khách được đồng kiểm gói hàng cùng bưu tá trước khi thanh toán.',
       '2. Chuyển khoản VietQR / Napas 24/7 (áp dụng toàn quốc): Nhận ưu đãi GIẢM thêm 10% trên giá trị đơn hàng sau các ưu đãi khác (hạng hội viên, voucher).',
       'Thông tin thanh toán: Vietcombank (VCB), STK: 1050773506, Chủ tài khoản: NGUYEN DUC QUAN.',
       'Sau khi quét mã VietQR và chuyển khoản thành công, quý khách tải lên ảnh chụp màn hình giao dịch và bấm xác nhận Thanh toán trên trang đơn hàng để chủ shop đối soát và xác nhận đơn.',
     ].join(' '),
-    keywords: 'thanh toan cod 30km chuyen khoan vietqr giam 10% ngan hang vcb napas tien mat',
+    keywords: 'thanh toan cod toan quoc chuyen khoan vietqr giam 10% ngan hang vcb napas tien mat',
   })
 
   // 5. Chunks Thông tin Shop & Kênh Hỗ trợ

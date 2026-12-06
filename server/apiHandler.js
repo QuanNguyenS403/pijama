@@ -5,7 +5,6 @@ import { sendOwnerEmail } from './lib/emailOwner.js'
 import { orderPaymentStore } from './lib/paymentWebhook.js'
 import { validateOrderPricing } from './lib/pricingValidator.js'
 import { validateOrderStock } from './lib/stockValidator.js'
-import { calculateShippingDistance } from './lib/distanceService.js'
 import { redeemVoucher } from './lib/voucherValidator.js'
 import { generateTrackingToken } from './lib/orderTokenService.js'
 import { PAYMENT_QR_TTL_SECONDS } from './lib/paymentState.js'
@@ -74,10 +73,9 @@ function buildIdempotentOrderResponse(existingOrder, incomingOrder, context = {}
 /**
  * Controller xử lý submit đơn hàng:
  * 1. Idempotency check: Tránh duplicate orderId (COM-002 / G-18 / G5-b)
- * 2. Kiểm tra bán kính 30km COD (Async trước bước kiểm tồn đồng bộ)
- * 3. Vùng đồng bộ nguyên tử: Validate ĐƠN GIÁ + TỒN KHO + Ghi đơn + Khóa voucher (P0-1 / P0-4 / G6)
- * 4. Phân loại luồng theo Phương thức thanh toán:
- *    - COD: Ghi Sheet + Gửi Email xác nhận đặt hàng ngay lập tức.
+ * 2. Vùng đồng bộ nguyên tử: Validate ĐƠN GIÁ + TỒN KHO + Ghi đơn + Khóa voucher (P0-1 / P0-4 / G6)
+ * 3. Phân loại luồng theo Phương thức thanh toán:
+ *    - COD: Ghi Sheet + Gửi Email xác nhận đặt hàng ngay lập tức (áp dụng toàn quốc, không tính khoảng cách).
  *    - BANK_TRANSFER: Ghi Sheet ở trạng thái CHỜ THANH TOÁN. Trạng thái payment ban đầu là AWAITING_PAYMENT.
  *      TUYỆT ĐỐI CHƯA gửi email xác nhận thanh toán cho đến khi tiền thực sự về tài khoản.
  */
@@ -126,36 +124,9 @@ export async function handleOrderSubmit(order, context = {}) {
     }
   }
 
-  // 2. Kiểm tra bán kính 30km từ kho Hai Bà Trưng, Hà Nội đối với phương thức Ship COD
-  // Thực hiện async TRƯỚC bước kiểm tồn + giữ đơn đồng bộ để không có await xen giữa kiểm tồn và giữ đơn (G6)
-  const effectivePaymentMethod = order.payment?.method || order.paymentMethod || 'COD'
-  if (effectivePaymentMethod === 'COD') {
-    const shipping = order.shipping || order.customer || {}
-    const codCheck = await calculateShippingDistance({
-      address: shipping.address || order.customer?.address,
-      ward: shipping.ward || order.customer?.ward,
-      district: shipping.district || order.customer?.district,
-      city: shipping.city || order.customer?.city,
-    })
-
-    if (!codCheck.isCodAllowed) {
-      console.warn(`⛔ [COD REJECTED] Đơn hàng ${order.orderId} bị từ chối do vượt quá bán kính 30km: ${codCheck.message}`)
-      return {
-        status: 400,
-        data: {
-          success: false,
-          error: `Phương thức Ship COD chỉ áp dụng cho đơn hàng trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội (Khoảng cách tính toán: ~${codCheck.distanceKm}km). Vui lòng chọn phương thức Chuyển khoản VietQR để nhận ưu đãi giảm 10%.`,
-          code: 'COD_DISTANCE_EXCEEDED',
-          distanceKm: codCheck.distanceKm,
-          maxCodRadiusKm: codCheck.maxCodRadiusKm,
-        },
-      }
-    }
-  }
-
   // ─────────────────────────────────────────────────────────────────────────
-  // 3. VÙNG ĐỒNG BỘ NGUYÊN TỬ (ATOMIC SYNCHRONOUS SECTION — KHÔNG CÓ AWAIT)
-  // Kiểm lại idempotency -> Kiểm giá -> Kiểm tồn kho -> Ghi đơn -> Khóa voucher
+  // 2. VÙNG ĐỒNG BỘ NGUYÊN TỬ (ATOMIC SYNCHRONOUS SECTION — KHÔNG CÓ AWAIT)
+  // Kiểm lại idempotency sau bước Turnstile (nếu có) -> Kiểm giá -> Kiểm tồn kho -> Ghi đơn -> Khóa voucher
   // ─────────────────────────────────────────────────────────────────────────
   const existingAfterAsync = orderPaymentStore.get(order.orderId)
   if (existingAfterAsync) {

@@ -1,12 +1,12 @@
 process.env.NO_AUTO_LISTEN = 'true'
 ﻿// tests/preGoliveFinalAudit.test.js
-// Hồi quy cho đợt rà soát cuối trước khi golive (bảo mật admin, hàng đợi Supabase, địa chỉ, COD 30km, đánh giá).
+// Hồi quy cho đợt rà soát cuối trước khi golive (bảo mật admin, hàng đợi Supabase, địa chỉ, COD toàn quốc 10k ship, đánh giá).
 import { describe, it, after } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { readFileSync } from 'node:fs'
-import { evaluateCodEligibility } from '../src/lib/distanceUtils.js'
-import { calculateShippingDistanceAI } from '../server/lib/aiGeoDistanceService.js'
+import { getShopConfig } from '../server/lib/shopConfig.js'
+import { handleOrderSubmit } from '../server/apiHandler.js'
 import {
   enqueueSupabaseWrite,
   __getSupabaseQueueSnapshotForTests,
@@ -93,23 +93,133 @@ describe('Pre-golive: địa chỉ giao hàng', () => {
   })
 })
 
-describe('Pre-golive: COD 30km với địa chỉ Hà Nội 2 cấp (bỏ trống Quận/Huyện)', () => {
-  const cases = [
-    [{ address: '12 Trần Hưng Đạo', ward: 'Phường Vĩnh Tuy', district: '', city: 'Hà Nội' }, true],
-    [{ address: 'Thôn 1', ward: 'Xã Bát Tràng', district: '', city: 'Hà Nội' }, true],
-    [{ address: 'Thôn 1', ward: 'Xã Ba Vì', district: '', city: 'Hà Nội' }, false],
-    [{ address: 'Thôn 1', ward: 'Xã Minh Quang', district: '', city: 'Hà Nội' }, false],
-    [{ address: 'Thôn 1', ward: 'Xã Lạ Hoắc', district: '', city: 'Hà Nội' }, false],
-    [{ address: 'Số 5', ward: 'Phường Vĩnh Tuy', district: 'Quận Không Tồn Tại', city: 'Hà Nội' }, false],
-  ]
-  for (const [addr, expected] of cases) {
-    it(`FE & BE thống nhất COD=${expected} cho ${addr.ward} / ${addr.district || '(trống)'}`, async () => {
-      const fe = evaluateCodEligibility(addr)
-      const be = await calculateShippingDistanceAI(addr)
-      assert.equal(fe.isCodAllowed, expected, 'FE')
-      assert.equal(be.isCodAllowed, expected, 'BE')
+describe('Pre-golive: COD toàn quốc không tính khoảng cách & đồng nhất phí ship 10.000đ dưới 500k', () => {
+  it('Endpoint /api/shipping/check-cod (GET & POST) đã được loại bỏ hoàn toàn (404)', async () => {
+    const { app } = await import('../server/index.js')
+    const { server, baseUrl } = await startServer(app)
+    try {
+      const getRes = await fetch(`${baseUrl}/api/shipping/check-cod?city=${encodeURIComponent('TP Hồ Chí Minh')}`)
+      assert.equal(getRes.status, 404)
+      const postRes = await fetch(`${baseUrl}/api/shipping/check-cod`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: 'Quận 1', city: 'TP Hồ Chí Minh' }),
+      })
+      assert.equal(postRes.status, 404)
+    } finally {
+      await stopServer(server)
+    }
+  })
+
+  it('Đặt đơn COD tại TP. Hồ Chí Minh dưới 500k (498.000đ) thành công với ship 10.000đ và lưu DB đồng nhất', async () => {
+    const orderId = `QNS-TEST-PGCOD1-${Date.now()}`
+    cleanupOrderIds.push(orderId)
+    const res = await handleOrderSubmit({
+      orderId,
+      customer: { fullName: 'Khách TP HCM', phone: '0912345678', email: 'hcm.cod@example.com' },
+      shipping: { address: '100 Nguyễn Huệ', ward: 'Phường Bến Nghé', district: 'Quận 1', city: 'TP Hồ Chí Minh' },
+      items: [{ productId: 'the-cafe-look', color: 'Caro Navy', size: 'S', quantity: 1, unitPrice: 498000 }],
+      payment: { method: 'COD', methodLabel: 'Thanh toán khi nhận hàng (COD)' },
+      subtotal: 498000,
+      shippingFee: 10000,
+      discount: 0,
+      total: 508000,
     })
-  }
+    assert.equal(res.status, 200)
+    assert.equal(res.data.success, true)
+
+    const db = getDb()
+    const row = db.prepare('SELECT shipping_fee, total, payment_method FROM orders WHERE order_id = ?').get(orderId)
+    assert.equal(row.shipping_fee, 10000)
+    assert.equal(row.total, 508000)
+    assert.equal(row.payment_method, 'COD')
+    orderPersistence.delete(orderId)
+  })
+
+  it('Đặt đơn COD tại tỉnh xa (Đà Nẵng) từ 500k trở lên (698.000đ) thành công và miễn phí vận chuyển', async () => {
+    const orderId = `QNS-TEST-PGCOD2-${Date.now()}`
+    cleanupOrderIds.push(orderId)
+    const res = await handleOrderSubmit({
+      orderId,
+      customer: { fullName: 'Khách Đà Nẵng', phone: '0912345678', email: 'dn.cod@example.com' },
+      shipping: { address: '50 Bạch Đằng', ward: 'Phường Hải Châu 1', district: 'Hải Châu', city: 'Đà Nẵng' },
+      items: [{ productId: 'the-classic-set', color: 'Đỏ', size: 'M', quantity: 1, unitPrice: 698000 }],
+      payment: { method: 'COD', methodLabel: 'Thanh toán khi nhận hàng (COD)' },
+      subtotal: 698000,
+      shippingFee: 0,
+      discount: 0,
+      total: 698000,
+    })
+    assert.equal(res.status, 200)
+    assert.equal(res.data.success, true)
+
+    const db = getDb()
+    const row = db.prepare('SELECT shipping_fee, total FROM orders WHERE order_id = ?').get(orderId)
+    assert.equal(row.shipping_fee, 0)
+    assert.equal(row.total, 698000)
+    orderPersistence.delete(orderId)
+  })
+
+  it('Đặt đơn BANK_TRANSFER dưới 500k (498.000đ) tính đúng giảm 10% (49.800đ) + ship 10.000đ = 458.200đ', async () => {
+    const orderId = `QNS-TEST-PGQR1-${Date.now()}`
+    cleanupOrderIds.push(orderId)
+    const res = await handleOrderSubmit({
+      orderId,
+      customer: { fullName: 'Khách VietQR', phone: '0912345678', email: 'qr.under500@example.com' },
+      shipping: { address: '12 Trần Phú', ward: 'Phường Lộc Thọ', district: 'Nha Trang', city: 'Khánh Hòa' },
+      items: [{ productId: 'the-cafe-look', color: 'Caro Navy', size: 'M', quantity: 1, unitPrice: 498000 }],
+      payment: { method: 'BANK_TRANSFER', methodLabel: 'Chuyển khoản' },
+      subtotal: 498000,
+      shippingFee: 10000,
+      discount: 49800,
+      total: 458200,
+    })
+    assert.equal(res.status, 200)
+    assert.equal(res.data.success, true)
+
+    const db = getDb()
+    const row = db.prepare('SELECT shipping_fee, total FROM orders WHERE order_id = ?').get(orderId)
+    assert.equal(row.shipping_fee, 10000)
+    assert.equal(row.total, 458200)
+    orderPersistence.delete(orderId)
+  })
+
+  it('API /api/loyalty/checkout-preview đồng nhất ship 10.000đ dưới 500k và 0đ từ 500k trở lên', async () => {
+    const { app } = await import('../server/index.js')
+    const { server, baseUrl } = await startServer(app)
+    try {
+      const underRes = await fetch(`${baseUrl}/api/loyalty/checkout-preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subtotal: 498000, paymentMethod: 'COD' }),
+      })
+      assert.equal(underRes.status, 200)
+      const underData = await underRes.json()
+      assert.equal(underData.pricingPreview.baseShippingFee, 10000)
+      assert.equal(underData.pricingPreview.shippingFee, 10000)
+      assert.equal(underData.pricingPreview.expectedTotal, 508000)
+
+      const overRes = await fetch(`${baseUrl}/api/loyalty/checkout-preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subtotal: 500000, paymentMethod: 'COD' }),
+      })
+      assert.equal(overRes.status, 200)
+      const overData = await overRes.json()
+      assert.equal(overData.pricingPreview.baseShippingFee, 0)
+      assert.equal(overData.pricingPreview.shippingFee, 0)
+      assert.equal(overData.pricingPreview.expectedTotal, 500000)
+    } finally {
+      await stopServer(server)
+    }
+  })
+
+  it('getShopConfig trả standardShippingFee=10000, freeShipThreshold=500000 và không còn maxCodRadiusKm', () => {
+    const cfg = getShopConfig({})
+    assert.equal(cfg.freeShipThreshold, 500000)
+    assert.equal(cfg.standardShippingFee, 10000)
+    assert.equal(cfg.maxCodRadiusKm, undefined)
+  })
 })
 
 describe('Pre-golive: hàng đợi Supabase', () => {

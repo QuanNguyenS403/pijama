@@ -6,15 +6,14 @@ import http from 'node:http'
 
 import { products } from '../src/data/products.js'
 import { calculateOrderTotals } from '../src/lib/pricingCalculator.js'
-import { evaluateCodEligibility } from '../src/lib/distanceUtils.js'
-import { calculateShippingDistanceAI } from '../server/lib/aiGeoDistanceService.js'
+import { handleOrderSubmit } from '../server/apiHandler.js'
 import { validateOrderPricing } from '../server/lib/pricingValidator.js'
 import { validateOrderStock } from '../server/lib/stockValidator.js'
 import { processTier0Intent } from '../server/lib/chat/intents.js'
 import { generateLocalAdvisorResponse } from '../server/lib/chat/localAdvisor.js'
 import { RegisterDtoSchema } from '../server/lib/authDto.js'
 import { getDb, saveCustomerCart, getCustomerCart, clearCustomerCart } from '../server/lib/accountDb.js'
-import { syncOrderToSupabase } from '../server/lib/orderPersistence.js'
+import { syncOrderToSupabase, orderPersistence } from '../server/lib/orderPersistence.js'
 import { previewCheckoutBenefits, getMemberBenefitsOverview } from '../server/lib/loyalty/benefits.js'
 import { createMember, getMemberByPhone, updateMember, createLoyaltySession } from '../server/lib/loyalty/loyaltyDb.js'
 
@@ -150,7 +149,7 @@ describe('Gói 2: QNS Chat Syncs Strictly with Website Sizes', () => {
   })
 })
 
-describe('Gói 3: Compounding Pricing, 30km COD, Mixed Pre-Order & Cart Sync', () => {
+describe('Gói 3: Compounding Pricing, Nationwide COD 10k Ship, Mixed Pre-Order & Cart Sync', () => {
   it('calculateOrderTotals compounds Tier -> Voucher -> VietQR 10% and calculates 19% for QNS10 + VietQR', () => {
     // 490k Daybreak + QNS10 (10%, no freeship) + VietQR 10%
     const t1 = calculateOrderTotals({
@@ -162,8 +161,8 @@ describe('Gói 3: Compounding Pricing, 30km COD, Mixed Pre-Order & Cart Sync', (
     assert.equal(t1.voucherDiscount, 49000)
     assert.equal(t1.bankTransferDiscount, 44100) // 10% of 441.000
     assert.equal(t1.totalDiscount, 93100) // 19% compounding!
-    assert.equal(t1.shippingFee, 30000) // <500k and QNS10 free_shipping=0
-    assert.equal(t1.total, 426900)
+    assert.equal(t1.shippingFee, 10000) // <500k and QNS10 free_shipping=0 -> đồng nhất 10.000đ
+    assert.equal(t1.total, 406900)
 
     // 750k Blanca + Gold Tier (10%) + Points Amount Voucher (50k) + VietQR 10%
     const t2 = calculateOrderTotals({
@@ -219,26 +218,43 @@ describe('Gói 3: Compounding Pricing, 30km COD, Mixed Pre-Order & Cart Sync', (
     assert.equal(validMixedSplit.summary.total, 1259823)
   })
 
-  it('30km COD distance logic handles Văn Giang, Từ Sơn, Thuận Thành, Phố Huế HN, and >30km districts cleanly', async () => {
-    const cases = [
-      [{ address: 'Khu đô thị Ecopark', district: 'Văn Giang', city: 'Hưng Yên' }, true],
-      [{ address: 'Xã Cửu Cao', district: 'Huyện Văn Giang', city: 'Hưng Yên' }, true],
-      [{ address: 'Thị trấn Như Quỳnh', district: '', city: 'Hưng Yên' }, true],
-      [{ address: 'Phường Đông Ngàn', district: 'Từ Sơn', city: 'Bắc Ninh' }, true],
-      [{ address: 'Phường Hồ', district: 'Thuận Thành', city: 'Bắc Ninh' }, true],
-      [{ address: '123 Phố Huế', district: 'Hai Bà Trưng', city: 'Hà Nội' }, true],
-      [{ address: '12 Ngõ Thái Bình', district: 'Hai Bà Trưng', city: 'Hà Nội' }, true],
-      [{ address: 'Thị trấn Quốc Oai', district: 'Quốc Oai', city: 'Hà Nội' }, false],
-      [{ address: 'Chúc Sơn', district: 'Chương Mỹ', city: 'Hà Nội' }, false],
-      [{ address: 'Tây Đằng', district: 'Ba Vì', city: 'Hà Nội' }, false],
-      [{ address: '10 Lê Lợi', district: 'TP Huế', city: 'Thừa Thiên Huế' }, false],
+  it('COD orders are accepted nationwide without distance calculation and persist 10.000đ shipping under 500k', async () => {
+    const nationwideAddresses = [
+      { address: '10 Lê Lợi', ward: 'Phường Vĩnh Ninh', district: 'TP Huế', city: 'Thừa Thiên Huế' },
+      { address: '123 Nguyễn Huệ', ward: 'Phường Bến Nghé', district: 'Quận 1', city: 'TP Hồ Chí Minh' },
+      { address: 'Tây Đằng', ward: 'Thị trấn Tây Đằng', district: 'Ba Vì', city: 'Hà Nội' },
+      { address: '50 Bạch Đằng', ward: 'Phường Hải Châu 1', district: 'Hải Châu', city: 'Đà Nẵng' },
     ]
 
-    for (const [addr, expectedCod] of cases) {
-      const fe = evaluateCodEligibility(addr)
-      const be = await calculateShippingDistanceAI(addr)
-      assert.equal(fe.isCodAllowed, expectedCod, `FE mismatch for ${addr.address}, ${addr.district}, ${addr.city}`)
-      assert.equal(be.isCodAllowed, expectedCod, `BE mismatch for ${addr.address}, ${addr.district}, ${addr.city}`)
+    const db = getDb()
+    for (let i = 0; i < nationwideAddresses.length; i++) {
+      const addr = nationwideAddresses[i]
+      const orderId = `QNS-TEST-CODNW-${Date.now()}-${i}`
+      cleanupOrderIds.push(orderId)
+
+      const res = await handleOrderSubmit({
+        orderId,
+        customer: {
+          fullName: 'Khách COD Toàn Quốc',
+          phone: '0912345678',
+          email: `cod_nw_${i}@example.com`,
+        },
+        shipping: addr,
+        items: [{ productId: 'the-cafe-look', color: 'Caro Navy', size: 'S', quantity: 1, unitPrice: 498000 }],
+        payment: { method: 'COD', methodLabel: 'Thanh toán khi nhận hàng (COD)' },
+        subtotal: 498000,
+        shippingFee: 10000,
+        discount: 0,
+        total: 508000,
+      })
+
+      assert.equal(res.status, 200, `COD must be allowed for ${addr.city}: ${JSON.stringify(res.data)}`)
+      assert.equal(res.data.success, true)
+      const row = db.prepare('SELECT shipping_fee, total, payment_method FROM orders WHERE order_id = ?').get(orderId)
+      assert.equal(row.shipping_fee, 10000)
+      assert.equal(row.total, 508000)
+      assert.equal(row.payment_method, 'COD')
+      orderPersistence.delete(orderId)
     }
   })
 

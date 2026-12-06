@@ -4,7 +4,7 @@ import { getMemberById, getMemberByPhone, getLoyaltyDb } from './loyaltyDb.js'
 import { getMemberPointsBalance, getMemberRollingSpend, getMemberLedgerHistory } from './ledger.js'
 import { getNextTierInfo, evaluateMemberTierState } from './tierEngine.js'
 import { validateVoucher } from '../voucherValidator.js'
-import { calculateOrderTotals } from '../../../src/lib/pricingCalculator.js'
+import { calculateOrderTotals, STANDARD_SHIPPING_FEE } from '../../../src/lib/pricingCalculator.js'
 
 /**
  * Lấy hồ sơ ưu đãi tổng quan của hội viên (/api/loyalty/me)
@@ -89,7 +89,7 @@ export function previewCheckoutBenefits({
   subtotal = 0,
   paymentMethod = 'COD',
   voucherCode = null,
-  originalShippingFee = 30000,
+  originalShippingFee = STANDARD_SHIPPING_FEE,
   isMixedPreOrder = false,
   deliveryOption = 'COMBINED',
 }) {

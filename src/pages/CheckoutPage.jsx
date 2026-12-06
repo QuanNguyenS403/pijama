@@ -25,7 +25,6 @@ import {
   createOrderPayload,
 } from '../data/checkoutConfig'
 import { submitOrder } from '../lib/orderService'
-import { evaluateCodEligibility } from '../lib/distanceUtils'
 import { trackPixelInitiateCheckout, trackPixelPurchase } from '../lib/metaPixel'
 import { sanitizePhoneInput } from '../lib/phoneInput'
 
@@ -117,63 +116,6 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
   const [tierDiscountPercent, setTierDiscountPercent] = useState(0)
-
-  // ── KIỂM TRA BÁN KÍNH 30KM ĐỐI VỚI SHIP COD (AMBER RIVERSIDE, 622 MINH KHAI) ──
-  const [codStatus, setCodStatus] = useState(() =>
-    evaluateCodEligibility({
-      address: '',
-      ward: '',
-      district: '',
-      city: 'Hà Nội',
-    })
-  )
-
-  useEffect(() => {
-    // 1. Phân tích ngay lập tức từ thuật toán nội suy tọa độ client (0 delay)
-    const localCheck = evaluateCodEligibility({
-      address: formData.address,
-      ward: formData.ward,
-      district: formData.district,
-      city: formData.city,
-    })
-    setCodStatus(localCheck)
-
-    // Nếu vượt quá 30km và khách đang để COD -> Tự động chuyển mặc định sang VietQR
-    if (!localCheck.isCodAllowed && formData.paymentMethod === 'COD') {
-      setFormData((prev) => ({ ...prev, paymentMethod: 'BANK_TRANSFER' }))
-    }
-
-    // Nếu chưa đủ dữ liệu địa chỉ (chỉ mới chọn Hà Nội, chưa có Phường/Xã hoặc Quận/Huyện), chưa gọi API server ghi đè
-    if (localCheck.needsMoreInfo) {
-      return undefined
-    }
-
-    // 2. Gọi API server (Google Maps API + Fallback) để tính toán chính xác
-    const timer = setTimeout(async () => {
-      try {
-        const q = new URLSearchParams({
-          address: formData.address || '',
-          ward: formData.ward || '',
-          district: formData.district || '',
-          city: formData.city || 'Hà Nội',
-        })
-        const res = await fetch(`/api/shipping/check-cod?${q.toString()}`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data && typeof data.isCodAllowed === 'boolean') {
-            setCodStatus(data)
-            if (!data.isCodAllowed && formData.paymentMethod === 'COD') {
-              setFormData((prev) => ({ ...prev, paymentMethod: 'BANK_TRANSFER' }))
-            }
-          }
-        }
-      } catch (e) {
-        // Giữ nguyên kết quả localCheck
-      }
-    }, 400)
-
-    return () => clearTimeout(timer)
-  }, [formData.city, formData.district, formData.ward, formData.address])
 
   // Tính toán lũy tiến Hạng Hội Viên -> Voucher -> VietQR 10% dùng chung với Backend
   const isBankTransfer = formData.paymentMethod === 'BANK_TRANSFER'
@@ -683,53 +625,32 @@ export default function CheckoutPage() {
                     </h2>
                   </div>
 
-                  {/* Thông báo nếu vượt quá bán kính 30km COD */}
-                  {!codStatus.isCodAllowed && (
-                    <div className="p-3.5 mb-4 bg-[#FFF8E1] border border-[#FFE082] rounded-[3px] text-xs text-[#8D6E63] flex items-start gap-2.5 shadow-xs">
-                      <AlertCircle className="w-4 h-4 text-[#F57C00] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-semibold text-[#E65100]">
-                          Chỉ hỗ trợ Ship COD trong bán kính 30km từ kho hàng (Hai Bà Trưng, Hà Nội)
-                        </p>
-                        <p className="text-[#5D4037] mt-1 leading-relaxed">
-                          Địa chỉ của bạn cách kho hàng ~<strong>{codStatus.distanceKm}km</strong> (vượt quá bán kính 30km). Hệ thống đã tự động chọn phương thức <strong>Chuyển khoản VietQR</strong> để bạn nhận ngay ưu đãi <strong>GIẢM THÊM 10%</strong> trực tiếp!
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
                   <div className="space-y-3">
                     {PAYMENT_METHODS.map((method) => {
-                      const isCod = method.value === 'COD'
-                      const isCodDisabled = isCod && !codStatus.isCodAllowed
                       const isSelected = formData.paymentMethod === method.value
                       const hasDiscount = method.discountPercent > 0
+                      const hasDescription = Boolean(method.description && method.description.trim())
 
                       return (
                         <div
                           key={method.value}
                           onClick={() => {
-                            if (isCodDisabled) return
                             handleInputChange('paymentMethod', method.value)
                           }}
-                          className={`p-4 rounded-[3px] border transition-all ${isCodDisabled
-                            ? 'border-[#E8DFD5] bg-[#FAF8F5] opacity-60 cursor-not-allowed'
-                            : isSelected
-                              ? 'border-[#631521] bg-[#FAF5F0] shadow-xs ring-1 ring-[#631521] cursor-pointer'
-                              : 'border-[#E8DFD5] bg-white hover:border-[#631521]/60 hover:bg-[#FAF8F5] cursor-pointer'
+                          className={`p-4 rounded-[3px] border transition-all ${isSelected
+                            ? 'border-[#631521] bg-[#FAF5F0] shadow-xs ring-1 ring-[#631521] cursor-pointer'
+                            : 'border-[#E8DFD5] bg-white hover:border-[#631521]/60 hover:bg-[#FAF8F5] cursor-pointer'
                             }`}
                         >
                           <div className="flex items-start gap-3.5">
                             <div className="pt-0.5">
                               <div
-                                className={`w-4 h-4 rounded-full border flex items-center justify-center ${isCodDisabled
-                                  ? 'border-[#D9CFC4] bg-[#E8DFD5]'
-                                  : isSelected
-                                    ? 'border-[#631521] bg-[#631521]'
-                                    : 'border-[#8C7E74]'
+                                className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
+                                  ? 'border-[#631521] bg-[#631521]'
+                                  : 'border-[#8C7E74]'
                                   }`}
                               >
-                                {isSelected && !isCodDisabled && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                                {isSelected && <Check className="w-3 h-3 text-white stroke-[3]" />}
                               </div>
                             </div>
 
@@ -742,16 +663,6 @@ export default function CheckoutPage() {
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  {isCodDisabled && (
-                                    <span className="inline-flex items-center gap-1 bg-[#FFEBEE] text-[#C62828] border border-[#FFCDD2] text-[10px] font-bold px-2 py-0.5 rounded-[2px]">
-                                      Vượt quá 30km (Chỉ áp dụng VietQR)
-                                    </span>
-                                  )}
-                                  {isCod && !isCodDisabled && (
-                                    <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] border border-[#A5D6A7] text-[10px] font-bold px-2 py-0.5 rounded-[2px]">
-                                      Hà Nội
-                                    </span>
-                                  )}
                                   {hasDiscount && (
                                     <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] border border-[#A5D6A7] text-[10.5px] font-bold px-2 py-0.5 rounded-[2px]">
                                       <Gift className="w-3 h-3" />
@@ -761,11 +672,11 @@ export default function CheckoutPage() {
                                 </div>
                               </div>
 
-                              <p className="font-sans text-xs text-[#4A3F38] mt-1 font-normal leading-relaxed">
-                                {isCodDisabled
-                                  ? `Chỉ áp dụng trong bán kính 30km từ kho Hai Bà Trưng, Hà Nội. Khoảng cách hiện tại là ~${codStatus.distanceKm}km.`
-                                  : method.description}
-                              </p>
+                              {hasDescription && (
+                                <p className="font-sans text-xs text-[#4A3F38] mt-1 font-normal leading-relaxed">
+                                  {method.description}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>

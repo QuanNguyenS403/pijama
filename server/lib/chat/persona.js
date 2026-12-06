@@ -51,7 +51,7 @@ ${factsBlock}
 === ƯU ĐÃI ĐANG CHẠY ===
 - Mã Voucher chiến dịch: ${activeVoucherInfo}
 - Giảm 10% trực tiếp trên tổng đơn khi thanh toán qua Chuyển khoản VietQR.
-- Miễn phí vận chuyển toàn quốc cho đơn hàng từ ${liveFacts.freeShipThreshold.toLocaleString('vi-VN')}đ (Dưới 500k phí ship 30.000đ).
+- Miễn phí vận chuyển toàn quốc cho đơn hàng từ ${liveFacts.freeShipThreshold.toLocaleString('vi-VN')}đ (Dưới 500k phí ship ${liveFacts.standardShippingFee.toLocaleString('vi-VN')}đ).
 - Hotline & Zalo: ${liveFacts.hotline} (${liveFacts.zaloLink}).
 - Địa chỉ: ${liveFacts.shopAddress}.
 

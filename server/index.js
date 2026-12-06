@@ -37,7 +37,6 @@ import {
 import { normalizeVietnamesePhone } from './lib/smsService.js'
 import { customerSessionMiddleware } from './lib/customerSessionMiddleware.js'
 import { releaseVoucher } from './lib/voucherValidator.js'
-import { calculateShippingDistance } from './lib/distanceService.js'
 import { trackOrderUniversal, queryViettelPostTracking } from './lib/viettelPostService.js'
 import { validateEnvironment, printEnvReport, loadEnvironment } from './lib/envCheck.js'
 import {
@@ -928,26 +927,6 @@ app.get('/api/orders/lookup', lookupLimiter, async (req, res) => {
     return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Lỗi tra cứu đơn hàng') })
   }
 })
-
-// ── 7.01 API Kiểm Tra Cự Ly & Điều Kiện Ship COD (Bán Kính 30km từ kho Hai Bà Trưng, Hà Nội) ──
-const checkCodHandler = async (req, res) => {
-  try {
-    const params = { ...req.query, ...req.body }
-    const { address = '', ward = '', district = '', city = 'Hà Nội' } = params
-    const result = await calculateShippingDistance({ address, ward, district, city })
-    const responseData = {
-      ...result,
-      codAllowed: result.isCodAllowed,
-      fallbackMethod: result.isCodAllowed ? null : 'BANK_TRANSFER',
-    }
-    return res.json(responseData)
-  } catch (err) {
-    console.error('Check COD distance error:', err)
-    return res.status(500).json({ success: false, error: safeErrorMessage(err, 'Lỗi kiểm tra khoảng cách giao hàng') })
-  }
-}
-app.get('/api/shipping/check-cod', checkCodHandler)
-app.post('/api/shipping/check-cod', checkCodHandler)
 
 // ── 7.02 API Theo Dõi Hành Trình Đơn Hàng Trực Tiếp Qua Viettel Post ──
 app.get('/api/shipping/viettelpost/track', lookupLimiter, async (req, res) => {

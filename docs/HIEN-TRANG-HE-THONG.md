@@ -18,10 +18,10 @@
 | Slogan | `Style To Be Lived In` | `server/lib/shopConfig.js`, `render.yaml` |
 | Hotline & Zalo | `0973 486 218` (`https://zalo.me/0973486218`) | `server/lib/shopConfig.js`, `server/lib/chat/liveFacts.js` |
 | Email CSKH / Chủ shop | `quannguyens403@gmail.com` | `server/lib/emailAccount.js`, `src/data/policies.js` |
-| Địa chỉ kho / cửa hàng | `Hai Bà Trưng, Hà Nội` | `server/lib/shopConfig.js`, `server/lib/aiGeoDistanceService.js` |
+| Địa chỉ kho / cửa hàng | `Hai Bà Trưng, Hà Nội` | `server/lib/shopConfig.js` |
 | Ngân hàng nhận chuyển khoản | `Vietcombank (VCB)` — STK `1050773506` — `NGUYEN DUC QUAN` | `server/lib/paymentQrService.js`, `src/data/checkoutConfig.js` |
-| Chính sách vận chuyển | Freeship đơn từ `500.000đ`; dưới `500.000đ` phí ship `30.000đ`; tách đơn Pre-order cộng `30.000đ` | `src/lib/pricingCalculator.js`, `server/lib/pricingValidator.js` |
-| Chính sách COD & VietQR | Ship COD trong bán kính `<= 30km` từ kho `Hai Bà Trưng, Hà Nội`; `> 30km` bắt buộc chuyển khoản VietQR (giảm `10%` trên giá sản phẩm) | `server/apiHandler.js`, `server/lib/aiGeoDistanceService.js` |
+| Chính sách vận chuyển | Freeship đơn từ `500.000đ`; dưới `500.000đ` phí ship `10.000đ`; tách đơn Pre-order cộng `30.000đ` | `src/lib/pricingCalculator.js`, `server/lib/pricingValidator.js` |
+| Chính sách COD & VietQR | Ship COD & Chuyển khoản VietQR (giảm `10%` trên giá sản phẩm) áp dụng toàn quốc, không tính khoảng cách | `server/apiHandler.js`, `src/pages/CheckoutPage.jsx` |
 
 ### Danh mục sản phẩm hiện hành (`src/data/products.js` 🔒)
 1. **`FELIZ SET`** (`id: the-classic-set`, `slug: feliz-set`): `698.000đ` — Sắc Đỏ (Hành Hỏa), Size `S, M` (50 sp/size), hàng có sẵn.
