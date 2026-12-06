@@ -21,6 +21,7 @@ import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
 import { TierBadge } from '../components/loyalty/LoyaltyBadges'
+import { sanitizePhoneInput, sanitizeDigitsInput } from '../lib/phoneInput'
 
 export default function VerifyLoyaltyPhonePage() {
   const navigate = useNavigate()
@@ -441,12 +442,14 @@ export default function VerifyLoyaltyPhonePage() {
                     <form onSubmit={handleRequestOtp} className="space-y-3">
                       <input
                         type="tel"
-                        inputMode="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         autoComplete="tel"
+                        maxLength={16}
                         value={manualPhone}
-                        onChange={(e) => setManualPhone(e.target.value)}
+                        onChange={(e) => setManualPhone(sanitizePhoneInput(e.target.value))}
                         placeholder="Số điện thoại (VD: 0901234567)"
-                        className="w-full py-3 px-4 text-center text-base font-mono bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
+                        className="w-full py-3 px-4 text-center text-base font-mono bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
                       />
                       {manualPhoneError && (
                         <p className="text-[11px] text-center text-[#9B1C1C]">{manualPhoneError}</p>
@@ -497,22 +500,7 @@ export default function VerifyLoyaltyPhonePage() {
                       </a>
                     </div>
                   ) : (
-                    <div className="p-4 bg-gradient-to-r from-[#F0F8FF] to-[#FAF5F0] border border-[#229ED9]/30 rounded-[4px] space-y-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#229ED9] text-white flex items-center justify-center shrink-0 shadow-sm">
-                          <Send className="w-4 h-4 translate-x-[1px]" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h2 className="text-xs sm:text-sm font-bold text-[#2C201A] flex items-center gap-1.5">
-                            Nhận mã trực tiếp trên Telegram
-                          </h2>
-                          <p className="text-[11px] text-[#6C5F54] leading-relaxed mt-0.5">
-                            Nhấn nút bên dưới để mở Telegram Bot <strong>@QuanNguyenSbot</strong>, sau
-                            đó nhấn <strong>START (Bắt đầu)</strong> để xem mã 6 chữ số.
-                          </p>
-                        </div>
-                      </div>
-
+                    <div className="p-4 bg-gradient-to-r from-[#F0F8FF] to-[#FAF5F0] border border-[#229ED9]/30 rounded-[4px]">
                       <a
                         href={resolvedTelegramLink}
                         target="_blank"
@@ -565,9 +553,9 @@ export default function VerifyLoyaltyPhonePage() {
                           autoComplete="one-time-code"
                           maxLength={6}
                           value={otp}
-                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                          onChange={(e) => setOtp(sanitizeDigitsInput(e.target.value, 6))}
                           placeholder="••••••"
-                          className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all shadow-inner"
+                          className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all shadow-inner"
                         />
                       </div>
                       <p className="text-[11px] text-center text-[#8C7E74] mt-1.5">

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Phone, MessageCircle, Send, CheckCircle2, Clock, User, ChevronDown, ChevronUp } from 'lucide-react'
+import { sanitizePhoneInput } from '../../lib/phoneInput'
 
 export default function HandoffCard({ handoff, recentConversation = '', onSubmitted }) {
   const [showForm, setShowForm] = useState(false)
@@ -129,11 +130,13 @@ export default function HandoffCard({ handoff, recentConversation = '', onSubmit
             <div>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 required
                 placeholder="Số điện thoại (bắt buộc, ví dụ: 0973 486 218)"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                maxLength={15}
+                onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                maxLength={16}
                 className="w-full text-base sm:text-xs font-sans px-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[2px] focus:outline-none focus:border-[#631521] text-[#2C201A]"
               />
             </div>

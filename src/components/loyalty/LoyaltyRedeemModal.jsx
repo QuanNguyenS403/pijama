@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Sparkles, Gift, AlertCircle, Loader2, CheckCircle2, Copy, Check } from 'lucide-react'
 import { copyTextSafely } from '../../lib/clipboard'
+import { sanitizeDigitsInput } from '../../lib/phoneInput'
 
 export default function LoyaltyRedeemModal({ isOpen, onClose, member, onSuccess }) {
   const [step, setStep] = useState(1) // 1: Confirm & Send OTP, 2: Enter OTP, 3: Success
@@ -114,7 +115,7 @@ export default function LoyaltyRedeemModal({ isOpen, onClose, member, onSuccess 
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
-          className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[4px] border border-[#D4AF37]/50 shadow-2xl relative"
+          className="bg-white text-[#2C201A] w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[4px] border border-[#D4AF37]/50 shadow-2xl relative"
         >
           {/* Header */}
           <div className="bg-[#2C201A] text-white p-5 relative">
@@ -196,9 +197,9 @@ export default function LoyaltyRedeemModal({ isOpen, onClose, member, onSuccess 
                   autoComplete="one-time-code"
                   maxLength={6}
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => setOtp(sanitizeDigitsInput(e.target.value, 6))}
                   placeholder="••••••"
-                  className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-none"
+                  className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-none"
                   autoFocus
                 />
 

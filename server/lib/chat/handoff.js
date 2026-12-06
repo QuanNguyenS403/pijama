@@ -63,7 +63,7 @@ async function notifyOwnerByEmail({ id, customerName, phone, topic, preferredTim
     const safePreferredTime = escapeHtml(preferredTime || 'Càng sớm càng tốt')
     const safeSummary = summary ? escapeHtml(summary).replace(/\n/g, '<br/>') : 'Không có tóm tắt chi tiết.'
     const safeZaloPhone = escapeHtml(String(phone || '').replace(/\s+/g, '').replace(/^\+84/, '0'))
-    const subject = `🔔 [CHATBOT HANDOFF] Khách yêu cầu liên hệ lại — ${phone} (${customerName || 'Khách vãng lai'})`
+    const subject = `[CHATBOT HANDOFF] Khách yêu cầu liên hệ lại — ${phone} (${customerName || 'Khách vãng lai'})`
 
     const html = `
     <!DOCTYPE html>
@@ -72,7 +72,7 @@ async function notifyOwnerByEmail({ id, customerName, phone, topic, preferredTim
     <body style="font-family: Arial, sans-serif; background: #FAF8F5; margin: 0; padding: 20px; color: #2C201A;">
       <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #E8DFD5; border-radius: 4px; overflow: hidden;">
         <div style="background: #631521; padding: 18px 24px; color: #FAF8F5;">
-          <h2 style="margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 0.5px;">🔔 YÊU CẦU LIÊN HỆ TỪ CHATBOT</h2>
+          <h2 style="margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 0.5px;">YÊU CẦU LIÊN HỆ TỪ CHATBOT</h2>
           <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.85;">Thời gian: ${new Date(createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
         </div>
         <div style="padding: 24px;">

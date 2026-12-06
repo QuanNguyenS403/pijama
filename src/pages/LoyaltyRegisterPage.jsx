@@ -12,6 +12,7 @@ import {
 import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
+import { sanitizePhoneInput } from '../lib/phoneInput'
 
 export default function LoyaltyRegisterPage() {
   const navigate = useNavigate()
@@ -31,7 +32,7 @@ export default function LoyaltyRegisterPage() {
     try {
       const savedCheckout = JSON.parse(localStorage.getItem('qns_checkout_customer_info') || 'null')
       if (savedCheckout) {
-        if (savedCheckout.phone) setPhone(savedCheckout.phone)
+        if (savedCheckout.phone) setPhone(sanitizePhoneInput(savedCheckout.phone))
         if (savedCheckout.fullName) setFullName(savedCheckout.fullName)
       }
     } catch {}
@@ -139,7 +140,7 @@ export default function LoyaltyRegisterPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Ví dụ: Nguyễn Phương Mai"
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -153,12 +154,15 @@ export default function LoyaltyRegisterPage() {
                     <Phone className="w-4 h-4 text-[#8C7E74] absolute left-3.5 top-3" />
                     <input
                       type="tel"
-                      inputMode="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="tel"
+                      maxLength={16}
                       required
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                       placeholder="0901 234 567"
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none font-mono transition-all"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none font-mono transition-all"
                     />
                   </div>
                 </div>

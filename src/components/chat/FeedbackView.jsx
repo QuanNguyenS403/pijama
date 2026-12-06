@@ -13,6 +13,7 @@ import {
   Package,
   Mail,
 } from 'lucide-react'
+import { sanitizePhoneInput } from '../../lib/phoneInput'
 
 const TABS = [
   {
@@ -260,10 +261,12 @@ export default function FeedbackView({ onClose, onFeedbackSubmitted }) {
                   <Phone className="w-3.5 h-3.5 text-[#8C7E74] absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                     placeholder="0973 486 218"
-                    maxLength={15}
+                    maxLength={16}
                     className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8DFD5] rounded-[3px] text-base md:text-xs text-[#2C201A] focus:outline-none focus:border-[#631521]"
                   />
                 </div>

@@ -14,6 +14,7 @@ import { formatAdminOrder, handleAdminOrderAction } from '../server/lib/adminOrd
 import { getPaymentQrData } from '../server/lib/paymentQrService.js'
 import { expireOrderIfDue, sweepExpiredOrders, getPaymentPhase } from '../server/lib/paymentState.js'
 import { getDb } from '../server/lib/accountDb.js'
+import { sanitizeEmailSubject } from '../server/lib/httpsEmailService.js'
 
 function startServer(expressApp) {
   return new Promise((resolve) => {
@@ -247,5 +248,26 @@ describe('Manual QR Payment Flow: Upload Proof -> Submit Thanh Toan -> Waiting P
     } finally {
       await stopServer(server)
     }
+  })
+
+  it('Owner notification emails and sanitizeEmailSubject never include surrogate-pair emojis or replacement chars', () => {
+    const proofSrc = fs.readFileSync(new URL('../server/lib/paymentProofService.js', import.meta.url), 'utf8')
+    const proofSubjectLine = proofSrc.split(/\r?\n/).find((l) => l.includes('ẢNH CHUYỂN KHOẢN MỚI')) || ''
+    assert.ok(proofSubjectLine.includes('subject: `ẢNH CHUYỂN KHOẢN MỚI [${orderId}]'))
+    assert.equal(/[\uD800-\uDFFF\uFFFD]/.test(proofSubjectLine), false)
+
+    const handoffSrc = fs.readFileSync(new URL('../server/lib/chat/handoff.js', import.meta.url), 'utf8')
+    const emailFnMatch = handoffSrc.match(/async function notifyOwnerByEmail[\s\S]*?async function notifyOwnerByTelegram/)
+    assert.ok(emailFnMatch, 'notifyOwnerByEmail must exist')
+    assert.equal(/[\uD800-\uDFFF\uFFFD]/.test(emailFnMatch[0]), false)
+
+    assert.equal(
+      sanitizeEmailSubject('🧾 ẢNH CHUYỂN KHOẢN MỚI [QNS-338837-2V4WQX] — QNS E2E Audit — 1.076.400đ'),
+      'ẢNH CHUYỂN KHOẢN MỚI [QNS-338837-2V4WQX] — QNS E2E Audit — 1.076.400đ'
+    )
+    assert.equal(
+      sanitizeEmailSubject('\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD ẢNH CHUYỂN KHOẢN MỚI [QNS-338837-2V4WQX]'),
+      'ẢNH CHUYỂN KHOẢN MỚI [QNS-338837-2V4WQX]'
+    )
   })
 })

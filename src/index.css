@@ -58,6 +58,13 @@
     font-family: 'Inter', sans-serif !important;
   }
 
+  /* Tránh kế thừa text-white từ <body> trên các ô nhập liệu trong modal/portal nền sáng */
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    color: #1A1614;
+  }
+
   /* ── ĐỒNG BỘ TOÀN BỘ WEBSITE THÀNH DUY NHẤT FONT INTER (BAO GỒM CẢ SỐ VÀ CHỮ) ── */
   *,
   *::before,

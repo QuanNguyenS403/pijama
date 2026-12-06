@@ -364,3 +364,22 @@ describe('Pre-golive: Loại bỏ sạch FACEBOOK_APP_* & Supabase Storage an to
     }
   })
 })
+
+describe('Pre-golive: Ô nhập SĐT/OTP luôn hiển thị chữ tối rõ nét & chỉ nhận chữ số', () => {
+  it('sanitizePhoneInput và sanitizeDigitsInput lọc sạch chữ cái/ký tự lạ và giữ đúng SĐT 10 số', async () => {
+    const { sanitizePhoneInput, sanitizeDigitsInput } = await import('../src/lib/phoneInput.js')
+    assert.equal(sanitizePhoneInput('0901abc234XYZ567'), '0901234567')
+    assert.equal(sanitizePhoneInput('+84 901 234 567'), '0901234567')
+    assert.equal(sanitizePhoneInput('0901 234 567'), '0901234567')
+    assert.equal(sanitizePhoneInput('abcdef!@#'), '')
+    assert.equal(sanitizeDigitsInput('12a3b45c678', 6), '123456')
+
+    const modalSrc = readFileSync(new URL('../src/components/loyalty/LoyaltyRegisterModal.jsx', import.meta.url), 'utf8')
+    assert.ok(modalSrc.includes('text-[#2C201A]'))
+    assert.ok(modalSrc.includes('text-[#1A1614]'))
+    assert.ok(modalSrc.includes('sanitizePhoneInput'))
+
+    const cssSrc = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+    assert.match(cssSrc, /input:not\(\[type='checkbox'\]\):not\(\[type='radio'\]\)[\s\S]*?color:\s*#1A1614/i)
+  })
+})

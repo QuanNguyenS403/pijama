@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Phone, User, AlertCircle, Loader2, ShieldCheck, ArrowLeft } from 'lucide-react'
 import { TierBadge } from './LoyaltyBadges'
+import { sanitizePhoneInput, sanitizeDigitsInput } from '../../lib/phoneInput'
 
 export default function LoyaltyRegisterModal({
   isOpen,
@@ -16,7 +17,7 @@ export default function LoyaltyRegisterModal({
   const [mode, setMode] = useState(initialMode === 'login' ? 'login' : 'enroll') // 'enroll' | 'login'
   const [step, setStep] = useState(1) // 1: Thông tin & SĐT, 2: Nhập OTP
   const [fullName, setFullName] = useState(initialName)
-  const [phone, setPhone] = useState(initialPhone)
+  const [phone, setPhone] = useState(() => sanitizePhoneInput(initialPhone))
   const [email, setEmail] = useState(initialEmail)
   const [otpDeliveryMessage, setOtpDeliveryMessage] = useState('')
 
@@ -24,13 +25,13 @@ export default function LoyaltyRegisterModal({
     if (!isOpen) return
     setMode(initialMode === 'login' ? 'login' : 'enroll')
     if (initialName && !fullName) setFullName(initialName)
-    if (initialPhone && !phone) setPhone(initialPhone)
+    if (initialPhone && !phone) setPhone(sanitizePhoneInput(initialPhone))
     if (initialEmail && !email) setEmail(initialEmail)
     try {
       const savedCheckout = JSON.parse(localStorage.getItem('qns_checkout_customer_info') || 'null')
       if (savedCheckout) {
         if (savedCheckout.fullName && !fullName && !initialName) setFullName(savedCheckout.fullName)
-        if (savedCheckout.phone && !phone && !initialPhone) setPhone(savedCheckout.phone)
+        if (savedCheckout.phone && !phone && !initialPhone) setPhone(sanitizePhoneInput(savedCheckout.phone))
         if (savedCheckout.email && !email && !initialEmail) setEmail(savedCheckout.email)
       }
     } catch {}
@@ -41,7 +42,7 @@ export default function LoyaltyRegisterModal({
           const u = d?.user || d?.account
           if (u) {
             if (u.fullName && !fullName) setFullName(u.fullName)
-            if (u.phone && !phone) setPhone(u.phone)
+            if (u.phone && !phone) setPhone(sanitizePhoneInput(u.phone))
             if (u.email && !email) setEmail(u.email)
           }
         })
@@ -55,7 +56,7 @@ export default function LoyaltyRegisterModal({
   const [resendCooldown, setResendCooldown] = useState(0)
 
   useEffect(() => {
-    if (initialPhone) setPhone(initialPhone)
+    if (initialPhone) setPhone(sanitizePhoneInput(initialPhone))
   }, [initialPhone])
 
   // Đếm ngược cooldown gửi lại mã OTP
@@ -227,7 +228,7 @@ export default function LoyaltyRegisterModal({
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
-          className="bg-white w-full max-w-[400px] rounded-[4px] border border-[#D4AF37]/50 shadow-2xl overflow-hidden relative my-auto flex flex-col"
+          className="bg-white text-[#2C201A] w-full max-w-[400px] rounded-[4px] border border-[#D4AF37]/50 shadow-2xl overflow-hidden relative my-auto flex flex-col"
         >
           {/* Header */}
           <div className="bg-[#2C201A] text-white px-5 py-4 relative shrink-0">
@@ -278,7 +279,7 @@ export default function LoyaltyRegisterModal({
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Ví dụ: Nguyễn Phương Mai"
-                        className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none"
+                        className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none"
                       />
                     </div>
                   </div>
@@ -292,12 +293,15 @@ export default function LoyaltyRegisterModal({
                     <Phone className="w-3.5 h-3.5 text-[#8C7E74] absolute left-3 top-2.5" />
                     <input
                       type="tel"
-                      inputMode="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="tel"
+                      maxLength={16}
                       required
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                       placeholder="0901 234 567"
-                      className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none font-mono"
+                      className="w-full pl-8 pr-3 py-2 bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border border-[#E8DFD5] text-base sm:text-sm rounded-[2px] focus:bg-white focus:border-[#631521] outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -349,9 +353,9 @@ export default function LoyaltyRegisterModal({
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setOtp(sanitizeDigitsInput(e.target.value, 6))}
                     placeholder="••••••"
-                    className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-none"
+                    className="w-full py-3 text-center text-2xl font-mono tracking-[0.5em] bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:outline-none"
                     autoFocus
                   />
                 </div>

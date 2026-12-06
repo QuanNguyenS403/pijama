@@ -327,6 +327,18 @@ function buildSuppressedError(details = []) {
   return err
 }
 
+export function sanitizeEmailSubject(rawSubject) {
+  return String(rawSubject || '')
+    .replace(/[\uD800-\uDFFF\uFFFD\uFE0E\uFE0F]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+function sanitizeForGasTransport(value) {
+  if (typeof value !== 'string') return value
+  return value.replace(/[\uD800-\uDFFF\uFFFD\uFE0E\uFE0F]/g, '')
+}
+
 /**
  * Gửi email qua HTTPS Port 443 — Tầng vận chuyển bọc thép (WP-B + Hardening)
  *
@@ -352,7 +364,7 @@ export async function sendEmailViaHttps(options) {
 
   const {
     to: rawTo,
-    subject,
+    subject: rawSubject,
     html,
     text,
     fromName = 'QuanNguyenS',
@@ -364,6 +376,10 @@ export async function sendEmailViaHttps(options) {
   if (!rawTo) {
     throw new Error('Thiếu địa chỉ email người nhận (to)')
   }
+  if (!rawSubject) {
+    throw new Error('Thiếu tiêu đề email (subject)')
+  }
+  const subject = sanitizeEmailSubject(rawSubject)
   if (!subject) {
     throw new Error('Thiếu tiêu đề email (subject)')
   }
@@ -542,7 +558,7 @@ export async function sendEmailViaHttps(options) {
   if (policy.mode === 'test_mock') {
     const targetTo = deliverable.length === 1 ? deliverable[0] : deliverable
     if (customTestTransport && typeof customTestTransport === 'function') {
-      const customRes = await customTestTransport({ ...options, to: targetTo, requestId })
+      const customRes = await customTestTransport({ ...options, subject, to: targetTo, requestId })
       recordEmailOutbox({
         id: requestId,
         purpose,
@@ -649,8 +665,8 @@ export async function sendEmailViaHttps(options) {
         requestId,
         to: Array.isArray(to) ? to.join(', ') : to,
         subject,
-        html: html || text,
-        text: text || undefined,
+        html: sanitizeForGasTransport(html || text),
+        text: text ? sanitizeForGasTransport(text) : undefined,
         name: fromName,
         fromName,
         ...(validatedReplyTo ? { replyTo: validatedReplyTo } : {}),
@@ -880,6 +896,7 @@ export function getEmailServiceStatus() {
 
 export default {
   sendEmailViaHttps,
+  sanitizeEmailSubject,
   getEmailServiceStatus,
   getEmailOutboxStats24h,
   validateEmailSenderHeaders,

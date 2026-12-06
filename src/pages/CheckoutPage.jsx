@@ -27,6 +27,7 @@ import {
 import { submitOrder } from '../lib/orderService'
 import { evaluateCodEligibility } from '../lib/distanceUtils'
 import { trackPixelInitiateCheckout, trackPixelPurchase } from '../lib/metaPixel'
+import { sanitizePhoneInput } from '../lib/phoneInput'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -498,12 +499,16 @@ export default function CheckoutPage() {
                         </label>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          autoComplete="tel"
+                          maxLength={16}
                           name="phone"
                           value={formData.phone}
-                          onChange={(e) => handleInputChange('phone', e.target.value)}
+                          onChange={(e) => handleInputChange('phone', sanitizePhoneInput(e.target.value))}
                           onBlur={() => handleBlur('phone')}
                           placeholder="0973 486 218"
-                          className={`w-full px-3.5 py-2.5 bg-[#FAF8F5] border text-base sm:text-sm rounded-[2px] focus:bg-white focus:outline-none transition-colors ${errors.phone && touched.phone
+                          className={`w-full px-3.5 py-2.5 bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] border text-base sm:text-sm rounded-[2px] focus:bg-white focus:outline-none transition-colors ${errors.phone && touched.phone
                             ? 'border-[#631521] focus:ring-1 focus:ring-[#631521]'
                             : 'border-[#E8DFD5] focus:border-[#631521]'
                             }`}
@@ -744,7 +749,7 @@ export default function CheckoutPage() {
                                   )}
                                   {isCod && !isCodDisabled && (
                                     <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] border border-[#A5D6A7] text-[10px] font-bold px-2 py-0.5 rounded-[2px]">
-                                      {codStatus.needsMoreInfo ? 'Kiểm tra theo địa chỉ (≤ 30km)' : 'Áp dụng trong bán kính 30km'}
+                                      Hà Nội
                                     </span>
                                   )}
                                   {hasDiscount && (
@@ -997,10 +1002,6 @@ export default function CheckoutPage() {
                         <span className="font-medium text-[#631521]">+{formatVND(pricingTotals.splitShippingFee)}</span>
                       </div>
                     )}
-
-                    <p className="text-[11px] text-[#8C7E74] leading-relaxed">
-                      Freeship áp dụng cho đơn có tạm tính trước giảm giá từ {formatVND(FREE_SHIP_THRESHOLD)}. Tối đa 01 mã voucher/đơn; ưu đãi VietQR 10% tính trên tiền hàng còn lại, không tính trên phí vận chuyển.
-                    </p>
 
                     <div className="flex justify-between items-baseline pt-3 mt-3 border-t border-[#E8DFD5]">
                       <span className="font-serif text-sm font-bold text-[#1A1614] uppercase tracking-wider">

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { SlidersHorizontal, ChevronDown, Check, X, Camera, Star, AlertCircle, Loader2, ShieldCheck, MessageSquare } from 'lucide-react'
 import { useProductReviews } from '../../hooks/useProductReviews'
 import { prepareUploadImage } from '../../lib/imageUploadUtils'
+import { sanitizePhoneInput } from '../../lib/phoneInput'
 
 function StarRating({ rating = 5, size = 'sm', onDark = false }) {
   const sizeClasses = {
@@ -673,7 +674,7 @@ export default function ProductReviews({ product }) {
                         value={orderIdInput}
                         onChange={(e) => setOrderIdInput(e.target.value)}
                         placeholder="Nhập mã đơn hàng của bạn..."
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
+                        className="w-full px-3 py-2 bg-white text-[#1A1614] placeholder:text-[#8C7E74] border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
                       />
                     </div>
 
@@ -683,10 +684,13 @@ export default function ProductReviews({ product }) {
                       </label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={16}
                         value={phoneInput}
-                        onChange={(e) => setPhoneInput(e.target.value)}
+                        onChange={(e) => setPhoneInput(sanitizePhoneInput(e.target.value))}
                         placeholder="Số điện thoại nhận hàng..."
-                        className="w-full px-3 py-2 border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
+                        className="w-full px-3 py-2 bg-white text-[#1A1614] placeholder:text-[#8C7E74] border border-neutral-300 rounded text-base md:text-xs focus:outline-none focus:border-[#631521]"
                       />
                     </div>
 

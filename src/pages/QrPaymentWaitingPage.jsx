@@ -13,7 +13,6 @@ import {
   ExternalLink,
   AlertTriangle,
   ArrowRight,
-  Mail,
 } from 'lucide-react'
 import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
@@ -348,33 +347,15 @@ export default function QrPaymentWaitingPage() {
                 <div className="bg-[#FAF5F0] border-2 border-[#D4AF37]/60 rounded-[4px] p-5 sm:p-6 space-y-3 text-center">
                   <div className="inline-flex items-center gap-1.5 bg-white text-[#B45309] border border-[#FDE68A] text-[11px] font-bold px-3 py-1 rounded-full">
                     <Clock className="w-3.5 h-3.5" />
-                    <span>Đang chờ admin xác nhận thủ công</span>
+                    <span>Đang chờ xác nhận</span>
                   </div>
 
                   <p className="font-serif text-lg font-bold text-[#1A1614]">
                     Cảm ơn {customerName} đã gửi xác nhận chuyển khoản
                   </p>
                   <p className="text-xs sm:text-sm text-[#4A3F38] leading-relaxed max-w-lg mx-auto">
-                    Cửa hàng đã tiếp nhận ảnh chuyển khoản của bạn cho đơn hàng <strong className="text-[#631521]">#{orderId}</strong>.
-                    Admin sẽ kiểm tra và duyệt thanh toán thủ công trong thời gian sớm nhất.
+                    Shop đã tiếp nhận thông tin chuyển khoản của bạn cho đơn hàng <strong className="text-[#631521]">#{orderId}</strong>. Vui lòng kiểm tra gmail của bạn ngay sau khi thông tin được xác nhận thành công
                   </p>
-
-                  <div className="bg-white border border-[#E8DFD5] rounded-[3px] p-3.5 text-xs text-[#4A3F38] max-w-lg mx-auto space-y-1.5 text-left">
-                    <p className="flex items-start gap-2">
-                      <Mail className="w-4 h-4 text-[#631521] shrink-0 mt-0.5" />
-                      <span>
-                        Ngay khi admin duyệt xong, <strong>email xác nhận đơn hàng</strong> sẽ được gửi ngay lập tức đến địa chỉ{' '}
-                        <strong className="text-[#631521]">{customerEmail || 'email của bạn'}</strong>.
-                      </span>
-                    </p>
-                    <p className="flex items-start gap-2">
-                      <Package className="w-4 h-4 text-[#631521] shrink-0 mt-0.5" />
-                      <span>
-                        Bạn có thể thoải mái chuyển sang các trang khác. Khi muốn theo dõi lại trạng thái chờ xác nhận, hãy mở mục{' '}
-                        <strong>"Đơn hàng của bạn"</strong> trên thanh menu.
-                      </span>
-                    </p>
-                  </div>
 
                   {submittedAt && (
                     <p className="text-[11px] text-[#8C7E74]">

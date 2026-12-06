@@ -226,7 +226,8 @@ async function notifyOwnerProofUploaded(order, imageUrl, note) {
     const ownerEmail = (process.env.OWNER_EMAIL || 'quannguyens403@gmail.com').trim()
     const transporter = getTransporter()
     const totalFormatted = Number(order.total || 0).toLocaleString('vi-VN') + 'đ'
-    const customerName = escapeHtml(order.customer?.fullName || order.customerName || 'Khách hàng')
+    const rawCustomerName = String(order.customer?.fullName || order.customerName || 'Khách hàng').trim()
+    const customerName = escapeHtml(rawCustomerName)
     const customerPhone = escapeHtml(order.customer?.phone || order.customerPhone || '')
     const publicBase = String(process.env.PUBLIC_SITE_URL || process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '')
     const signedImageUrl = createSignedProofUrl(imageUrl)
@@ -235,7 +236,7 @@ async function notifyOwnerProofUploaded(order, imageUrl, note) {
     await transporter.sendMail({
       from: `"QuanNguyenS System" <${process.env.GMAIL_USER || ownerEmail}>`,
       to: ownerEmail,
-      subject: `🧾 ẢNH CHUYỂN KHOẢN MỚI [${orderId}] — ${customerName} — ${totalFormatted}`,
+      subject: `ẢNH CHUYỂN KHOẢN MỚI [${orderId}] — ${rawCustomerName} — ${totalFormatted}`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #E8DFD5;padding:20px;background:#FAF8F5;">
           <h2 style="color:#631521;margin-top:0;">Khách hàng đã tải lên ảnh chuyển khoản</h2>
