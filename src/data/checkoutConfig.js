@@ -161,6 +161,7 @@ export const createOrderPayload = (formData, cartItems, cartSummary) => {
   return {
     // ── ĐỊNH DANH ──────────────────────────────────────────
     orderId,
+    createdAt: now.toISOString(),
     orderDate: now.toISOString(),
     orderDateVN: formatVNDate(now),
     status: formData.paymentMethod === "COD" ? "PENDING" : "AWAITING_PAYMENT",

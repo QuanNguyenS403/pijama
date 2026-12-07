@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { apiClient, getAccessToken } from '../lib/apiClient'
-import { trackPixelAddToCart } from '../lib/metaPixel'
+import { apiClient, getAccessToken } from '../lib/apiClient.js'
+import { trackPixelAddToCart } from '../lib/metaPixel.js'
 
 const MAX_ITEM_QTY = 20
 

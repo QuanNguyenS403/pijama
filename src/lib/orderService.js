@@ -1,3 +1,5 @@
+import { saveCustomerOrderLocally } from './orderSync'
+
 /**
  * Service gửi thông tin đơn hàng lên Backend API
  */
@@ -20,55 +22,44 @@ export async function submitOrder(orderPayload) {
     }
 
     const serverOrderId = data.orderId || orderPayload.orderId
+    const resolvedCreatedAt =
+      data.createdAt || orderPayload.createdAt || orderPayload.orderDate || new Date().toISOString()
+    const resolvedStatus = data.status || orderPayload.status || 'PENDING'
+    const resolvedPaymentStatus = data.paymentStatus || orderPayload.payment?.status
+
     const enrichedOrder = {
       ...orderPayload,
       orderId: serverOrderId,
       id: serverOrderId,
+      status: resolvedStatus,
+      createdAt: resolvedCreatedAt,
+      orderDate: orderPayload.orderDate || resolvedCreatedAt,
+      orderDateVN: data.orderDateVN || orderPayload.orderDateVN || '',
+      placedOnThisDevice: true,
+      customer: {
+        ...(orderPayload.customer || {}),
+        accountId: data.accountId !== undefined ? data.accountId : (orderPayload.customer?.accountId ?? null),
+      },
+      paymentStatus: resolvedPaymentStatus,
       payment: orderPayload.payment
         ? {
             ...orderPayload.payment,
+            ...(resolvedPaymentStatus ? { status: resolvedPaymentStatus } : {}),
             transferContent: serverOrderId,
           }
         : orderPayload.payment,
       ...(data.trackingToken ? { trackingToken: data.trackingToken } : {}),
     }
 
-    // Persist to local storage for instant customer history view
-    try {
-      const storedOrders = JSON.parse(localStorage.getItem('pijama_orders') || '[]')
-      const filtered = storedOrders.filter(
-        (o) => (o.orderId || o.id) !== enrichedOrder.orderId && (o.orderId || o.id) !== orderPayload.orderId
-      )
-      filtered.unshift(enrichedOrder)
-      localStorage.setItem('pijama_orders', JSON.stringify(filtered))
-
-      // Bảo vệ vĩnh viễn trong kho lưu trữ archive
-      try {
-        const archive = JSON.parse(localStorage.getItem('pijama_orders_archive') || '[]')
-        const filteredArchive = archive.filter(
-          (o) => (o.orderId || o.id) !== enrichedOrder.orderId && (o.orderId || o.id) !== orderPayload.orderId
-        )
-        filteredArchive.unshift(enrichedOrder)
-        localStorage.setItem('pijama_orders_archive', JSON.stringify(filteredArchive))
-      } catch (archErr) {
-        console.warn('Lỗi lưu kho vĩnh viễn:', archErr)
-      }
-
-      sessionStorage.setItem(`last_order_${enrichedOrder.orderId}`, JSON.stringify(enrichedOrder))
-      sessionStorage.setItem('latest_order', JSON.stringify(enrichedOrder))
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('orders_updated'))
-      }
-    } catch (e) {
-      console.error('LocalStorage write error', e)
-    }
+    // Persist to local storage & permanent archive via single source of truth
+    const persistedOrder = saveCustomerOrderLocally(enrichedOrder) || enrichedOrder
 
     return {
       success: true,
       orderId: data.orderId || orderPayload.orderId,
       trackingToken: data.trackingToken || orderPayload.trackingToken || '',
       message: data.message || 'Đơn hàng đã được ghi nhận thành công',
-      order: enrichedOrder,
+      order: persistedOrder,
     }
   } catch (error) {
     console.warn('Backend API submission failed:', error.message)
@@ -77,10 +68,11 @@ export async function submitOrder(orderPayload) {
       success: false,
       orderId: orderPayload.orderId,
       error: error.message || 'Không thể kết nối đến máy chủ xử lý đơn hàng.',
-      message: error.message || 'Không thể kết nối đến máy chủ xử lý đơn hàng. Vui lòng thử lại hoặc gọi Hotline 0973 486 218.',
+      message:
+        error.message ||
+        'Không thể kết nối đến máy chủ xử lý đơn hàng. Vui lòng thử lại hoặc gọi Hotline 0973 486 218.',
       order: null,
       isOfflineFallback: false,
     }
   }
 }
-

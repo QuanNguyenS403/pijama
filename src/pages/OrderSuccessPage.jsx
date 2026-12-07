@@ -15,7 +15,7 @@ import {
 import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import { formatVND } from '../data/checkoutConfig'
-import { getSavedOrders, restoreOrderItemsToCart, purgeCancelledOrderLocally } from '../lib/orderSync'
+import { getSavedOrders, restoreOrderItemsToCart, purgeCancelledOrderLocally, syncBatchOrders } from '../lib/orderSync'
 import { isPreOrderItem } from '../lib/productUtils'
 import ViettelPostTracker from '../components/shipping/ViettelPostTracker'
 import { copyTextSafely } from '../lib/clipboard'
@@ -113,10 +113,30 @@ export default function OrderSuccessPage() {
                 restoreOrderItemsToCart(data.order)
                 purgeCancelledOrderLocally(orderId)
               }
+            } else if (data.orderStatus || data.trackingCode || data.isDelivered) {
+              setOrder((prev) => {
+                if (!prev) return prev
+                return {
+                  ...prev,
+                  status: data.orderStatus || prev.status,
+                  paymentStatus: data.paymentStatus || prev.paymentStatus,
+                  trackingCode: data.trackingCode || prev.trackingCode || '',
+                  trackingNumber: data.trackingCode || prev.trackingNumber || '',
+                  carrier: data.carrier || prev.carrier || 'Viettel Post',
+                  isDelivered: Boolean(data.isDelivered || prev.isDelivered),
+                }
+              })
+              if (data.orderStatus === 'CANCELLED' || data.paymentStatus === 'EXPIRED_TIMEOUT') {
+                purgeCancelledOrderLocally(orderId)
+              }
             }
           }
         })
         .catch(() => {})
+
+      syncBatchOrders([orderId], { force: true }).then(() => {
+        refreshOrderData()
+      })
     }
 
     // Lắng nghe sự kiện Admin cập nhật đơn hàng realtime - bảo tồn trọn vẹn items và thông tin

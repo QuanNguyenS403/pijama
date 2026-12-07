@@ -16,8 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { formatVND } from '../../data/checkoutConfig'
-import { getAccessToken } from '../../lib/apiClient'
-import { syncBatchOrders, getSavedOrders, purgeCancelledOrdersFromStorage, restoreOrderItemsToCart } from '../../lib/orderSync'
+import { getVisibleCustomerOrdersSync, fetchAndSyncCustomerOrders } from '../../lib/orderSync'
 import { copyTextSafely } from '../../lib/clipboard'
 
 // Order Timeline Stepper Component
@@ -107,94 +106,81 @@ function OrderTrackingTimeline({ status, paymentStatus, submittedAt }) {
 }
 
 export default function OrdersHistoryDrawer({ isOpen, onClose }) {
-  const [orders, setOrders] = useState([])
+  const [orders, setOrders] = useState(() => getVisibleCustomerOrdersSync())
   const [searchQuery, setSearchQuery] = useState('')
   const [copiedKey, setCopiedKey] = useState(null)
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [syncToast, setSyncToast] = useState(null)
 
-  // Load orders with account-level isolation:
-  // If user is authenticated, load their official orders from server (/api/auth/my-orders).
-  // If user is guest, only load local guest orders (exclude any orders that belong to accounts).
-  const loadOrders = async () => {
+  // Nạp và đồng bộ danh sách đơn hàng qua nguồn sự thật duy nhất (khớp 100% với badge Header & trạng thái Admin)
+  const loadOrders = async ({ forceBatchSync = false } = {}) => {
     try {
-      // Dọn dẹp các đơn bị hủy khỏi bộ nhớ và khôi phục vào giỏ hàng
-      purgeCancelledOrdersFromStorage()
-
-      const filterValidOrders = (list) => {
-        if (!Array.isArray(list)) return []
-        return list.filter((o) => {
-          const isCancelled = String(o?.status || '').toUpperCase() === 'CANCELLED'
-          const isExpired = String(o?.paymentStatus || '').toUpperCase() === 'EXPIRED_TIMEOUT' ||
-            String(o?.payment?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT' ||
-            String(o?.status || '').toUpperCase() === 'EXPIRED_TIMEOUT'
-          if (isCancelled || isExpired) {
-            restoreOrderItemsToCart(o)
-            return false
-          }
-          return true
-        })
+      const instant = getVisibleCustomerOrdersSync()
+      if (Array.isArray(instant) && instant.length > 0) {
+        setOrders(instant)
       }
-
-      // 1. Chỉ gọi /api/auth/my-orders nếu có phiên khách hàng cục bộ (tránh 401 console spam cho khách vãng lai)
-      const hasCustomerSession =
-        Boolean(getAccessToken()) ||
-        Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('qns_customer_account'))
-      const authRes = hasCustomerSession
-        ? await fetch('/api/auth/my-orders', { credentials: 'include' }).catch(() => null)
-        : null
-      if (authRes && authRes.ok) {
-        const authData = await authRes.json()
-        if (authData.success && Array.isArray(authData.orders)) {
-          setOrders(filterValidOrders(authData.orders))
-          return
-        }
+      const synced = await fetchAndSyncCustomerOrders({ forceBatchSync })
+      if (Array.isArray(synced)) {
+        setOrders(synced)
       }
-      // 2. Với khách vãng lai (Guest): chỉ hiển thị đơn không gắn accountId của tài khoản khác
-      const stored = getSavedOrders({ excludeAccountOrders: true })
-      setOrders(filterValidOrders(stored))
     } catch (e) {
       console.error('Error loading orders:', e)
-      const stored = getSavedOrders({ excludeAccountOrders: true })
-      setOrders(Array.isArray(stored) ? stored : [])
+      setOrders(getVisibleCustomerOrdersSync())
     }
   }
 
   useEffect(() => {
+    let livePollInterval = null
+
     if (isOpen) {
-      loadOrders()
+      loadOrders({ forceBatchSync: true })
       document.body.style.overflow = 'hidden'
 
-      // Tự động kiểm tra trạng thái mới nhất từ server khi mở Drawer (force: true để thấy ngay khi admin vừa duyệt)
-      try {
-        const stored = getSavedOrders({ excludeAccountOrders: true })
-        const ids = stored.map((o) => o.orderId || o.id).filter(Boolean)
-        if (ids.length > 0) {
-          syncBatchOrders(ids, { force: true }).then(() => {
-            loadOrders()
-          })
-        }
-      } catch (e) { }
+      // Khi khách đang mở ngăn theo dõi đơn, tự động kiểm tra đồng bộ trạng thái từ Admin mỗi 8 giây
+      livePollInterval = setInterval(() => {
+        fetchAndSyncCustomerOrders({ forceBatchSync: true }).then((synced) => {
+          if (Array.isArray(synced)) {
+            setOrders(synced)
+          }
+        })
+      }, 8000)
     } else {
       document.body.style.overflow = ''
     }
 
-    const handleUpdate = (e) => {
-      loadOrders()
-      if (e?.detail) {
-        const orderId = e.detail.orderId || e.detail.id
-        setSyncToast(`Đơn hàng #${orderId} vừa được cập nhật trạng thái mới nhất!`)
-        setTimeout(() => setSyncToast(null), 3500)
+    const handleOrdersResolved = (e) => {
+      if (Array.isArray(e?.detail?.orders)) {
+        setOrders(e.detail.orders)
       }
     }
 
+    const handleUpdate = (e) => {
+      loadOrders({ forceBatchSync: true })
+      if (e?.detail) {
+        const orderId = e.detail.orderId || e.detail.id
+        if (orderId) {
+          setSyncToast(`Đơn hàng #${orderId} vừa được cập nhật trạng thái mới nhất!`)
+          setTimeout(() => setSyncToast(null), 3500)
+        }
+      }
+    }
+
+    const handleAuthOrStorage = () => {
+      loadOrders({ forceBatchSync: true })
+    }
+
+    window.addEventListener('customer_orders_resolved', handleOrdersResolved)
     window.addEventListener('orders_updated', handleUpdate)
-    window.addEventListener('storage', handleUpdate)
+    window.addEventListener('customer_auth_changed', handleAuthOrStorage)
+    window.addEventListener('storage', handleAuthOrStorage)
 
     return () => {
+      if (livePollInterval) clearInterval(livePollInterval)
       document.body.style.overflow = ''
+      window.removeEventListener('customer_orders_resolved', handleOrdersResolved)
       window.removeEventListener('orders_updated', handleUpdate)
-      window.removeEventListener('storage', handleUpdate)
+      window.removeEventListener('customer_auth_changed', handleAuthOrStorage)
+      window.removeEventListener('storage', handleAuthOrStorage)
     }
   }, [isOpen])
 
@@ -208,11 +194,35 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
     }
   }
 
+  // Helper xác định đơn đang chờ duyệt (COD PENDING hoặc VietQR đã gửi ảnh chờ admin xác nhận)
+  const isWaitingReview = (o) => {
+    const st = String(o?.status || 'PENDING').toUpperCase()
+    const paySt = String(o?.payment?.status || o?.paymentStatus || '').toUpperCase()
+    if (st === 'PENDING') return true
+    if (
+      st === 'AWAITING_PAYMENT' &&
+      paySt !== 'PAID' &&
+      (paySt === 'PENDING_ADMIN_CONFIRMATION' || paySt === 'CUSTOMER_CLAIMED_PAID' || Boolean(o?.payment?.submittedAt))
+    ) {
+      return true
+    }
+    return false
+  }
+
+  const isConfirmedOrPacking = (o) => {
+    const st = String(o?.status || '').toUpperCase()
+    return st === 'CONFIRMED' || st === 'PROCESSING' || st === 'PACKING'
+  }
+
   // Filtered orders
   const filteredOrders = useMemo(() => {
     let result = orders
 
-    if (statusFilter === 'DELIVERED') {
+    if (statusFilter === 'PENDING_REVIEW') {
+      result = result.filter(isWaitingReview)
+    } else if (statusFilter === 'CONFIRMED_GROUP') {
+      result = result.filter(isConfirmedOrPacking)
+    } else if (statusFilter === 'DELIVERED') {
       result = result.filter((o) => o.status === 'DELIVERED' || o.isDelivered)
     } else if (statusFilter === 'SHIPPED') {
       result = result.filter((o) => o.status === 'SHIPPED')
@@ -336,6 +346,33 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
                     Tất cả ({orders.length})
                   </button>
                   <button
+                    onClick={() => setStatusFilter('PENDING_REVIEW')}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'PENDING_REVIEW'
+                      ? 'bg-[#D97706] text-white border-[#D97706] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#B45309] border-[#FDE68A] hover:bg-white'
+                      }`}
+                  >
+                    Chờ xác nhận ({orders.filter(isWaitingReview).length})
+                  </button>
+                  <button
+                    onClick={() => setStatusFilter('CONFIRMED_GROUP')}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'CONFIRMED_GROUP'
+                      ? 'bg-[#2563EB] text-white border-[#2563EB] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#2563EB] border-[#BFDBFE] hover:bg-white'
+                      }`}
+                  >
+                    Đã xác nhận ({orders.filter(isConfirmedOrPacking).length})
+                  </button>
+                  <button
+                    onClick={() => setStatusFilter('SHIPPED')}
+                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'SHIPPED'
+                      ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+                      : 'bg-[#FAF8F5] text-[#EA580C] border-[#FED7AA] hover:bg-white'
+                      }`}
+                  >
+                    Đang giao ({orders.filter((o) => o.status === 'SHIPPED').length})
+                  </button>
+                  <button
                     onClick={() => setStatusFilter('DELIVERED')}
                     className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'DELIVERED'
                       ? 'bg-[#2E7D32] text-white border-[#2E7D32] font-semibold'
@@ -343,15 +380,6 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
                       }`}
                   >
                     Đã giao ({orders.filter((o) => o.status === 'DELIVERED' || o.isDelivered).length})
-                  </button>
-                  <button
-                    onClick={() => setStatusFilter('SHIPPED')}
-                    className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${statusFilter === 'SHIPPED'
-                      ? 'bg-[#631521] text-white border-[#631521] font-semibold'
-                      : 'bg-[#FAF8F5] text-[#4A3F38] border-[#E8DFD5] hover:bg-white'
-                      }`}
-                  >
-                    Đang giao ({orders.filter((o) => o.status === 'SHIPPED').length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('AWAITING_PAYMENT')}
@@ -458,38 +486,69 @@ export default function OrdersHistoryDrawer({ isOpen, onClose }) {
 
           {/* Status & Payment Badge */}
           <div>
-            {order.status === 'CANCELLED' ? (
-              <span className="inline-flex items-center gap-1 bg-[#FFEBEE] text-[#C62828] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FFCDD2]">
-                <Ban className="w-3 h-3" />
-                Đã Hủy
-              </span>
-            ) : order.status === 'DELIVERED' || order.isDelivered ? (
-              <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#A5D6A7] shadow-xs">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#2E7D32]" />
-                Đã giao thành công
-              </span>
-            ) : isVietQR && !isPaid ? (
-              isWaitingAdminConfirm ? (
-                <span className="inline-flex items-center gap-1 bg-[#FFF8E1] text-[#B45309] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FDE68A]">
-                  <Clock className="w-3 h-3 text-[#D97706]" />
-                  Chờ admin xác nhận
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 bg-[#E8F0FE] text-[#1967D2] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#AECBFA]">
-                  <QrCode className="w-3 h-3" />
-                  Chờ thanh toán QR
+            {(() => {
+              const st = String(order.status || 'PENDING').toUpperCase()
+              const methodPrefix = isVietQR ? 'VietQR' : 'COD'
+              if (st === 'CANCELLED') {
+                return (
+                  <span className="inline-flex items-center gap-1 bg-[#FFEBEE] text-[#C62828] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FFCDD2]">
+                    <Ban className="w-3 h-3" />
+                    Đã Hủy
+                  </span>
+                )
+              }
+              if (st === 'DELIVERED' || order.isDelivered) {
+                return (
+                  <span className="inline-flex items-center gap-1 bg-[#E8F5E9] text-[#2E7D32] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#A5D6A7] shadow-xs">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2E7D32]" />
+                    Đã giao thành công
+                  </span>
+                )
+              }
+              if (isVietQR && !isPaid) {
+                return isWaitingAdminConfirm ? (
+                  <span className="inline-flex items-center gap-1 bg-[#FFF8E1] text-[#B45309] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FDE68A]">
+                    <Clock className="w-3 h-3 text-[#D97706]" />
+                    Chờ admin xác nhận
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 bg-[#E8F0FE] text-[#1967D2] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#AECBFA]">
+                    <QrCode className="w-3 h-3" />
+                    Chờ thanh toán QR
+                  </span>
+                )
+              }
+              if (st === 'SHIPPED') {
+                return (
+                  <span className="inline-flex items-center gap-1 bg-[#FFF7ED] text-[#EA580C] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#FED7AA]">
+                    <Truck className="w-3 h-3" />
+                    {methodPrefix} · Đang giao hàng
+                  </span>
+                )
+              }
+              if (st === 'PROCESSING' || st === 'PACKING') {
+                return (
+                  <span className="inline-flex items-center gap-1 bg-[#F5F3FF] text-[#7C3AED] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#DDD6FE]">
+                    <Package className="w-3 h-3" />
+                    {methodPrefix} · Đang đóng gói
+                  </span>
+                )
+              }
+              if (st === 'CONFIRMED') {
+                return (
+                  <span className="inline-flex items-center gap-1 bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#BFDBFE]">
+                    <CheckCircle2 className="w-3 h-3" />
+                    {isVietQR ? 'VietQR · Đã xác nhận (Đã TT)' : 'COD · Đã xác nhận'}
+                  </span>
+                )
+              }
+              return (
+                <span className="inline-flex items-center gap-1 bg-[#FAF5F0] text-[#631521] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#D4AF37]/40">
+                  <Truck className="w-3 h-3" />
+                  {isVietQR ? 'VietQR (Đã thanh toán)' : 'COD · Đã nhận đơn (Chờ shop xác nhận)'}
                 </span>
               )
-            ) : (
-              <span className="inline-flex items-center gap-1 bg-[#FAF5F0] text-[#631521] text-[11px] font-bold px-2.5 py-1 rounded-[2px] border border-[#D4AF37]/40">
-                <Truck className="w-3 h-3" />
-                {isVietQR
-                  ? 'VietQR (Đã thanh toán)'
-                  : order.status === 'PENDING'
-                    ? 'COD · Đã nhận đơn (Chờ shop xác nhận)'
-                    : 'COD · Đã xác nhận'}
-              </span>
-            )}
+            })()}
           </div>
         </div>
 

@@ -5,7 +5,8 @@ import { Menu, X, ShoppingBag, Heart, Package, User } from 'lucide-react'
 import { useCart } from '../../hooks/useCart'
 import WishlistDrawer from '../ui/WishlistDrawer'
 import OrdersHistoryDrawer from '../ui/OrdersHistoryDrawer'
-import { getSavedOrders } from '../../lib/orderSync'
+import { getVisibleCustomerOrdersSync, fetchAndSyncCustomerOrders } from '../../lib/orderSync'
+import { apiGet } from '../../lib/apiClient'
 import { FREE_SHIP_THRESHOLD } from '../../lib/pricingCalculator'
 import { smoothScrollTo } from '../../lib/smoothScroll'
 
@@ -15,7 +16,7 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
   const [wishlistOpen, setWishlistOpen] = useState(false)
   const [wishlistCount, setWishlistCount] = useState(0)
   const [ordersDrawerOpen, setOrdersDrawerOpen] = useState(false)
-  const [ordersCount, setOrdersCount] = useState(0)
+  const [ordersCount, setOrdersCount] = useState(() => getVisibleCustomerOrdersSync().length)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('qns_customer_account')
@@ -50,10 +51,10 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
     }
   }
 
-  const updateOrdersCount = () => {
+  const updateOrdersCountSync = () => {
     try {
-      const saved = getSavedOrders()
-      setOrdersCount(Array.isArray(saved) ? saved.length : 0)
+      const visible = getVisibleCustomerOrdersSync()
+      setOrdersCount(Array.isArray(visible) ? visible.length : 0)
     } catch {
       setOrdersCount(0)
     }
@@ -61,11 +62,17 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
 
   useEffect(() => {
     updateWishlistCount()
-    updateOrdersCount()
+    updateOrdersCountSync()
+    fetchAndSyncCustomerOrders({ forceBatchSync: false }).then((resolved) => {
+      if (Array.isArray(resolved)) {
+        setOrdersCount(resolved.length)
+      }
+    })
 
     const handleStorage = () => {
       updateWishlistCount()
-      updateOrdersCount()
+      updateOrdersCountSync()
+      fetchAndSyncCustomerOrders({ forceBatchSync: false })
       try {
         const saved = localStorage.getItem('qns_customer_account')
         if (saved) {
@@ -106,26 +113,36 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
           setCurrentUser(null)
         }
       }
+      updateOrdersCountSync()
+      fetchAndSyncCustomerOrders({ forceBatchSync: true })
     }
-    const handleOrdersUpdated = () => updateOrdersCount()
+    const handleOrdersResolved = (e) => {
+      if (Array.isArray(e?.detail?.orders)) {
+        setOrdersCount(e.detail.orders.length)
+      }
+    }
+    const handleOrdersUpdated = () => {
+      updateOrdersCountSync()
+      fetchAndSyncCustomerOrders({ forceBatchSync: false })
+    }
     const handleWishlistUpdated = () => updateWishlistCount()
     const handleOpenOrdersEvent = () => setOrdersDrawerOpen(true)
     const interval = setInterval(() => {
       updateWishlistCount()
-      updateOrdersCount()
     }, 3000)
 
     const handleScroll = () => setScrolled(window.scrollY > 20)
     window.addEventListener('scroll', handleScroll, { passive: true })
     window.addEventListener('wishlist_updated', handleWishlistUpdated)
     window.addEventListener('orders_updated', handleOrdersUpdated)
+    window.addEventListener('customer_orders_resolved', handleOrdersResolved)
     window.addEventListener('open_orders_drawer', handleOpenOrdersEvent)
     window.addEventListener('customer_auth_changed', handleAuthChanged)
     window.addEventListener('storage', handleStorage)
 
-    // Khôi phục phiên nhẹ nhàng từ /api/auth/me
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((res) => res.json())
+    // Khôi phục phiên nhẹ nhàng từ /api/auth/me (tự hỗ trợ refresh token qua apiGet)
+    apiGet('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.authenticated && data?.account) {
           const acc = {
@@ -137,6 +154,7 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
           try {
             localStorage.setItem('qns_customer_account', JSON.stringify(acc))
           } catch (_) {}
+          fetchAndSyncCustomerOrders({ forceBatchSync: false })
         }
       })
       .catch(() => {})
@@ -146,6 +164,7 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
       window.removeEventListener('storage', handleStorage)
       window.removeEventListener('customer_auth_changed', handleAuthChanged)
       window.removeEventListener('orders_updated', handleOrdersUpdated)
+      window.removeEventListener('customer_orders_resolved', handleOrdersResolved)
       window.removeEventListener('wishlist_updated', handleWishlistUpdated)
       window.removeEventListener('open_orders_drawer', handleOpenOrdersEvent)
       window.removeEventListener('scroll', handleScroll)

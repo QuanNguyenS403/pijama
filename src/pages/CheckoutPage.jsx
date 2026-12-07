@@ -25,6 +25,7 @@ import {
   createOrderPayload,
 } from '../data/checkoutConfig'
 import { submitOrder } from '../lib/orderService'
+import { saveCustomerOrderLocally } from '../lib/orderSync'
 import { trackPixelInitiateCheckout, trackPixelPurchase } from '../lib/metaPixel'
 import { sanitizePhoneInput } from '../lib/phoneInput'
 
@@ -277,25 +278,9 @@ export default function CheckoutPage() {
           ...(result.trackingToken ? { trackingToken: result.trackingToken } : {}),
         }
 
-        // Lưu đơn hàng vừa tạo vào session storage & localStorage (kèm kho lưu trữ vĩnh viễn)
+        // Lưu đơn hàng vừa tạo qua nguồn lưu trữ thống nhất (bảo toàn accountId, createdAt, kho archive vĩnh viễn)
         try {
-          sessionStorage.setItem(`last_order_${finalOrderId}`, JSON.stringify(savedOrder))
-          sessionStorage.setItem('latest_order', JSON.stringify(savedOrder))
-          const existingOrders = JSON.parse(localStorage.getItem('pijama_orders') || '[]')
-          const filtered = existingOrders.filter(
-            (o) => (o.orderId || o.id) !== finalOrderId && (o.orderId || o.id) !== orderPayload.orderId
-          )
-          localStorage.setItem('pijama_orders', JSON.stringify([savedOrder, ...filtered]))
-
-          try {
-            const archive = JSON.parse(localStorage.getItem('pijama_orders_archive') || '[]')
-            const filteredArchive = archive.filter(
-              (o) => (o.orderId || o.id) !== finalOrderId && (o.orderId || o.id) !== orderPayload.orderId
-            )
-            localStorage.setItem('pijama_orders_archive', JSON.stringify([savedOrder, ...filteredArchive]))
-          } catch { }
-
-          window.dispatchEvent(new Event('orders_updated'))
+          saveCustomerOrderLocally(savedOrder)
         } catch (err) {
           console.error(err)
         }

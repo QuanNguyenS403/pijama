@@ -30,7 +30,7 @@ import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
 import { Toast } from '../components/ui/Toast'
 import { apiPost, setAccessToken, clearAccessToken } from '../lib/apiClient'
-import { clearLocalOrders } from '../lib/orderSync'
+import { clearLocalOrders, fetchAndSyncCustomerOrders, getVisibleCustomerOrdersSync } from '../lib/orderSync'
 import { decodeGoogleJwt, disableGoogleAutoSelect } from '../lib/googleAuth'
 import GoogleSignInButton from '../components/auth/GoogleSignInButton'
 import { copyTextSafely } from '../lib/clipboard'
@@ -471,20 +471,16 @@ export default function AccountPage() {
     }
   }
 
-  // 2. Tải danh sách đơn hàng của tài khoản
+  // 2. Tải danh sách đơn hàng của tài khoản (đồng nhất 100% với Header và OrdersHistoryDrawer)
   const fetchUserOrders = async () => {
     try {
-      const res = await fetch('/api/auth/my-orders', { credentials: 'include' })
-      let data = null
-      try {
-        const text = await res.text()
-        data = text ? JSON.parse(text) : null
-      } catch (e) {}
-      if (data && data.success && Array.isArray(data.orders)) {
-        const validOrders = data.orders.filter(
-          (o) => o.status !== 'CANCELLED' && o.paymentStatus !== 'EXPIRED_TIMEOUT'
-        )
-        setOrders(validOrders)
+      const instant = getVisibleCustomerOrdersSync()
+      if (Array.isArray(instant) && instant.length > 0) {
+        setOrders(instant)
+      }
+      const synced = await fetchAndSyncCustomerOrders({ forceBatchSync: true })
+      if (Array.isArray(synced)) {
+        setOrders(synced)
       } else {
         setOrders([])
       }
@@ -506,11 +502,29 @@ export default function AccountPage() {
         setVoucher(null)
       }
     }
+    const handleOrdersResolved = (e) => {
+      if (Array.isArray(e?.detail?.orders)) {
+        setOrders(e.detail.orders)
+      }
+    }
+    const handleOrdersUpdated = () => {
+      fetchUserOrders()
+    }
     window.addEventListener('customer_auth_changed', handleAuthChanged)
+    window.addEventListener('customer_orders_resolved', handleOrdersResolved)
+    window.addEventListener('orders_updated', handleOrdersUpdated)
     return () => {
       window.removeEventListener('customer_auth_changed', handleAuthChanged)
+      window.removeEventListener('customer_orders_resolved', handleOrdersResolved)
+      window.removeEventListener('orders_updated', handleOrdersUpdated)
     }
   }, [])
+
+  useEffect(() => {
+    if (user && activeTab === 'orders') {
+      fetchUserOrders()
+    }
+  }, [activeTab, user])
 
   // 3. Xử lý Đăng xuất
   const handleLogout = async () => {
@@ -1355,34 +1369,52 @@ export default function AccountPage() {
                               #{ord.orderId}
                             </span>
                             <span className="text-xs text-[#8C7E74] ml-3">
-                              {new Date(ord.createdAt).toLocaleDateString('vi-VN')}
+                              {ord.orderDateVN || (ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('vi-VN') : '')}
                             </span>
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`px-2.5 py-1 text-[11px] font-bold rounded-[2px] ${
-                                ord.status === 'DELIVERED'
-                                  ? 'bg-[#DCFCE7] text-[#16A34A]'
-                                  : ord.status === 'SHIPPED'
-                                  ? 'bg-[#EFF6FF] text-[#2563EB]'
-                                  : ord.status === 'CANCELLED'
-                                  ? 'bg-[#FEE2E2] text-[#DC2626]'
-                                  : 'bg-[#FEF3C7] text-[#D97706]'
-                              }`}
-                            >
-                              {ord.status === 'DELIVERED'
-                                ? 'Đã giao hàng'
-                                : ord.status === 'SHIPPED'
-                                ? 'Đang vận chuyển'
-                                : ord.status === 'CANCELLED'
-                                ? 'Đã hủy'
-                                : (ord.paymentStatus === 'PENDING_ADMIN_CONFIRMATION' || ord.payment?.status === 'PENDING_ADMIN_CONFIRMATION' || ord.paymentStatus === 'CUSTOMER_CLAIMED_PAID' || ord.payment?.status === 'CUSTOMER_CLAIMED_PAID' || Boolean(ord.payment?.submittedAt)) && ord.paymentStatus !== 'PAID' && ord.payment?.status !== 'PAID'
-                                ? 'Chờ admin xác nhận thanh toán'
-                                : ord.status === 'AWAITING_PAYMENT'
-                                ? 'Chờ thanh toán QR'
-                                : 'Đang xử lý'}
-                            </span>
+                            {(() => {
+                              const st = String(ord.status || 'PENDING').toUpperCase()
+                              const paySt = String(ord.payment?.status || ord.paymentStatus || '').toUpperCase()
+                              const waitingQrAdmin =
+                                paySt !== 'PAID' &&
+                                (paySt === 'PENDING_ADMIN_CONFIRMATION' ||
+                                  paySt === 'CUSTOMER_CLAIMED_PAID' ||
+                                  Boolean(ord.payment?.submittedAt))
+
+                              let badgeCls = 'bg-[#FEF3C7] text-[#D97706]'
+                              let badgeLabel = 'Đã nhận đơn (Chờ shop xác nhận)'
+
+                              if (st === 'DELIVERED' || ord.isDelivered) {
+                                badgeCls = 'bg-[#DCFCE7] text-[#16A34A]'
+                                badgeLabel = 'Đã giao thành công'
+                              } else if (st === 'SHIPPED') {
+                                badgeCls = 'bg-[#FFEDD5] text-[#EA580C]'
+                                badgeLabel = 'Đang giao hàng'
+                              } else if (st === 'PROCESSING' || st === 'PACKING') {
+                                badgeCls = 'bg-[#EDE9FE] text-[#7C3AED]'
+                                badgeLabel = 'Đang đóng gói'
+                              } else if (st === 'CONFIRMED') {
+                                badgeCls = 'bg-[#EFF6FF] text-[#2563EB]'
+                                badgeLabel = 'Đã xác nhận đơn'
+                              } else if (st === 'CANCELLED') {
+                                badgeCls = 'bg-[#FEE2E2] text-[#DC2626]'
+                                badgeLabel = 'Đã hủy'
+                              } else if (waitingQrAdmin) {
+                                badgeCls = 'bg-[#FFF8E1] text-[#B45309]'
+                                badgeLabel = 'Chờ admin xác nhận thanh toán'
+                              } else if (st === 'AWAITING_PAYMENT') {
+                                badgeCls = 'bg-[#E8F0FE] text-[#1967D2]'
+                                badgeLabel = 'Chờ thanh toán QR'
+                              }
+
+                              return (
+                                <span className={`px-2.5 py-1 text-[11px] font-bold rounded-[2px] ${badgeCls}`}>
+                                  {badgeLabel}
+                                </span>
+                              )
+                            })()}
                           </div>
                         </div>
 

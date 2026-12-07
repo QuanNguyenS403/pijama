@@ -65,6 +65,7 @@ import { getMemberByAccountId, getMemberByPhone } from './loyalty/loyaltyDb.js'
 import { getClientIp } from './clientIp.js'
 import { isSupabaseRestoreDegraded } from './supabaseSync.js'
 import { notifyOwnerCriticalIssue } from './ownerAlertService.js'
+import { normalizeVietnamesePhone } from './smsService.js'
 
 // Rate limiter cho gửi OTP xác minh (chống spam SMS/Email)
 const otpRateLimiter = createRateLimiter({
@@ -745,6 +746,7 @@ export function registerAuthEndpoints(app) {
       const accountId = req.customerAccount.id
       const accountEmail = (req.customerAccount.email || '').toLowerCase().trim()
       const accountPhone = req.customerAccount.phone ? String(req.customerAccount.phone).trim() : ''
+      const normalizedAccountPhone = accountPhone ? normalizeVietnamesePhone(accountPhone) : ''
 
       const userOrders = allOrders.filter((o) => {
         // Loại bỏ triệt để đơn hàng bị hủy hoặc hết hạn thanh toán theo yêu cầu
@@ -764,13 +766,20 @@ export function registerAuthEndpoints(app) {
           return true
         }
         // Với đơn đặt ẩn danh: Khớp theo số điện thoại nếu tài khoản đã có SĐT và đã xác thực
-        if (accountPhone && o.customer?.phone && o.customer.phone.trim() === accountPhone && req.customerAccount.verified) {
+        const orderPhoneRaw = o.customer?.phone ? String(o.customer.phone).trim() : ''
+        const normalizedOrderPhone = orderPhoneRaw ? normalizeVietnamesePhone(orderPhoneRaw) : ''
+        if (
+          normalizedAccountPhone &&
+          normalizedOrderPhone &&
+          normalizedOrderPhone === normalizedAccountPhone &&
+          req.customerAccount.verified
+        ) {
           return true
         }
         return false
       })
 
-      userOrders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      userOrders.sort((a, b) => new Date(b.createdAt || b.orderDate || 0) - new Date(a.createdAt || a.orderDate || 0))
 
       return res.json({
         success: true,
@@ -780,15 +789,29 @@ export function registerAuthEndpoints(app) {
           const signedProofUrl = o.payment?.proofImageUrl
             ? createSignedProofUrl(o.payment.proofImageUrl)
             : null
+          const normalizedStatus = o.status || 'PENDING'
+          const trackingCode = o.trackingCode || o.trackingNumber || null
           return {
+            id: o.orderId,
             orderId: o.orderId,
-            createdAt: o.createdAt,
+            createdAt: o.createdAt || o.orderDate || '',
+            updatedAt: o.updatedAt || o.createdAt || o.orderDate || '',
             orderDateVN: o.orderDateVN || '',
-            status: o.status,
+            status: normalizedStatus,
+            isDelivered: normalizedStatus === 'DELIVERED' || Boolean(o.isDelivered),
+            deliveredAt: o.deliveredAt || (normalizedStatus === 'DELIVERED' ? (o.updatedAt || null) : null),
             total: o.total,
             subtotal: o.subtotal,
             shippingFee: o.shippingFee,
             discount: o.discount,
+            voucherCode: o.voucherCode || null,
+            voucherDiscount: o.voucherDiscount ?? 0,
+            tierDiscountPercent: o.tierDiscountPercent ?? 0,
+            tierDiscountAmount: o.tierDiscountAmount ?? 0,
+            bankTransferDiscount: o.bankTransferDiscount ?? 0,
+            deliveryOption: o.deliveryOption || 'COMBINED',
+            hasPreOrder: Boolean(o.hasPreOrder),
+            isMixedPreOrder: Boolean(o.isMixedPreOrder),
             paymentMethod: payMethod,
             paymentStatus: payStatus,
             payment: {
@@ -810,8 +833,12 @@ export function registerAuthEndpoints(app) {
             customer: o.customer || {},
             shipping: o.shipping || {},
             items: o.items || [],
-            trackingCode: o.trackingCode || null,
+            trackingCode,
+            trackingNumber: trackingCode,
             carrier: o.carrier || 'Viettel Post',
+            viettelPostStatus: o.viettelPostStatus || '',
+            viettelPostLocation: o.viettelPostLocation || '',
+            viettelPostLastSync: o.viettelPostLastSync || '',
             shippingAddress: o.shippingAddress || o.shipping?.fullAddress || '',
           }
         }),

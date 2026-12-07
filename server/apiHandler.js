@@ -65,7 +65,15 @@ function buildIdempotentOrderResponse(existingOrder, incomingOrder, context = {}
         ? (existingOrder.trackingToken || generateTrackingToken(existingOrder.orderId, existingOrder.customer?.phone))
         : '',
       message: 'Đơn hàng đã được tiếp nhận thành công.',
-      qrExpiresAt: callerIsOwner ? existingOrder.payment?.qrExpiresAt : undefined,
+      ...(callerIsOwner
+        ? {
+            createdAt: existingOrder.createdAt || existingOrder.orderDate || '',
+            orderDateVN: existingOrder.orderDateVN || '',
+            accountId: existingOrder.customer?.accountId || null,
+            paymentStatus: existingOrder.payment?.status || existingOrder.paymentStatus || 'UNPAID',
+            qrExpiresAt: existingOrder.payment?.qrExpiresAt,
+          }
+        : {}),
     },
   }
 }
@@ -248,6 +256,10 @@ export async function handleOrderSubmit(order, context = {}) {
         orderId: order.orderId,
         trackingToken,
         status: 'AWAITING_PAYMENT',
+        paymentStatus: orderRecord.payment.status,
+        createdAt: orderRecord.createdAt,
+        orderDateVN: orderRecord.orderDateVN,
+        accountId: orderRecord.customer?.accountId || null,
         message: 'Đơn hàng đã được khởi tạo. Đang chờ chuyển khoản để kích hoạt email xác nhận.',
         qrExpiresAt: orderRecord.payment.qrExpiresAt,
       },
@@ -285,6 +297,10 @@ export async function handleOrderSubmit(order, context = {}) {
         orderId: order.orderId,
         trackingToken,
         status: 'PENDING',
+        paymentStatus: orderRecord.payment.status,
+        createdAt: orderRecord.createdAt,
+        orderDateVN: orderRecord.orderDateVN,
+        accountId: orderRecord.customer?.accountId || null,
         message: 'Đơn hàng COD đã được xác nhận thành công',
         details: {
           sheet: sheetResult.status,
