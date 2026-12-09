@@ -22,6 +22,9 @@ import { logSecurityAudit } from './lib/auditLogger.js'
 import { registerAuthEndpoints } from './lib/authEndpoints.js'
 import { registerReviewEndpoints } from './lib/reviewEndpoints.js'
 import { registerLoyaltyEndpoints, resolveLoyaltyMember, startLoyaltyBackgroundServices } from './lib/loyaltyEndpoints.js'
+// ── [START SEASONAL MINI-PROJECT: TET-LUCKY] (Xóa khối này khi gỡ chiến dịch Tết) ──
+import { mountTetLuckyCampaign } from '../src/campaigns/tet-lucky/server/index.js'
+// ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
 import {
   uploadPaymentProofMiddleware,
   handleUploadPaymentProof,
@@ -1389,6 +1392,10 @@ registerReviewEndpoints(app)
 
 // ── 10.2 Hệ Thống Ưu Đãi Hội Viên & Điểm Thưởng (Loyalty Program) ──
 registerLoyaltyEndpoints(app, { deferBackgroundSync: true })
+
+// ── [START SEASONAL MINI-PROJECT: TET-LUCKY] (Xóa khối này khi gỡ chiến dịch Tết) ──
+mountTetLuckyCampaign(app)
+// ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
 
 // ── G4: Kiểm soát truy cập chặt chẽ đối với ảnh chứng từ chuyển khoản (/uploads/payment-proofs/*) ──
 // Không cho phép express.static phục vụ công khai chứng từ ngân hàng của khách hàng.

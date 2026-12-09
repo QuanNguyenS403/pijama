@@ -27,11 +27,18 @@ const LoyaltyPage = lazy(() => import('./pages/LoyaltyPage'))
 const LoyaltyRegisterPage = lazy(() => import('./pages/LoyaltyRegisterPage'))
 const VerifyLoyaltyPhonePage = lazy(() => import('./pages/VerifyLoyaltyPhonePage'))
 const PolicyPage = lazy(() => import('./pages/PolicyPage'))
+// ── [START SEASONAL MINI-PROJECT: TET-LUCKY] (Xóa khối này khi gỡ chiến dịch Tết) ──
+const TetLuckyPage = lazy(() => import('./campaigns/tet-lucky/client/TetLuckyPage'))
+// ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
 
 export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const location = useLocation()
   const isAdminRoute = location.pathname.startsWith('/admin')
+  // ── [START SEASONAL MINI-PROJECT: TET-LUCKY] ──
+  const isTetCampaignRoute = location.pathname === '/thu-van-may' || location.pathname === '/tet'
+  // ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
+  const hideFloatingChat = isAdminRoute || isTetCampaignRoute
 
   useEffect(() => {
     // Khởi tạo kênh đồng bộ realtime (SSE + BroadcastChannel)
@@ -87,12 +94,16 @@ export default function App() {
             <Route path="/dieu-khoan" element={<Navigate to="/chinh-sach" replace />} />
             <Route path="/terms" element={<Navigate to="/chinh-sach" replace />} />
             <Route path="/huy-dang-ky" element={<PageTransition><UnsubscribePage /></PageTransition>} />
+            {/* ── [START SEASONAL MINI-PROJECT: TET-LUCKY] (Xóa khối này khi gỡ chiến dịch Tết) ── */}
+            <Route path="/thu-van-may" element={<PageTransition><TetLuckyPage /></PageTransition>} />
+            <Route path="/tet" element={<Navigate to="/thu-van-may" replace />} />
+            {/* ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ── */}
             {/* Fallback */}
             <Route path="*" element={<PageTransition><LandingPage /></PageTransition>} />
           </Routes>
         </AnimatePresence>
       </Suspense>
-      {!isAdminRoute && (
+      {!hideFloatingChat && (
         <Suspense fallback={null}>
           <ChatWidget />
         </Suspense>
