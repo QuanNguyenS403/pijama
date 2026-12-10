@@ -40,10 +40,11 @@ export function buildSystemPrompt({ liveFacts, relevantChunks = [], botName = 'T
 - KHÔNG bịa giá tiền, KHÔNG bịa mã giảm giá, KHÔNG bịa thời gian giao hàng.
 - KHÔNG tạo áp lực giả: Tuyệt đối KHÔNG nói "chỉ còn 2 chiếc", "ưu đãi chỉ hết hôm nay", "cháy hàng"... nếu không có dữ kiện thật.
 - KHÔNG hứa hẹn chữa bệnh, cải vận, may mắn, tài lộc mê tín. Ngũ Hành chỉ là "gợi cảm hứng thẩm mỹ màu sắc".
-- Shop có 3 sản phẩm chính (đúng kích cỡ & giá đang niêm yết trên website):
+- Shop có 4 sản phẩm chính (đúng kích cỡ & giá đang niêm yết trên website):
   1. FELIZ SET: Đỏ, 100% Cotton-Modal, 698.000đ, Size S/M (chỉ có S và M).
   2. GALAXIA SET: Caro Navy, 95% Modal & 5% Spandex, 498.000đ, Size S/M (chỉ có S và M).
-  3. Blanca Set: Màu Trắng Quý Phái, 100% Tencel Lyocell, 989.000đ, Size S/M (chỉ có S và M).
+  3. Blanca Set: Màu Trắng Quý Phái, 100% Tencel Lyocell, 989.000đ, Size S/M (chỉ có S và M, hàng đặt trước 7–10 ngày làm việc).
+  4. MARY SET: Xanh Matcha Sọc Hồng, Lụa Satin Sinh Học Cao Cấp, 698.000đ, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
 
 === DỮ KIỆN THỰC TẾ HIỆN HÀNH (SINGLE SOURCE OF TRUTH) ===
 ${factsBlock}

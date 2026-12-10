@@ -272,6 +272,8 @@ export function retrieveKnowledge(query, topK = 3) {
         score += 35
       } else if (titleLower.includes('blanca') && (cleanQuery.includes('blanca') || cleanQuery.includes('trang') || cleanQuery.includes('white'))) {
         score += 35
+      } else if ((titleLower.includes('mary') || chunk.slug === 'mary-set') && (cleanQuery.includes('mary') || cleanQuery.includes('matcha') || cleanQuery.includes('soc hong') || cleanQuery.includes('xanh com'))) {
+        score += 35
       }
     }
 

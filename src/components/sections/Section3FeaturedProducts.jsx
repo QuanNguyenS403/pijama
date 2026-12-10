@@ -10,6 +10,14 @@ export default function Section3FeaturedProducts() {
 
   const products = [
     {
+      id: 'cafe-look',
+      slug: 'galaxia-set',
+      name: 'GALAXIA SET',
+      image: '/images/classic-set-navy-main.jpg',
+      price: 498000,
+      originalPrice: null,
+    },
+    {
       id: 'classic-set',
       slug: 'feliz-set',
       name: 'FELIZ SET',
@@ -18,11 +26,11 @@ export default function Section3FeaturedProducts() {
       originalPrice: null,
     },
     {
-      id: 'cafe-look',
-      slug: 'galaxia-set',
-      name: 'GALAXIA SET',
-      image: '/images/classic-set-navy-main.jpg',
-      price: 498000,
+      id: 'mary-set',
+      slug: 'mary-set',
+      name: 'MARY SET',
+      image: '/images/mary-set-matcha-main.jpg',
+      price: 698000,
       originalPrice: null,
     },
     {
@@ -33,7 +41,7 @@ export default function Section3FeaturedProducts() {
       price: 989000,
       originalPrice: null,
     },
-  ]
+  ].sort((a, b) => a.price - b.price)
 
   return (
     <section
@@ -41,7 +49,7 @@ export default function Section3FeaturedProducts() {
       aria-label="Featured Products"
       className="py-12 sm:py-14 md:py-16 bg-[#FAF8F5] text-[#2C201A] border-b border-[#E8DFD5] scroll-mt-16"
     >
-      <div id="section-products" className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10">
+      <div id="section-products" className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
           <span className="font-sans text-sm font-semibold tracking-[0.25em] text-[#631521] uppercase block mb-2">
@@ -54,7 +62,7 @@ export default function Section3FeaturedProducts() {
         </div>
 
         {/* Product grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 mb-4">
           {products.map((product, idx) => (
             <motion.div
               key={product.id}

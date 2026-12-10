@@ -71,9 +71,9 @@ function adviseSize(weight, height) {
       recommendedSize: 'Size S',
       reason: `với cân nặng ${weight}kg${height ? ` và chiều cao ${height}cm` : ''}, anh/chị phù hợp với **Size S** ạ:\n` +
         `• **BLANCA SET**: Size S chuẩn 42–50 kg · 152–162 cm (Ngực 82–86 cm · Eo 64–70 cm).\n` +
-        `• **FELIZ SET**: Size S dài áo 62,0 cm · ngực 110,0 cm · max eo 103,7 cm · dài quần 90,8 cm.\n` +
+        `• **FELIZ SET** & **MARY SET**: Size S dài áo 62,0 cm · ngực 110,0 cm · max eo 103,7 cm · dài quần 90,8 cm.\n` +
         `• **GALAXIA SET**: Size S dài áo 66,5 cm · ngực 127,0 cm · max eo ≈108,0 cm · dài quần 96,3 cm.`,
-      models: 'Cả 3 mẫu hiện đều có **Size S** ạ.',
+      models: 'Cả 4 mẫu hiện đều có **Size S** ạ.',
     }
   }
 
@@ -82,27 +82,27 @@ function adviseSize(weight, height) {
       recommendedSize: 'Size M',
       reason: `với cân nặng ${weight}kg${height ? ` và chiều cao ${height}cm` : ''}, từng mẫu trên website có size tương ứng như sau ạ:\n` +
         `• **BLANCA SET** (chỉ có Size ${blancaSizes}): chuẩn nhất là **Size M** (51–58 kg · 160–167 cm · Ngực 87–93 cm · Eo 71–77 cm).\n` +
-        `• **FELIZ SET**: **Size M** (ngực áo 118,0 cm · max eo 103,7 cm · dài áo 66,0 cm · dài quần 94,8 cm).
-        • **GALAXIA SET**: **Size M** (ngực áo 135,0 cm · max eo ≈116,0 cm · dài áo 70,5 cm · dài quần 100,3 cm).`,
-      models: 'Cả 3 mẫu **FELIZ SET**, **GALAXIA SET** và **BLANCA SET** đều có sẵn **Size M** chuẩn đẹp ạ.',
+        `• **FELIZ SET** & **MARY SET**: **Size M** (ngực áo 118,0 cm · max eo 103,7 cm · dài áo 66,0 cm · dài quần 94,8 cm).\n` +
+        `• **GALAXIA SET**: **Size M** (ngực áo 135,0 cm · max eo ≈116,0 cm · dài áo 70,5 cm · dài quần 100,3 cm).`,
+      models: 'Cả 4 mẫu **FELIZ SET**, **GALAXIA SET**, **BLANCA SET** và **MARY SET** đều có **Size M** chuẩn đẹp ạ.',
     }
   }
 
   if (weight && weight >= 59 && weight <= 66) {
     return {
       recommendedSize: 'Size M (Form thoải mái) / Tư vấn theo số đo',
-      reason: `dạ hiện tại cả 3 mẫu trên website (**FELIZ SET**, **GALAXIA SET**, **BLANCA SET**) đều có 2 size là **Size S** và **Size M** ạ. Với cân nặng ${weight}kg${height ? ` và chiều cao ${height}cm` : ''}, anh/chị tham khảo **Size M** có thông số form rộng rãi như sau ạ:\n` +
+      reason: `dạ hiện tại cả 4 mẫu trên website (**FELIZ SET**, **GALAXIA SET**, **BLANCA SET**, **MARY SET**) đều có 2 size là **Size S** và **Size M** ạ. Với cân nặng ${weight}kg${height ? ` và chiều cao ${height}cm` : ''}, anh/chị tham khảo **Size M** có thông số form rộng rãi như sau ạ:\n` +
         `• **GALAXIA SET** (Caro Navy - 498.000đ): **Size M** dài áo 70,5 cm · ngực áo 135,0 cm · max eo ≈116,0 cm · đùi 72,8 cm · dài quần 100,3 cm.\n` +
-        `• **FELIZ SET** (Đỏ - 698.000đ): **Size M** dài áo 66,0 cm · ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm · dài quần 94,8 cm.\n` +
+        `• **FELIZ SET** (Đỏ - 698.000đ) & **MARY SET** (Xanh Matcha Sọc Hồng - 698.000đ, Pre-order): **Size M** dài áo 66,0 cm · ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm · dài quần 94,8 cm.\n` +
         `(Lưu ý: Mẫu **BLANCA SET** Size M khuyến nghị cho 51–58 kg, Ngực 87–93 cm, Eo 71–77 cm).`,
-      models: 'Hai mẫu **GALAXIA SET (Caro Navy - 498.000đ)** và **FELIZ SET (Đỏ - 698.000đ)** có form **Size M** rộng rãi rất dễ mặc ạ.',
+      models: 'Các mẫu **GALAXIA SET (498.000đ)**, **FELIZ SET (698.000đ)** và **MARY SET (698.000đ)** đều có form **Size M** rộng rãi rất dễ mặc ạ.',
     }
   }
 
   if (weight && weight > 66) {
     return {
       recommendedSize: 'Tư vấn theo số đo chi tiết / hỗ trợ trực tiếp',
-      reason: `dạ hiện trên website cả 3 mẫu may sẵn chỉ có **Size S** và **Size M** với thông số tối đa ở **Size M** như sau ạ: **GALAXIA SET** Size M (ngực áo 135,0 cm · max eo ≈116,0 cm · đùi 72,8 cm), **FELIZ SET** Size M (ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm), và **BLANCA SET** Size M (51–58 kg). Với cân nặng ${weight}kg, nếu vòng ngực/vòng eo thực tế vẫn nằm trong khoảng thông số trên thì **Size M** của **GALAXIA SET** hoặc **FELIZ SET** vẫn vừa, hoặc em có thể kết nối chủ shop để tư vấn kích thước phù hợp nhất cho mình nhé ạ!`,
+      reason: `dạ hiện trên website cả 4 mẫu may sẵn chỉ có **Size S** và **Size M** với thông số tối đa ở **Size M** như sau ạ: **GALAXIA SET** Size M (ngực áo 135,0 cm · max eo ≈116,0 cm · đùi 72,8 cm), **FELIZ SET** & **MARY SET** Size M (ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm), và **BLANCA SET** Size M (51–58 kg). Với cân nặng ${weight}kg, nếu vòng ngực/vòng eo thực tế vẫn nằm trong khoảng thông số trên thì **Size M** của **GALAXIA SET**, **FELIZ SET** hoặc **MARY SET** vẫn vừa, hoặc em có thể kết nối chủ shop để tư vấn kích thước phù hợp nhất cho mình nhé ạ!`,
       models: null,
       needsHandoff: true,
     }
@@ -111,7 +111,7 @@ function adviseSize(weight, height) {
   if (!weight && height) {
     return {
       recommendedSize: 'Cần thêm cân nặng / số đo ngực-eo',
-      reason: `với chiều cao ${height}cm, trên website hiện có chiều cao tham chiếu cho **BLANCA SET** (Size S: 152–162 cm, Size M: 160–167 cm) và thông số dài áo/quần chi tiết cho **FELIZ SET** (Size S, M) và **GALAXIA SET** (Size S, M).`,
+      reason: `với chiều cao ${height}cm, trên website hiện có chiều cao tham chiếu cho **BLANCA SET** (Size S: 152–162 cm, Size M: 160–167 cm) và thông số dài áo/quần chi tiết cho **FELIZ SET**, **MARY SET** (Size S, M) và **GALAXIA SET** (Size S, M).`,
       models: 'Anh/chị cho em xin thêm cân nặng hoặc vòng ngực/vòng eo để em đối chiếu chuẩn size nhất trên bảng thông số website ạ.',
     }
   }
@@ -127,7 +127,17 @@ export function generateLocalAdvisorResponse(message, context = {}) {
   const liveFacts = buildLiveFacts(context)
 
   // 1. Khách hỏi xem danh mục sản phẩm, có những mẫu nào, shop bán gì
+  const mentionsSpecificModel =
+    norm.includes('mary') ||
+    norm.includes('matcha') ||
+    norm.includes('soc hong') ||
+    norm.includes('xanh com') ||
+    norm.includes('feliz') ||
+    norm.includes('galaxia') ||
+    norm.includes('blanca')
+
   if (
+    !mentionsSpecificModel && (
     norm.includes('co nhung mau nao') ||
     norm.includes('cac mau') ||
     norm.includes('mau nao dep') ||
@@ -142,15 +152,17 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('bo pijama') ||
     norm.includes('bo sleepwear') ||
     norm.includes('sleepwear')
+    )
   ) {
     return {
       reply:
-        'Dạ QuanNguyenS hiện có 3 bộ sleepwear thiết kế cao cấp trong Bộ Sưu Tập Thu Đông 2026 chuẩn phong cách Style To Be Lived In ạ:\n\n' +
+        'Dạ QuanNguyenS hiện có 4 bộ sleepwear thiết kế cao cấp trong Bộ Sưu Tập Thu Đông 2026 chuẩn phong cách Style To Be Lived In ạ:\n\n' +
         '1. 🌸 **FELIZ SET (698.000đ)**: Màu Đỏ ấm áp và quyến rũ (Hành Hỏa), viền tương phản sắc nét, cổ notch cổ điển, 100% sợi tự nhiên Cotton-Modal thoáng khí 4 mùa (Size S, M).\n\n' +
         '2. 🌊 **GALAXIA SET (498.000đ)**: Họa tiết Caro Navy lịch lãm (Hành Thủy), thiết kế cổ V thanh thoát tôn dáng, chất liệu 95% Modal & 5% Spandex mướt mát chống nhăn tự nhiên (Size S, M).\n\n' +
-        '3. ✨ **BLANCA SET (989.000đ)**: Sắc Trắng tinh khôi quý phái (Hành Kim), phom dáng thanh lịch buông rủ kiêu sa, chế tác từ 100% Tencel Lyocell thượng hạng (Size S, M).\n\n' +
+        '3. ✨ **BLANCA SET (989.000đ)**: Sắc Trắng tinh khôi quý phái (Hành Kim), phom dáng thanh lịch buông rủ kiêu sa, chế tác từ 100% Tencel Lyocell thượng hạng (Size S, M · Pre-order).\n\n' +
+        '4. 🌿 **MARY SET (698.000đ)**: Xanh Matcha phối Sọc Hồng Phấn ngọt ngào (Hành Mộc), cổ bẻ bo tròn viền lé hồng phấn đồng bộ, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n' +
         'Anh/chị đang tìm đồ mặc nhà thoáng mát hay đang muốn chọn một món quà tinh tế cho người thân ạ?',
-      quickReplies: ['Mẫu FELIZ SET (Đỏ)', 'Mẫu GALAXIA SET (Navy)', 'Mẫu BLANCA SET (Trắng)', 'Tư vấn chọn size'],
+      quickReplies: ['Mẫu MARY SET (Matcha)', 'Mẫu FELIZ SET (Đỏ)', 'Mẫu GALAXIA SET (Navy)', 'Mẫu BLANCA SET (Trắng)'],
     }
   }
 
@@ -174,8 +186,36 @@ export function generateLocalAdvisorResponse(message, context = {}) {
 
       return {
         reply: `Dạ ${sizeAdvice.reason}\n\n${sizeAdvice.models}\n\nAnh/chị thích mẫu sleepwear tone màu nào nhất để em gửi chi tiết ạ?`,
-        quickReplies: ['Xem FELIZ SET (Đỏ)', 'Xem GALAXIA SET (Navy)', 'Xem BLANCA SET (Trắng)', 'Phí ship & Ưu đãi'],
+        quickReplies: ['Xem MARY SET (Matcha)', 'Xem FELIZ SET (Đỏ)', 'Xem GALAXIA SET (Navy)', 'Xem BLANCA SET (Trắng)'],
       }
+    }
+  }
+
+  // 2.5. Hỏi chi tiết mẫu MARY SET (Xanh Matcha Sọc Hồng — đặt TRƯỚC FELIZ để không bị '698' chiếm nhánh)
+  if (
+    norm.includes('mary') ||
+    norm.includes('matcha') ||
+    norm.includes('soc hong') ||
+    norm.includes('xanh com')
+  ) {
+    return {
+      reply:
+        'Dạ mẫu **MARY SET** là thiết kế pijama lụa satin pastel mới rất được yêu thích tại QuanNguyenS ạ:\n\n' +
+        '• **Giá bán**: 698.000đ (Hàng đặt trước — Pre-order).\n' +
+        '• **Màu sắc & Thiết kế**: Nền Xanh Matcha pastel điểm sọc dọc Hồng Phấn viền trắng kem mảnh (Hành Mộc), cổ bẻ chữ V bo tròn mềm mại, 5 cúc hồng cùng tông và viền lé hồng phấn đồng bộ từ cổ áo, túi ngực đến cổ tay & gấu quần ống suông.\n' +
+        '• **Chất liệu**: Lụa Satin Sinh Học Cao Cấp (175 GSM), ánh ngọc trai dịu nhẹ, mềm rủ thoáng mát.\n' +
+        `• **Kích cỡ trên website (Size S, M — thông số chuẩn theo Feliz Set)**:\n${formatInlineSizes('mary-set')}\n` +
+        '• **Tình trạng**: Hàng đặt trước (Pre-order) — giao hàng dự kiến trong 7–10 ngày làm việc.\n\n' +
+        'Anh/chị đang muốn đặt trước Size S hay Size M ạ?',
+      quickReplies: ['Tư vấn chọn size', 'Chính sách freeship', 'Xem mẫu FELIZ SET'],
+      product: {
+        name: 'MARY SET',
+        subtitle: 'Pijama Lụa Satin Sọc Pastel · Xanh Matcha Phối Hồng Phấn',
+        price: 698000,
+        slug: 'mary-set',
+        preOrder: true,
+        image: '/images/mary-set-matcha-main.jpg',
+      },
     }
   }
 
@@ -291,9 +331,10 @@ export function generateLocalAdvisorResponse(message, context = {}) {
         'Dạ toàn bộ sản phẩm của QuanNguyenS đều sử dụng chất liệu sợi dệt tự nhiên thượng hạng thân thiện với làn da:\n\n' +
         '• **Cotton-Modal (FELIZ SET)**: Dệt thoi vân chéo thoáng khí 4 mùa, đạt chuẩn an toàn OEKO-TEX 100 không gây kích ứng da.\n' +
         '• **Modal & Spandex (GALAXIA SET)**: Chiết xuất từ sợi gỗ sồi tự nhiên, sờ vào mướt mát, có độ đàn hồi nhẹ và chống nhăn tự nhiên.\n' +
-        '• **100% Tencel Lyocell (BLANCA SET)**: Vải sinh học cao cấp có độ bóng mờ sang trọng, mềm rủ quý phái và thấm hút vượt trội.\n\n' +
+        '• **100% Tencel Lyocell (BLANCA SET)**: Vải sinh học cao cấp có độ bóng mờ sang trọng, mềm rủ quý phái và thấm hút vượt trội.\n' +
+        '• **Lụa Satin Sinh Học (MARY SET)**: Định lượng 175 GSM ánh ngọc trai dịu nhẹ, mềm rủ thoáng mát và êm dịu trên làn da nhạy cảm.\n\n' +
         '💡 **Hướng dẫn giặt**: Anh/chị nên giặt tay hoặc giặt máy chế độ nhẹ (delicate) dưới 30°C, phơi trong bóng mát và không sấy máy để trang phục giữ form bền đẹp nhiều năm nhé ạ!',
-      quickReplies: ['Xem mẫu FELIZ SET', 'Xem mẫu GALAXIA SET', 'Xem mẫu BLANCA SET'],
+      quickReplies: ['Xem mẫu MARY SET', 'Xem mẫu FELIZ SET', 'Xem mẫu GALAXIA SET', 'Xem mẫu BLANCA SET'],
     }
   }
 
@@ -307,10 +348,11 @@ export function generateLocalAdvisorResponse(message, context = {}) {
   ) {
     return {
       reply:
-        'Dạ QuanNguyenS niêm yết mức giá minh bạch cho 3 bộ sleepwear thiết kế như sau ạ:\n\n' +
+        'Dạ QuanNguyenS niêm yết mức giá minh bạch cho 4 bộ sleepwear thiết kế như sau ạ:\n\n' +
         '• **Feliz (Sắc Đỏ)**: 698.000đ · Cotton-Modal cao cấp.\n' +
         '• **Galaxia (Caro Navy)**: 498.000đ · Modal cao cấp.\n' +
-        '• **BLANCA SET**: 989.000đ · Sắc Trắng Tencel thượng hạng.\n\n' +
+        '• **BLANCA SET**: 989.000đ · Sắc Trắng Tencel thượng hạng (Pre-order).\n' +
+        '• **MARY SET (Xanh Matcha Sọc Hồng)**: 698.000đ · Lụa Satin cao cấp (Pre-order).\n\n' +
         '🎁 **Ưu đãi áp dụng**:\n' +
         '• Giảm ngay **10% TRỰC TIẾP** trên tổng đơn khi thanh toán Chuyển khoản VietQR (Napas 24/7).\n' +
         '• **MIỄN PHÍ VẬN CHUYỂN** toàn quốc cho đơn từ 500.000đ ạ!',
@@ -334,7 +376,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
         'Dạ anh/chị chọn sleepwear cao cấp làm quà tặng là một lựa chọn cực kỳ chu đáo và tinh tế!\n\n' +
         '• Nếu người nhận thích phong cách ngọt ngào, quyến rũ: mẫu **FELIZ SET** (Màu Đỏ, 698.000đ) mang năng lượng ấm áp, rạng rỡ và may mắn.\n' +
         '• Nếu người nhận thích phong cách thanh lịch, trầm tĩnh: mẫu **GALAXIA SET** (Caro Navy, 498.000đ) cổ V rất tôn dáng và hiện đại.\n' +
-        '• Nếu muốn món quà đẳng cấp nhất dành tặng người đặc biệt: mẫu **BLANCA SET** (Màu Trắng Tencel, 989k) phom dáng quý phái là lựa chọn hoàn hảo nhất.\n\n' +
+        '• Nếu muốn món quà đẳng cấp nhất dành tặng người đặc biệt: mẫu **BLANCA SET** (Màu Trắng Tencel, 989k) phom dáng quý phái là lựa chọn hoàn hảo nhất.\n' +
+        '• Nếu người nhận mê vẻ tươi trẻ, ngọt ngào pastel: mẫu **MARY SET** (Xanh Matcha Sọc Hồng, 698.000đ · Pre-order) cực kỳ tiểu thư và nịnh da.\n\n' +
         'Mỗi đơn hàng QuanNguyenS đều được đóng gói hộp quà trang nhã và hỗ trợ đồng kiểm khi nhận hàng ạ. Anh/chị cho em xin số đo hoặc chiều cao/cân nặng của người nhận để em gợi ý size chuẩn nhé!',
       quickReplies: ['Tư vấn size quà tặng', 'Chính sách đổi trả', 'Gặp chủ shop'],
     }
@@ -356,9 +399,10 @@ export function generateLocalAdvisorResponse(message, context = {}) {
         'Dạ các thiết kế của QuanNguyenS lấy cảm hứng thẩm mỹ màu sắc từ Ngũ Hành tự nhiên để mang lại cảm xúc an yên trọn vẹn:\n\n' +
         '• **Hỏa Sắc (FELIZ SET - Đỏ)**: Ấm áp, yêu đời, tiếp thêm sinh khí tích cực — rất tương sinh hòa hợp cho người mệnh Hỏa và Thổ.\n' +
         '• **Thủy Sắc (GALAXIA SET - Caro Navy)**: Tĩnh tại, sâu lắng, mang lại sự thư thái như mặt hồ phẳng lặng — tương hợp nuôi dưỡng cho người mệnh Thủy và Mộc.\n' +
-        '• **Kim Sắc (BLANCA SET - Màu Trắng)**: Tinh khôi, thuần khiết, mang năng lượng thanh lọc và thịnh vượng — hòa hợp cho người mệnh Kim và Thủy.\n\n' +
+        '• **Kim Sắc (BLANCA SET - Màu Trắng)**: Tinh khôi, thuần khiết, mang năng lượng thanh lọc và thịnh vượng — hòa hợp cho người mệnh Kim và Thủy.\n' +
+        '• **Mộc Sắc (MARY SET - Xanh Matcha Sọc Hồng)**: Tươi mới, dịu ngọt và thư thái tựa chồi xuân — hòa hợp và tương sinh cho người mệnh Mộc và Hỏa.\n\n' +
         'Lưu ý là Ngũ Hành ở đây là gợi cảm hứng thẩm mỹ tinh tế cho không gian nghỉ ngơi của anh/chị ạ! Anh/chị đang có cảm tình với tone màu nào nhất ạ?',
-      quickReplies: ['Tone Đỏ (Hỏa)', 'Tone Navy (Thủy)', 'Tone Trắng (Kim)', 'Tư vấn size'],
+      quickReplies: ['Tone Matcha (Mộc)', 'Tone Đỏ (Hỏa)', 'Tone Navy (Thủy)', 'Tone Trắng (Kim)'],
     }
   }
 
@@ -403,7 +447,7 @@ export function generateLocalAdvisorResponse(message, context = {}) {
   // Fallback thân thiện, luôn hỗ trợ khách nhiệt tình
   return {
     reply:
-      'Dạ em là Trợ lý tư vấn của QuanNguyenS. Em rất vui được hỗ trợ anh/chị chọn size vừa vặn theo chiều cao/cân nặng, tư vấn chất liệu 3 bộ sleepwear (FELIZ SET Sắc Đỏ, GALAXIA SET Caro Navy, BLANCA SET Sắc Trắng) hoặc các ưu đãi tốt nhất hôm nay ạ.\n\nAnh/chị đang quan tâm đến bộ sleepwear cho dịp nào để em tư vấn nhé ạ?',
-    quickReplies: ['Xem 3 mẫu Sleepwear', 'Tư vấn chọn size', 'Ưu đãi & Freeship', 'Gặp chủ shop'],
+      'Dạ em là Trợ lý tư vấn của QuanNguyenS. Em rất vui được hỗ trợ anh/chị chọn size vừa vặn theo chiều cao/cân nặng, tư vấn chất liệu 4 bộ sleepwear (FELIZ SET Sắc Đỏ, GALAXIA SET Caro Navy, BLANCA SET Sắc Trắng, MARY SET Xanh Matcha Sọc Hồng) hoặc các ưu đãi tốt nhất hôm nay ạ.\n\nAnh/chị đang quan tâm đến bộ sleepwear cho dịp nào để em tư vấn nhé ạ?',
+    quickReplies: ['Xem 4 mẫu Sleepwear', 'Tư vấn chọn size', 'Ưu đãi & Freeship', 'Gặp chủ shop'],
   }
 }

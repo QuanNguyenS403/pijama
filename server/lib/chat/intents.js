@@ -128,7 +128,7 @@ export function processTier0Intent(message, context = {}) {
       intentName: 'GREETING',
       reply:
         'Dạ em chào anh/chị ạ! Em là Trợ lý của QuanNguyenS. Em rất vui được hỗ trợ anh/chị chọn size chuẩn vóc dáng, tìm hiểu chất liệu các bộ sleepwear hoặc các ưu đãi tốt nhất đang áp dụng ạ. Anh/chị đang quan tâm đến mẫu sleepwear cho dịp nào để em tư vấn nhé?',
-      quickReplies: ['Tư vấn chọn size', 'Xem 3 mẫu Sleepwear', 'Ưu đãi & Freeship', 'Gặp chủ shop'],
+      quickReplies: ['Tư vấn chọn size', 'Xem 4 mẫu Sleepwear', 'Ưu đãi & Freeship', 'Gặp chủ shop'],
       usedTier: 'tier-0',
     }
   }
@@ -235,7 +235,7 @@ export function processTier0Intent(message, context = {}) {
       intentName: 'STORE_INFO',
       reply:
         `Dạ xưởng may và không gian trưng bày của QuanNguyenS tọa lạc tại:\n📍 ${liveFacts.shopAddress}.\n📞 Hotline/Zalo tư vấn: ${liveFacts.hotline}.\nWebsite: https://quannguyens.com\n\nShop hỗ trợ giao hàng tận nơi trên toàn quốc và đồng kiểm khi nhận hàng ạ!`,
-      quickReplies: ['Chat Zalo', 'Gọi Hotline', 'Xem 3 mẫu sleepwear'],
+      quickReplies: ['Chat Zalo', 'Gọi Hotline', 'Xem 4 mẫu sleepwear'],
       usedTier: 'tier-0',
     }
   }
@@ -276,7 +276,7 @@ export function processTier0Intent(message, context = {}) {
       handled: true,
       intentName: 'SIZE_GUIDE',
       reply: buildWebsiteSizeGuideReply(),
-      quickReplies: ['Mẫu FELIZ SET (Đỏ)', 'Mẫu GALAXIA SET (Navy)', 'Mẫu BLANCA SET (Trắng)'],
+      quickReplies: ['Mẫu MARY SET (Matcha)', 'Mẫu FELIZ SET (Đỏ)', 'Mẫu GALAXIA SET (Navy)', 'Mẫu BLANCA SET (Trắng)'],
       usedTier: 'tier-0',
     }
   }

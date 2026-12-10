@@ -96,13 +96,6 @@ export default function LoyaltyRegisterPage() {
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2C201A] leading-tight">
               Đăng Ký Nhận Ưu Đãi Hội Viên
             </h1>
-            <p className="text-xs sm:text-sm text-[#5C4D44] max-w-xl mx-auto leading-relaxed">
-              Chương trình Hội viên sử dụng <strong>Số điện thoại + mã OTP</strong> để ghi nhận điểm thưởng (100.000đ = 1 điểm khi đơn giao thành công). Tài khoản đăng nhập bằng Email/Google dùng để theo dõi đơn hàng; nếu bạn đã từng đăng ký SĐT hội viên, vui lòng{' '}
-              <Link to="/xac-minh-hoi-vien" className="text-[#631521] font-semibold underline">
-                xác minh đăng nhập hội viên tại đây
-              </Link>{' '}
-              để tránh tạo trùng.
-            </p>
           </div>
 
           {/* FORM ĐĂNG KÝ BẰNG SỐ ĐIỆN THOẠI */}

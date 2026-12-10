@@ -8,8 +8,9 @@ export default function ProductImageGallery({
   badge,
   preOrder,
   productName,
+  preserveAspectRatio = false,
 }) {
-  // Resolve image list based on whether images is an object keyed by color name or an array (tối đa 4 ảnh, loại bỏ thumbnail 5)
+  // Resolve image list based on whether images is an object keyed by color name or an array (hỗ trợ tối đa 5 ảnh trưng bày)
   const currentImages = useMemo(() => {
     let list = []
     if (!images) return []
@@ -22,7 +23,7 @@ export default function ProductImageGallery({
         list = firstKey ? images[firstKey] : []
       }
     }
-    return list.slice(0, 4)
+    return list.slice(0, 5)
   }, [images, selectedColor?.name])
 
   const [activeIndex, setActiveIndex] = useState(0)
@@ -51,7 +52,8 @@ export default function ProductImageGallery({
       {/* Left: Vertical thumbnail strip */}
       {currentImages.length > 1 && (
         <div
-          className="shrink-0 flex flex-col gap-2 sm:gap-2.5 w-14 sm:w-[72px] lg:w-20 overflow-y-auto no-scrollbar max-h-[520px] sm:max-h-[600px] xl:max-h-[640px]"
+          className={`shrink-0 flex flex-col gap-2 sm:gap-2.5 w-14 sm:w-[72px] lg:w-20 overflow-y-auto no-scrollbar max-h-[520px] sm:max-h-[590px] lg:max-h-[min(600px,calc(100vh-88px))] xl:max-h-[min(630px,calc(100vh-88px))] ${preserveAspectRatio ? 'p-0.5' : ''
+            }`}
           role="tablist"
           aria-label="Danh sách ảnh thu nhỏ"
         >
@@ -66,17 +68,18 @@ export default function ProductImageGallery({
               aria-label={`Chọn ảnh ${i + 1}`}
               aria-selected={i === activeIndex}
               role="tab"
-              className={`shrink-0 w-full aspect-[4/5] overflow-hidden transition-all duration-200 rounded-[2px] cursor-pointer bg-[#F5F0EB] ${
-                i === activeIndex
-                  ? 'border-2 border-[#1A1614] shadow-md opacity-100 ring-2 ring-[#631521]/25 scale-[1.02]'
+              className={`shrink-0 w-full ${preserveAspectRatio ? '' : 'aspect-[4/5]'} overflow-hidden transition-all duration-200 rounded-[2px] cursor-pointer bg-[#F5F0EB] ${i === activeIndex
+                  ? preserveAspectRatio
+                    ? 'border-2 border-[#1A1614] shadow-md opacity-100 ring-2 ring-[#631521]/25'
+                    : 'border-2 border-[#1A1614] shadow-md opacity-100 ring-2 ring-[#631521]/25 scale-[1.02]'
                   : 'border border-[#E8DFD5] opacity-70 hover:opacity-100 hover:border-[#8C7E74]'
-              }`}
+                }`}
             >
               <img
                 src={img}
                 alt={`${productName} thumbnail ${i + 1}`}
-                className="w-full h-full object-cover"
-                loading="lazy"
+                className={preserveAspectRatio ? 'block w-full h-auto' : 'w-full h-full object-cover'}
+                loading={preserveAspectRatio ? 'eager' : 'lazy'}
               />
             </motion.button>
           ))}
@@ -85,7 +88,13 @@ export default function ProductImageGallery({
 
       {/* Right: Main hero image */}
       <div className="flex-1 min-w-0">
-        <div className="relative overflow-hidden bg-[#F5F0EB] border border-[#E8DFD5] group rounded-[4px] w-full flex items-center justify-center aspect-[4/5] max-h-[520px] sm:max-h-[600px] xl:max-h-[640px]">
+        <div
+          className={
+            preserveAspectRatio
+              ? 'relative overflow-hidden bg-[#F5F0EB] border border-[#E8DFD5] group rounded-[4px] w-fit max-w-full'
+              : 'relative overflow-hidden bg-[#F5F0EB] border border-[#E8DFD5] group rounded-[4px] w-full flex items-center justify-center aspect-[4/5] max-h-[520px] sm:max-h-[590px] lg:max-h-[min(600px,calc(100vh-88px))] xl:max-h-[min(630px,calc(100vh-88px))]'
+          }
+        >
           {/* Quick Prev / Next navigation buttons on desktop & mobile */}
           {currentImages.length > 1 && (
             <>
@@ -126,7 +135,11 @@ export default function ProductImageGallery({
               key={`${selectedColor?.name || 'default'}-${activeIndex}-${currentMainImage}`}
               src={currentMainImage}
               alt={`${productName} — ${selectedColor?.name || ''} ảnh ${activeIndex + 1}`}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500 ease-out"
+              className={
+                preserveAspectRatio
+                  ? 'block w-auto h-auto max-w-full max-h-[520px] sm:max-h-[590px] lg:max-h-[min(600px,calc(100vh-88px))] xl:max-h-[min(630px,calc(100vh-88px))]'
+                  : 'w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500 ease-out'
+              }
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}

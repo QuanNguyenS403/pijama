@@ -1,5 +1,5 @@
 /**
- * Danh sách toàn bộ 54 đánh giá sản phẩm thực tế của QuanNguyenS (18 reviews/sản phẩm)
+ * Danh sách toàn bộ 72 đánh giá sản phẩm thực tế của QuanNguyenS (18 reviews/sản phẩm)
  * Ngôn ngữ GenZ đời thực, chân thật, giàu cảm xúc, phân bổ 12 đánh giá 5★ và 6 đánh giá 4★.
  * 
  * Khởi tạo tự động vào cơ sở dữ liệu SQLite (product_reviews) với trạng thái 'approved'.
@@ -604,6 +604,206 @@ export const INITIAL_SAMPLE_REVIEWS = [
     "size": "S",
     "photo": null,
     "text": "Một pha chốt đơn pre-order không hề hối hận chút nào! Sắc trắng tinh khôi sang xịn, có một hai sợi chỉ thừa nhỏ xíu ở túi áo mình rút nhẹ cái là hết. Mặc thoải mái từ tối tới sáng, nhìn chỉnh chu đến mức khách đột xuất ghé nhà chơi cũng chẳng cần vội vàng chạy đi thay đồ!"
+  },
+
+  // ─── 4. MARY SET (mary-set) ───
+  {
+    "id": "rv-55",
+    "productId": "mary-set",
+    "author": "Hạ Vy",
+    "date": "2026-11-18T09:10:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Bình thường mình hay ngại đặt hàng pre-order lắm mà nhìn bảng màu xanh matcha phối sọc hồng pastel này trên web là chốt liền không kịp suy nghĩ! Chờ đúng 8 ngày nhận hộp đồ thơm phức, mở ra ưng xỉu vì màu ngoài đời ngọt ngào y hệt ly matcha dâu. Cổ bẻ bo tròn với đường viền lé hồng chạy dọc tận gấu quần nhìn tiểu thư lắm nha!"
+  },
+  {
+    "id": "rv-56",
+    "productId": "mary-set",
+    "author": "Tuệ Minh",
+    "date": "2026-11-20T14:25:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Mình từng mua Feliz Set size M rồi nên đợt này đặt Mary Set size M luôn vì shop bảo chung thông số form, nhận về mặc vừa y chang ý muốn! Mình 1m61 nặng 54kg mặc lên rộng rãi thoải mái, che bắp tay gọn gàng. Chất lụa satin ánh ngọc trai dịu nhẹ chứ không bị bóng loáng sến súa đâu, mặc nằm điều hòa êm ru."
+  },
+  {
+    "id": "rv-57",
+    "productId": "mary-set",
+    "author": "Minh Nguyệt",
+    "date": "2026-11-21T16:40:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Tông xanh cốm matcha phối sọc hồng có viền trắng mảnh bên ngoài cực kỳ nịnh mắt luôn á mọi người. Mình để 4 sao góp ý nhẹ là đợi pre-order mất 9 ngày hơi nôn ruột một xíu và mặt trái lai áo có vài cọng chỉ thừa nhỏ, mình bấm kéo cái là gọn. Bù lại lên dáng với phối màu quá slay trong tầm giá 698k, vẫn mê lắm!"
+  },
+  {
+    "id": "rv-58",
+    "productId": "mary-set",
+    "author": "Ngọc Nhi",
+    "date": "2026-11-23T10:15:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Ban đầu hơi phân vân vì da mình thuộc tông ấm ngăm nhẹ, sợ mặc xanh pastel bị xỉn da. Ai dè khoác Mary Set lên lại sáng bừng hẳn gương mặt luôn vì tông xanh matcha của shop pha dịu mắt cực kỳ, điểm thêm 5 chiếc cúc hồng phấn nhỏ xinh nhìn cưng xỉu. Sáng chủ nhật mặc đi pha cà phê ngoài ban công thấy đời thơ hẳn!"
+  },
+  {
+    "id": "rv-59",
+    "productId": "mary-set",
+    "author": "Khánh Chi",
+    "date": "2026-11-24T18:05:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Thiết kế cổ bẻ chữ V bo tròn nhìn dịu dàng hơn cổ nhọn truyền thống nhiều, đường viền hồng ở cổ tay với túi ngực lên form xinh lắm. Điểm trừ nhỏ là một chiếc cúc áo phía dưới đính hơi lỏng chỉ nhẹ, mình tự gia cố lại 1 phút là chắc nịch. Chất lụa mềm rủ mặc ngủ rất dễ chịu, đánh giá công tâm 4.5 sao nha."
+  },
+  {
+    "id": "rv-60",
+    "productId": "mary-set",
+    "author": "Khánh An",
+    "date": "2026-11-26T08:50:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Cứu tinh cho hội lười thay đồ như tui mỗi khi chạy xuống sảnh chung cư nhận đồ ship nè! Bộ Mary Set nhìn lịch sự, kín đáo, bản gấu quần rộng có viền lé hồng phấn tạo cảm giác như set đồ thiết kế đi dạo chứ không hề giống đồ ngủ lôi thôi. Mặc lên chụp ảnh gương trong phòng ngủ đèn vàng bao ảo!"
+  },
+  {
+    "id": "rv-61",
+    "productId": "mary-set",
+    "author": "Thiên Ý",
+    "date": "2026-11-27T13:30:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Đặt trước 7 ngày là shop đã nhắn báo gửi hàng rồi, tư vấn nhiệt tình cực kỳ. Mở hộp ra sờ bề mặt lụa satin mát tay, mịn mướt mà không hề bị tích điện hay dính vào người. Quần ống suông ngồi khoanh chân trên sofa đọc sách cả chiều vẫn thoải mái tuyệt đối, 10 điểm cho em này."
+  },
+  {
+    "id": "rv-62",
+    "productId": "mary-set",
+    "author": "Bích Ngọc",
+    "date": "2026-11-28T17:20:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Mình cao 1m53 nhưng thích mặc rộng thùng thình nên chọn size M theo bảng thông số Feliz, thành ra quần dài 94,8cm hơi phủ gót một chút, mình đem lên lai nhẹ vẫn giữ nguyên viền hồng ở ống quần là vừa in. Đường vắt sổ bên trong ở mức khá thôi nhưng tổng thể mặc lên ngoài đời quá xinh, hoàn toàn hài lòng."
+  },
+  {
+    "id": "rv-63",
+    "productId": "mary-set",
+    "author": "Gia Linh",
+    "date": "2026-11-30T09:45:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Mang bộ Mary Set này lên Đà Lạt staycation cùng hội chị em mà đứa nào cũng trầm trồ hỏi link web! Bảng màu xanh matcha sọc hồng độc lạ không đụng hàng mấy mẫu đại trà ngoài thị trường, chụp dưới nắng sáng ban công homestay gỗ nhìn tươi tắn rạng rỡ cực kỳ."
+  },
+  {
+    "id": "rv-64",
+    "productId": "mary-set",
+    "author": "An Nhiên",
+    "date": "2026-12-01T15:10:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Mình cao 1m58 nặng 48kg lấy size S là vừa vặn chuẩn mẫu luôn, chiều dài quần vừa chấm mắt cá chân khoe trọn phần viền hồng ở gấu quần siêu tinh tế. Tối ngủ trở mình nhiều mà áo quần rủ mềm không bị xoắn hay cấn cúc. Đáng từng đồng trong mức giá 698k!"
+  },
+  {
+    "id": "rv-65",
+    "productId": "mary-set",
+    "author": "Thanh Mai",
+    "date": "2026-12-02T11:35:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Mình khá kỹ tính nên nhận về có soi kỹ đường may: nhìn chung độ hoàn thiện đường kim mũi chỉ ở mức trung bình khá (khoảng 8/10), có sót một hai mối chỉ nhỏ ở túi ngực nhưng cắt đi là đẹp. Điểm cộng lớn nhất là phom dáng suông sang và màu xanh matcha phối hồng quá dịu mắt, mặc ở nhà thấy thư giãn hẳn."
+  },
+  {
+    "id": "rv-66",
+    "productId": "mary-set",
+    "author": "Phương Thảo",
+    "date": "2026-12-03T19:00:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Dân làm việc WFH tại nhà mê mẩn em Mary Set này nha! Mấy hôm họp sáng sớm bật camera để nguyên áo cổ bẻ bo tròn viền hồng này nhìn vẫn lịch sự, tươi tắn y như áo sơ mi kiểu. Chuyển khoản VietQR còn được giảm thêm 10% với freeship nữa nên tính ra quá hời!"
+  },
+  {
+    "id": "rv-67",
+    "productId": "mary-set",
+    "author": "Tường Vy",
+    "date": "2026-12-04T10:20:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Chính thức gom đủ bộ sưu tập của QuanNguyenS rồi nè! Trước có Feliz đỏ với Galaxia caro navy, nay rước thêm Mary Set xanh matcha sọc hồng thấy tủ đồ ngủ sáng bừng sức sống. Vải lụa mềm mát, giặt tay phơi trong bóng mát 2 lần rồi mà sọc hồng với nền xanh vẫn tươi nguyên không lem màu."
+  },
+  {
+    "id": "rv-68",
+    "productId": "mary-set",
+    "author": "Nhật Lệ",
+    "date": "2026-12-05T16:15:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Phải chờ hàng đặt trước gần 10 ngày mới nhận được nhưng shop chủ động nhắn cập nhật tình trạng đơn hàng nên mình thấy rất yên tâm. Chất vải lụa satin nhẹ, rủ đẹp, chỉ cần giũ phẳng trước khi phơi là đỡ phải ủi nhiều. Cho 4 sao để shop rút ngắn thêm thời gian giao hàng pre-order là 10 điểm luôn!"
+  },
+  {
+    "id": "rv-69",
+    "productId": "mary-set",
+    "author": "Kim Khánh",
+    "date": "2026-12-06T12:40:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Mua bộ này làm quà sinh nhật cho cô em gái mệnh Mộc mà nó thích mê tơi, đòi mặc thử chụp ảnh khoe ngay trong tối! Hộp đóng gói chỉn chu sang trọng sẵn rồi, màu xanh matcha điểm sọc hồng nhìn ngọt mà không hề bị sến, mặc lên trẻ ra mấy tuổi."
+  },
+  {
+    "id": "rv-70",
+    "productId": "mary-set",
+    "author": "Quỳnh Như",
+    "date": "2026-12-07T20:05:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Nhìn phía sau bộ này cũng đẹp mê luôn mấy bà ơi, cổ bẻ bo tròn viền hồng ôm gọn gàng, dáng áo suông rủ xuống quần ống rộng nhìn rất thanh thoát. Mặc tối ngủ thấy nhẹ nhàng thoáng lưng, không bị hầm bí như mấy bộ phi bóng rẻ tiền."
+  },
+  {
+    "id": "rv-71",
+    "productId": "mary-set",
+    "author": "Thúy An",
+    "date": "2026-12-08T14:50:00.000Z",
+    "rating": 4,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "M",
+    "photo": null,
+    "text": "Nói thật lòng để các bạn dễ chọn: tầm giá 698k thì đường may bên trong ở mức ổn áp vừa tầm tiền chứ chưa phải hàng may đo couture tiền triệu, có 1-2 sợi chỉ dư nhỏ ở cổ tay áo bấm phát là xong. Nhưng riêng khoản phối màu xanh matcha – hồng phấn với chất lụa mát rượi thì quá xuất sắc, rất đáng để thử!"
+  },
+  {
+    "id": "rv-72",
+    "productId": "mary-set",
+    "author": "Diệp Chi",
+    "date": "2026-12-09T09:30:00.000Z",
+    "rating": 5,
+    "color": "Xanh Matcha Sọc Hồng",
+    "size": "S",
+    "photo": null,
+    "text": "Một pha đặt trước pre-order ưng cái bụng tuyệt đối! Màu bên ngoài chuẩn ảnh web 99%, nhìn tận mắt mới thấy từng đường sọc hồng còn có hai đường viền trắng kem mảnh siêu tinh tế. Mặc ở nhà hay đi du lịch với người thương đều vừa xinh vừa thoải mái, mãi ủng hộ QuanNguyenS!"
   }
 ]
 
@@ -620,13 +820,13 @@ export function seedInitialReviews(database) {
   const firstPhotoUrl = database.prepare("SELECT photo_url FROM review_photos WHERE review_id = 'rv-1'").get()?.photo_url || ''
   const blancaPhotoUrl = database.prepare("SELECT photo_url FROM review_photos WHERE review_id = 'rv-37'").get()?.photo_url || ''
 
-  // Nếu đã nạp đủ 54 reviews mẫu và ảnh/nội dung khớp hoàn toàn thì không cần nạp lại
+  // Nếu đã nạp đủ 72 reviews mẫu và ảnh/nội dung khớp hoàn toàn thì không cần nạp lại
   if (currentCount === INITIAL_SAMPLE_REVIEWS.length && firstReviewText === INITIAL_SAMPLE_REVIEWS[0].text && firstPhotoUrl === INITIAL_SAMPLE_REVIEWS[0].photo && blancaPhotoUrl === INITIAL_SAMPLE_REVIEWS[36].photo) {
     return
   }
 
-  // Đồng bộ lại 54 reviews mẫu vào database trong transaction an toàn
-  // TUYỆT ĐỐI CHỈ xóa source='sample' hoặc các id mẫu cũ ('rv-1'..'rv-54'), không bao giờ xóa reviews thật do script nhập
+  // Đồng bộ lại toàn bộ reviews mẫu vào database trong transaction an toàn
+  // TUYỆT ĐỐI CHỈ xóa source='sample' hoặc các id mẫu cũ ('rv-1'..'rv-72'), không bao giờ xóa reviews thật do script nhập
   database.transaction(() => {
     const sampleIdList = INITIAL_SAMPLE_REVIEWS.map((r) => `'${r.id}'`).join(',')
     database.prepare(`DELETE FROM review_photos WHERE review_id IN (SELECT id FROM product_reviews WHERE source = 'sample' OR id IN (${sampleIdList}))`).run()

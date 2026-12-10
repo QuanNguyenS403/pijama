@@ -137,7 +137,7 @@ export default function ProductDetailPage() {
 
       {/* Breadcrumb */}
       <div className="bg-[#FAF8F5] border-b border-[#E8DFD5]">
-        <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5">
+        <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-2.5">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 flex-wrap">
             <Link to="/" className="flex items-center gap-1 font-sans text-xs font-medium text-[#8C7E74] hover:text-[#631521] transition-colors">
               <Home className="w-3.5 h-3.5" /> Trang Chủ
@@ -153,10 +153,10 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Hero — 2-column PDP: Cột ảnh bên trái STICKY gắn liền, Cột thông tin bên phải cuộn đầy đủ */}
-      <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-8 md:py-12">
+      <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 pb-8 md:pt-5 md:pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
           {/* Left — Gallery (6 cols, STICKY trong suốt quá trình cuộn đọc thông tin bên phải) */}
-          <div className="lg:col-span-6 lg:sticky lg:top-24 xl:top-28 z-10 self-start flex justify-center lg:justify-start">
+          <div className="lg:col-span-6 lg:sticky lg:top-[70px] xl:top-[72px] z-10 self-start flex justify-center lg:justify-start">
             <div className="w-full max-w-[620px] xl:max-w-[660px]">
               <ProductImageGallery
                 images={product.images}
@@ -164,6 +164,7 @@ export default function ProductDetailPage() {
                 badge={product.badge}
                 preOrder={product.preOrder}
                 productName={product.name}
+                preserveAspectRatio={product.slug === 'mary-set' || product.id === 'mary-set'}
               />
             </div>
           </div>
