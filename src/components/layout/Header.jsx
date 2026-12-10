@@ -194,10 +194,8 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
     if (location.pathname === '/') {
       e.preventDefault()
       smoothScrollTo(0, { duration: 1.2 })
-    } else {
-      navigate('/')
-      smoothScrollTo(0, { duration: 1.2 })
     }
+    // Khi đang ở trang khác, để <Link to="/"> điều hướng tự nhiên 1 lần duy nhất và ScrollToTop đưa về đầu trang tức thì sau màn hình PageLoader
   }
 
   const handleNavClick = (e, link) => {
@@ -206,8 +204,9 @@ export default function Header({ onCartOpen, onOpenCart, onAddToCart, onOpenOrde
       e.preventDefault()
       if (location.pathname !== '/') {
         navigate('/')
+      } else {
+        smoothScrollTo(0, { duration: 1.2 })
       }
-      smoothScrollTo(0, { duration: 1.2 })
       return
     }
     if (link.scroll) {

@@ -8,16 +8,23 @@ import React from 'react'
 export default function PageLoader({ fullScreen = true, message = 'Style To Be Lived In' }) {
   return (
     <div
+      data-qns-loader="true"
       className={`${
-        fullScreen ? 'min-h-screen fixed inset-0' : 'w-full py-20'
-      } bg-[#FAF8F5] flex flex-col items-center justify-center z-[999] select-none overflow-hidden`}
+        fullScreen ? 'min-h-screen fixed inset-0 z-[9999]' : 'w-full py-20 relative z-10 rounded-[4px]'
+      } bg-[#FAF8F5] flex flex-col items-center justify-center select-none overflow-hidden`}
       role="status"
       aria-live="polite"
       aria-label="Đang tải trang QuanNguyenS"
     >
       {/* Hào quang lụa vàng ánh kim tỏa nhẹ từ tâm */}
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-        <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-radial from-[#D4AF37]/15 via-[#631521]/5 to-transparent blur-3xl animate-pulse [animation-duration:3s]" />
+        <div
+          className="w-72 h-72 sm:w-96 sm:h-96 rounded-full blur-3xl animate-pulse [animation-duration:3s]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(212, 175, 55, 0.16) 0%, rgba(99, 21, 33, 0.06) 50%, transparent 72%)',
+          }}
+        />
       </div>
 
       <div className="relative flex flex-col items-center">
@@ -40,6 +47,8 @@ export default function PageLoader({ fullScreen = true, message = 'Style To Be L
               <img
                 src="/images/logo.jpg"
                 alt="QuanNguyenS Monogram Logo"
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover"
               />
             </div>

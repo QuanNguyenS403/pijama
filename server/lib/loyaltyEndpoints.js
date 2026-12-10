@@ -223,8 +223,8 @@ export function registerLoyaltyEndpoints(app, options = {}) {
 
       const result = await sendLoyaltyOtp({
         phone,
-        email: email || req.customerAccount?.email || req.loyaltyMember?.email || '',
-        fullName: fullName || req.customerAccount?.fullName || req.loyaltyMember?.full_name || '',
+        email: email || '',
+        fullName: fullName || '',
         purpose,
         ip: clientIp,
         userAgent,
@@ -291,7 +291,7 @@ export function registerLoyaltyEndpoints(app, options = {}) {
         accountId,
         ip: clientIp,
         userAgent,
-        allowLoginIfExisting: req.body?.allowLoginIfExisting ?? true,
+        allowLoginIfExisting: false,
       })
 
       if (!result.success) {

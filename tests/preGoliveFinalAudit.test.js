@@ -337,7 +337,7 @@ describe('Pre-golive: Loyalty step-up OTP & rò rỉ verificationId', () => {
       assert.equal(data.success, false)
       assert.equal(data.requiresOtp, true, 'Phải yêu cầu OTP dù client gửi stepUpVerified=true')
 
-      const sendRes = await sendLoyaltyOtp({ phone, fullName: 'Hội viên kiểm thử cuối', purpose: 'enrollment' })
+      const sendRes = await sendLoyaltyOtp({ phone, fullName: 'Hội viên kiểm thử cuối', purpose: 'login' })
       assert.ok(sendRes.verificationId)
       const byPhone = await (await fetch(`${baseUrl}/api/loyalty/phone/status?phone=${phone}`)).json()
       assert.equal(byPhone.id, undefined, 'Tra theo SĐT không được trả verificationId')

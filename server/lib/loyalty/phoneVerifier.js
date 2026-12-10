@@ -64,15 +64,44 @@ export async function sendLoyaltyOtp({
   const cooldownMs = cooldownSec * 1000
   const dailyLimit = Number(process.env.LOYALTY_OTP_DAILY_LIMIT_PER_PHONE) || 5
 
-  // 1. Chống user enumeration đối với purpose = 'login'
-  // Nếu SĐT chưa là hội viên hoạt động: trả phản hồi trung tính 200, KHÔNG sinh mã, KHÔNG gọi provider
-  if (purpose === 'login') {
-    const member = getMemberByPhone(cleanPhone)
-    if (!member || member.status !== 'active') {
+  // 1. Phân biệt và tách riêng biệt tuyệt đối SĐT đã đăng ký vs chưa đăng ký
+  // Kiểm tra TRƯỚC cooldown/dailyLimit để thao tác nhầm mục không làm khóa cooldown 60s
+  const existingMember = getMemberByPhone(cleanPhone)
+
+  if (purpose === 'enrollment' || purpose === 'change_phone') {
+    if (existingMember) {
+      if (existingMember.status === 'active') {
+        return {
+          success: false,
+          errorCode: 'ALREADY_MEMBER',
+          alreadyRegistered: true,
+          error:
+            'Số điện thoại này đã đăng ký Hội viên. Vui lòng chuyển sang mục "Số điện thoại đã đăng ký" để nhận mã xác nhận.',
+        }
+      }
       return {
-        success: true,
-        message: 'Nếu số điện thoại này đã tham gia hội viên, mã xác thực đã được gửi.',
-        expiresInSeconds: ttlSec,
+        success: false,
+        errorCode: 'MEMBER_INACTIVE',
+        error:
+          'Tài khoản Hội viên gắn với số điện thoại này đang tạm khóa. Vui lòng liên hệ cửa hàng để được hỗ trợ.',
+      }
+    }
+  } else if (purpose === 'login' || purpose === 'step_up_checkout' || purpose === 'claim_points') {
+    if (!existingMember) {
+      return {
+        success: false,
+        errorCode: 'MEMBER_NOT_FOUND',
+        notRegistered: true,
+        error:
+          'Số điện thoại này chưa đăng ký Hội viên. Vui lòng chuyển sang mục "Số điện thoại chưa đăng ký" để đăng ký mới.',
+      }
+    }
+    if (existingMember.status !== 'active') {
+      return {
+        success: false,
+        errorCode: 'MEMBER_INACTIVE',
+        error:
+          'Tài khoản Hội viên gắn với số điện thoại này đang tạm khóa. Vui lòng liên hệ cửa hàng để được hỗ trợ.',
       }
     }
   }
@@ -130,26 +159,17 @@ export async function sendLoyaltyOtp({
   const expiresAt = now + ttlMs
   const id = `vcode_${now}_${Math.random().toString(36).substring(2, 8)}`
 
-  // 5. Chuẩn bị thông tin hội viên & lưu vào database
-  let resolvedEmail = String(email || '').trim().toLowerCase()
-  let resolvedFullName = String(fullName || '').trim()
-  if (!resolvedEmail) {
-    const existingMember = getMemberByPhone(cleanPhone)
-    if (existingMember?.email) {
-      resolvedEmail = String(existingMember.email).trim().toLowerCase()
-      if (!resolvedFullName && existingMember.full_name) resolvedFullName = existingMember.full_name
-    }
-    if (!resolvedEmail) {
-      try {
-        const accountRow = db
-          .prepare('SELECT email, full_name FROM accounts WHERE phone = ? AND email IS NOT NULL ORDER BY updated_at DESC LIMIT 1')
-          .get(cleanPhone)
-        if (accountRow?.email) {
-          resolvedEmail = String(accountRow.email).trim().toLowerCase()
-          if (!resolvedFullName && accountRow.full_name) resolvedFullName = accountRow.full_name
-        }
-      } catch {}
-    }
+  // 5. Chuẩn bị thông tin hội viên chuẩn xác theo trạng thái SĐT & lưu vào database
+  let resolvedEmail = ''
+  let resolvedFullName = ''
+  if (existingMember) {
+    // SĐT đã đăng ký: luôn dùng đúng họ tên và email từ hồ sơ hội viên, bỏ qua tên lạ từ client
+    resolvedFullName = String(existingMember.full_name || '').trim()
+    resolvedEmail = String(existingMember.email || email || '').trim().toLowerCase()
+  } else {
+    // SĐT chưa đăng ký: chỉ dùng thông tin khách vừa nhập trong biểu mẫu đăng ký
+    resolvedFullName = String(fullName || '').trim()
+    resolvedEmail = String(email || '').trim().toLowerCase()
   }
 
   db.prepare(`
@@ -192,7 +212,10 @@ export async function sendLoyaltyOtp({
     success: true,
     verificationId: id,
     phone: cleanPhone,
-    message: providerResult.message || 'Mã xác thực 6 chữ số đã được gửi qua Telegram tới bạn',
+    purpose,
+    isRegisteredMember: Boolean(existingMember),
+    deliveredDirectly: Boolean(providerResult.deliveredDirectly),
+    message: providerResult.message || 'Mã xác nhận 6 chữ số đã được gửi qua Telegram tới bạn',
     expiresInSeconds: ttlSec,
     telegramUrl: providerResult.telegramUrl || null,
     provider: providerResult.provider || null,

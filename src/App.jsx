@@ -1,10 +1,10 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import ScrollToTop from './components/ui/ScrollToTop'
 import PageTransition from './components/ui/PageTransition'
 import PageLoader from './components/ui/PageLoader'
-import { initSmoothScroll } from './lib/smoothScroll'
+import { initSmoothScroll, getLenis } from './lib/smoothScroll'
 import LandingPage from './pages/LandingPage'
 import AuthModal from './components/auth/AuthModal'
 import { initOrderSync } from './lib/orderSync'
@@ -31,6 +31,16 @@ const PolicyPage = lazy(() => import('./pages/PolicyPage'))
 const TetLuckyPage = lazy(() => import('./campaigns/tet-lucky/client/TetLuckyPage'))
 // ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
 
+const MIN_ROUTE_LOADER_MS = 380
+const MAX_ROUTE_LOADER_WATCHDOG_MS = 6000
+
+function RouteReadyTracker({ pathname, onReady, children }) {
+  useEffect(() => {
+    onReady(pathname)
+  }, [pathname, onReady])
+  return children
+}
+
 export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const location = useLocation()
@@ -39,6 +49,75 @@ export default function App() {
   const isTetCampaignRoute = location.pathname === '/thu-van-may' || location.pathname === '/tet'
   // ── [END SEASONAL MINI-PROJECT: TET-LUCKY] ──
   const hideFloatingChat = isAdminRoute || isTetCampaignRoute
+
+  const [settledPathname, setSettledPathname] = useState(location.pathname)
+  const [isOverlayVisible, setIsOverlayVisible] = useState(false)
+  const prevPathnameRef = useRef(location.pathname)
+  const latestPathnameRef = useRef(location.pathname)
+  const isTransitioningRef = useRef(false)
+  const navStartTimeRef = useRef(0)
+  const hideTimerRef = useRef(null)
+  const watchdogTimerRef = useRef(null)
+
+  const isPathChanging = location.pathname !== settledPathname
+  const showRouteLoader = isPathChanging || isOverlayVisible
+
+  useLayoutEffect(() => {
+    latestPathnameRef.current = location.pathname
+    if (location.pathname !== prevPathnameRef.current) {
+      prevPathnameRef.current = location.pathname
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current)
+        hideTimerRef.current = null
+      }
+      if (watchdogTimerRef.current) {
+        clearTimeout(watchdogTimerRef.current)
+        watchdogTimerRef.current = null
+      }
+      if (!isTransitioningRef.current) {
+        isTransitioningRef.current = true
+        navStartTimeRef.current = performance.now()
+      }
+      setIsOverlayVisible(true)
+      watchdogTimerRef.current = setTimeout(() => {
+        isTransitioningRef.current = false
+        setSettledPathname(latestPathnameRef.current)
+        setIsOverlayVisible(false)
+      }, MAX_ROUTE_LOADER_WATCHDOG_MS)
+    }
+  }, [location.pathname])
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current)
+      if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current)
+    }
+  }, [])
+
+  const handleRouteReady = useCallback((readyPath) => {
+    if (readyPath !== latestPathnameRef.current) return
+    getLenis()?.resize?.()
+
+    if (!isTransitioningRef.current) {
+      setSettledPathname(readyPath)
+      return
+    }
+
+    const elapsed = performance.now() - navStartTimeRef.current
+    const remaining = Math.max(0, MIN_ROUTE_LOADER_MS - elapsed)
+
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current)
+    hideTimerRef.current = setTimeout(() => {
+      if (latestPathnameRef.current !== readyPath) return
+      if (watchdogTimerRef.current) {
+        clearTimeout(watchdogTimerRef.current)
+        watchdogTimerRef.current = null
+      }
+      isTransitioningRef.current = false
+      setSettledPathname(readyPath)
+      setIsOverlayVisible(false)
+    }, remaining)
+  }, [])
 
   useEffect(() => {
     // Khởi tạo kênh đồng bộ realtime (SSE + BroadcastChannel)
@@ -66,9 +145,27 @@ export default function App() {
           window.location.href = '/tai-khoan'
         }}
       />
-      <Suspense fallback={<PageLoader />}>
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
+      <AnimatePresence>
+        {showRouteLoader && (
+          <motion.div
+            key="qns-route-transition-loader"
+            data-qns-loader="true"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-[9999]"
+          >
+            <PageLoader />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Suspense
+        key={location.pathname}
+        fallback={showRouteLoader ? <div className="min-h-screen bg-[#FAF8F5]" /> : <PageLoader />}
+      >
+        <RouteReadyTracker pathname={location.pathname} onReady={handleRouteReady}>
+          <Routes location={location}>
             <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
             <Route path="/san-pham/:productSlug" element={<PageTransition><ProductDetailPage /></PageTransition>} />
             <Route path="/gio-hang" element={<PageTransition><CartPage /></PageTransition>} />
@@ -101,7 +198,7 @@ export default function App() {
             {/* Fallback */}
             <Route path="*" element={<PageTransition><LandingPage /></PageTransition>} />
           </Routes>
-        </AnimatePresence>
+        </RouteReadyTracker>
       </Suspense>
       {!hideFloatingChat && (
         <Suspense fallback={null}>

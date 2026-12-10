@@ -135,7 +135,7 @@ describe('Loyalty OTP HTTP Contract & Security Adversarial Suite', () => {
     assert.match(secondData.error, /chờ/i)
   })
 
-  it('S3: Login OTP request for non-member phone must return neutral response and NOT store OTP', async () => {
+  it('S3: Login OTP request for unregistered phone must return 400 MEMBER_NOT_FOUND and NOT store OTP', async () => {
     const ip = getNextIp()
     const nonMemberPhone = '0989999999'
     const res = await fetch(`${baseUrl}/api/loyalty/phone/send-otp`, {
@@ -143,12 +143,72 @@ describe('Loyalty OTP HTTP Contract & Security Adversarial Suite', () => {
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
       body: JSON.stringify({ phone: nonMemberPhone, purpose: 'login' }),
     })
-    assert.equal(res.status, 200, 'Response must be neutral 200 so as not to leak member existence')
+    assert.equal(res.status, 400, 'Unregistered phone requesting login OTP must be rejected clearly with 400')
     const data = await res.json()
-    assert.equal(data.success, true)
+    assert.equal(data.success, false)
+    assert.equal(data.errorCode, 'MEMBER_NOT_FOUND')
+    assert.equal(data.notRegistered, true)
     // Non-member should NOT generate OTP in store
     const storedCode = __getTestOtpForPhone(nonMemberPhone)
     assert.equal(storedCode, null, 'Non-member phone must NOT generate OTP')
+  })
+
+  it('S3b: Enrollment OTP for already-registered phone must return 400 ALREADY_MEMBER without triggering cooldown', async () => {
+    const phone = getRandomPhone()
+    createMember({
+      phone,
+      fullName: 'Hội Viên Đã Đăng Ký',
+      tier: 'GOLD',
+    })
+
+    const enrollOtpRes = await fetch(`${baseUrl}/api/loyalty/phone/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': getNextIp() },
+      body: JSON.stringify({ phone, fullName: 'Tên Nhập Nhầm', purpose: 'enrollment' }),
+    })
+    assert.equal(enrollOtpRes.status, 400)
+    const enrollOtpData = await enrollOtpRes.json()
+    assert.equal(enrollOtpData.success, false)
+    assert.equal(enrollOtpData.errorCode, 'ALREADY_MEMBER')
+    assert.equal(enrollOtpData.alreadyRegistered, true)
+    assert.equal(__getTestOtpForPhone(phone), null, 'Không được tạo mã OTP enrollment cho SĐT đã đăng ký')
+
+    // Phải cho phép gửi ngay OTP đăng nhập (login) liền sau đó mà không bị cooldown 60s
+    const loginOtpRes = await fetch(`${baseUrl}/api/loyalty/phone/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': getNextIp() },
+      body: JSON.stringify({ phone, purpose: 'login' }),
+    })
+    assert.equal(loginOtpRes.status, 200)
+    const loginOtpData = await loginOtpRes.json()
+    assert.equal(loginOtpData.success, true)
+    assert.equal(loginOtpData.purpose, 'login')
+    assert.equal(loginOtpData.isRegisteredMember, true)
+    assert.ok(__getTestOtpForPhone(phone), 'Phải sinh mã OTP login ngay lập tức cho SĐT đã đăng ký')
+  })
+
+  it('S3c: POST /api/loyalty/enroll rejects already-registered phone strictly (allowLoginIfExisting=false)', async () => {
+    const phone = getRandomPhone()
+    createMember({
+      phone,
+      fullName: 'Hội Viên Cũ',
+      tier: 'MEMBER',
+    })
+
+    const enrollRes = await fetch(`${baseUrl}/api/loyalty/enroll`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': getNextIp() },
+      body: JSON.stringify({
+        phone,
+        fullName: 'Hội Viên Cũ',
+        otpCode: '123456',
+        consentToTerms: true,
+        ageConsent: true,
+      }),
+    })
+    assert.equal(enrollRes.status, 400)
+    const data = await enrollRes.json()
+    assert.equal(data.success, false)
   })
 
   it('S4: Single-use verification - OTP cannot be reused twice', async () => {

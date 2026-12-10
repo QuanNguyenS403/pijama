@@ -245,10 +245,13 @@
 
   /* Reduced motion */
   @media (prefers-reduced-motion: reduce) {
-    .animate-luxury-marquee {
+    .animate-luxury-marquee,
+    .animate-reviews-marquee {
       animation-play-state: paused !important;
     }
-    *, *::before, *::after {
+    *:not([data-qns-loader]):not([data-qns-loader] *):not(.qns-initial-loader):not(.qns-initial-loader *),
+    *:not([data-qns-loader]):not([data-qns-loader] *):not(.qns-initial-loader):not(.qns-initial-loader *)::before,
+    *:not([data-qns-loader]):not([data-qns-loader] *):not(.qns-initial-loader):not(.qns-initial-loader *)::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }

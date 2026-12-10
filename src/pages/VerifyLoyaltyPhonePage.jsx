@@ -14,53 +14,76 @@ import {
   Sparkles,
   ExternalLink,
   ChevronRight,
-  PhoneCall,
   Check,
+  LogIn,
+  UserPlus,
 } from 'lucide-react'
 import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
 import { TierBadge } from '../components/loyalty/LoyaltyBadges'
-import { sanitizePhoneInput, sanitizeDigitsInput } from '../lib/phoneInput'
+import { sanitizeDigitsInput } from '../lib/phoneInput'
+
+function readSavedVerification() {
+  try {
+    return JSON.parse(sessionStorage.getItem('qns_pending_loyalty_verification') || '{}')
+  } catch {
+    return {}
+  }
+}
 
 export default function VerifyLoyaltyPhonePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
-  // Lấy dữ liệu từ router state hoặc search params
-  const statePhone = location.state?.phone || searchParams.get('phone') || ''
-  const stateFullName = location.state?.fullName || searchParams.get('name') || ''
-  const stateVerificationId = location.state?.verificationId || searchParams.get('v') || ''
-  const stateTelegramUrl = location.state?.telegramUrl || searchParams.get('tg') || ''
+  const savedSession = readSavedVerification()
 
+  // Lấy dữ liệu từ router state, search params hoặc sessionStorage (phòng F5)
+  const statePhone = location.state?.phone || searchParams.get('phone') || savedSession.phone || ''
   const statePurpose =
-    (location.state?.purpose || searchParams.get('purpose')) === 'login' ? 'login' : 'enrollment'
+    (location.state?.purpose || searchParams.get('purpose') || savedSession.purpose) === 'login'
+      ? 'login'
+      : 'enrollment'
+  const stateFullName =
+    statePurpose === 'enrollment'
+      ? location.state?.fullName || searchParams.get('name') || savedSession.fullName || ''
+      : ''
+  const stateVerificationId =
+    location.state?.verificationId || searchParams.get('v') || savedSession.verificationId || ''
+  const stateTelegramUrl =
+    location.state?.telegramUrl || searchParams.get('tg') || savedSession.telegramUrl || ''
+  const stateDeliveredDirectly = Boolean(
+    location.state?.deliveredDirectly ||
+      searchParams.get('delivered') === '1' ||
+      savedSession.deliveredDirectly
+  )
 
-  const [phone, setPhone] = useState(statePhone)
-  const [purpose, setPurpose] = useState(statePurpose)
-  const [manualPhone, setManualPhone] = useState('')
-  const [manualPhoneError, setManualPhoneError] = useState('')
-  const [fullName, setFullName] = useState(stateFullName)
+  const [phone] = useState(statePhone)
+  const [purpose] = useState(statePurpose)
+  const [fullName] = useState(stateFullName)
   const [verificationId, setVerificationId] = useState(stateVerificationId)
   const [telegramUrl, setTelegramUrl] = useState(stateTelegramUrl)
 
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [sendingInitialOtp, setSendingInitialOtp] = useState(
-    Boolean(statePhone && (!stateVerificationId || searchParams.get('send') === '1' || location.state?.autoSend))
+    Boolean(statePhone && !stateVerificationId && (searchParams.get('send') === '1' || location.state?.autoSend))
   )
   const [error, setError] = useState(null)
   const [successMember, setSuccessMember] = useState(null)
   const [resendCooldown, setResendCooldown] = useState(60)
   const [resending, setResending] = useState(false)
   const [resendMessage, setResendMessage] = useState('')
-  const [telegramDelivered, setTelegramDelivered] = useState(false)
+  const [telegramDelivered, setTelegramDelivered] = useState(stateDeliveredDirectly)
   const [cartOpen, setCartOpen] = useState(false)
   const [hasCartItems, setHasCartItems] = useState(false)
 
   const inputRef = useRef(null)
   const autoSentRef = useRef(false)
+
+  const isLoginFlow = purpose === 'login'
+  const backRegisterUrl = isLoginFlow ? '/uu-dai-hoi-vien?mode=login' : '/uu-dai-hoi-vien?mode=enroll'
 
   // Kiểm tra giỏ hàng
   useEffect(() => {
@@ -72,29 +95,20 @@ export default function VerifyLoyaltyPhonePage() {
     } catch {}
   }, [])
 
-  // Khôi phục từ sessionStorage nếu reload
   useEffect(() => {
-    document.title = 'Xác Minh Số Điện Thoại — Ưu Đãi Hội Viên | QuanNguyenS'
+    document.title = isLoginFlow
+      ? 'Xác Thực Hội Viên Đã Đăng Ký — QuanNguyenS'
+      : 'Xác Minh Đăng Ký Hội Viên Mới — QuanNguyenS'
     window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [isLoginFlow])
 
-    if (!phone) {
-      try {
-        const saved = JSON.parse(sessionStorage.getItem('qns_pending_loyalty_verification') || '{}')
-        if (saved.phone) setPhone(saved.phone)
-        if (saved.purpose === 'login') setPurpose('login')
-        if (saved.fullName) setFullName(saved.fullName)
-        if (saved.verificationId) setVerificationId(saved.verificationId)
-        if (saved.telegramUrl) setTelegramUrl(saved.telegramUrl)
-      } catch {}
-    }
-  }, [phone])
-
-  // Tự động phát mã OTP qua Telegram ngay khi chuyển tới trang
+  // Tương thích ngược nếu đường dẫn cũ có ?send=1 nhưng chưa có verificationId
   useEffect(() => {
     const shouldSend =
       phone &&
       !autoSentRef.current &&
-      (!verificationId || searchParams.get('send') === '1' || location.state?.autoSend)
+      !verificationId &&
+      (searchParams.get('send') === '1' || location.state?.autoSend)
 
     if (!shouldSend) return
     autoSentRef.current = true
@@ -103,64 +117,67 @@ export default function VerifyLoyaltyPhonePage() {
     setSendingInitialOtp(true)
     setError(null)
 
+    const requestBody = isLoginFlow
+      ? { phone: phone.trim(), purpose: 'login' }
+      : { phone: phone.trim(), fullName: fullName.trim() || undefined, purpose: 'enrollment' }
+
     fetch('/api/loyalty/phone/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({
-        phone: phone.trim(),
-        fullName: fullName.trim() || undefined,
-        purpose,
-      }),
+      body: JSON.stringify(requestBody),
     })
       .then((r) => r.json())
       .then((data) => {
         if (!isMounted) return
         setSendingInitialOtp(false)
         if (!data.success) {
+          if (data.errorCode === 'ALREADY_MEMBER') {
+            navigate(`/uu-dai-hoi-vien?mode=login&phone=${encodeURIComponent(phone.trim())}`, {
+              replace: true,
+            })
+            return
+          }
+          if (data.errorCode === 'MEMBER_NOT_FOUND') {
+            navigate(`/uu-dai-hoi-vien?mode=enroll&phone=${encodeURIComponent(phone.trim())}`, {
+              replace: true,
+            })
+            return
+          }
           setError(data.error || 'Không thể tạo yêu cầu xác minh. Vui lòng bấm gửi lại mã.')
           return
         }
 
+        const delivered = Boolean(data.deliveredDirectly)
         if (data.verificationId) setVerificationId(data.verificationId)
         if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
-        if (data.deliveredDirectly) {
+        if (delivered) {
           setTelegramDelivered(true)
-          setResendMessage('Mã xác thực 6 chữ số đã được gửi qua Telegram tới bạn!')
+          setResendMessage('Mã xác nhận 6 chữ số đã được gửi qua Telegram tới Quý khách!')
         }
 
         const payload = {
-          phone: phone.trim(),
-          fullName: fullName.trim(),
+          phone: data.phone || phone.trim(),
+          fullName: isLoginFlow ? '' : fullName.trim(),
+          purpose,
           verificationId: data.verificationId || '',
           telegramUrl: data.telegramUrl || '',
+          deliveredDirectly: delivered,
         }
-        sessionStorage.setItem('qns_pending_loyalty_verification', JSON.stringify(payload))
+        try {
+          sessionStorage.setItem('qns_pending_loyalty_verification', JSON.stringify(payload))
+        } catch {}
       })
       .catch(() => {
         if (!isMounted) return
         setSendingInitialOtp(false)
-        setError('Lỗi kết nối máy chủ khi gửi mã xác thực. Vui lòng nhấn gửi lại.')
+        setError('Lỗi kết nối máy chủ khi gửi mã xác nhận. Vui lòng nhấn gửi lại.')
       })
 
     return () => {
       isMounted = false
     }
-  }, [phone, fullName, verificationId, purpose, searchParams, location.state])
-
-  // Nhập SĐT thủ công khi truy cập trang mà chưa có số điện thoại
-  const handleRequestOtp = (e) => {
-    e?.preventDefault()
-    const clean = manualPhone.replace(/\s/g, '')
-    if (!/^(0|\+84)[0-9]{9}$/.test(clean)) {
-      setManualPhoneError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)')
-      return
-    }
-    setManualPhoneError('')
-    setError(null)
-    // Việc đặt phone sẽ kích hoạt effect tự động gửi OTP
-    setPhone(clean)
-  }
+  }, [phone, fullName, verificationId, purpose, isLoginFlow, searchParams, location.state, navigate])
 
   // Tự động focus vào ô nhập mã
   useEffect(() => {
@@ -178,9 +195,9 @@ export default function VerifyLoyaltyPhonePage() {
     return () => clearInterval(timer)
   }, [resendCooldown])
 
-  // Polling nhẹ kiểm tra xem khách đã bấm Telegram Bot chưa
+  // Kiểm tra trạng thái giao tin nhắn Telegram ngay lập tức (0ms) và mỗi 4s cho đến khi delivered
   useEffect(() => {
-    if (!verificationId || successMember) return
+    if (!verificationId || successMember || telegramDelivered) return
     let active = true
 
     const checkStatus = async () => {
@@ -190,18 +207,26 @@ export default function VerifyLoyaltyPhonePage() {
         const data = await res.json()
         if (active && data.success && data.delivered) {
           setTelegramDelivered(true)
+          try {
+            const currentSaved = readSavedVerification()
+            sessionStorage.setItem(
+              'qns_pending_loyalty_verification',
+              JSON.stringify({ ...currentSaved, deliveredDirectly: true })
+            )
+          } catch {}
         }
       } catch {}
     }
 
+    checkStatus()
     const interval = setInterval(checkStatus, 4000)
     return () => {
       active = false
       clearInterval(interval)
     }
-  }, [verificationId, successMember])
+  }, [verificationId, successMember, telegramDelivered])
 
-  // Định dạng số điện thoại hiển thị đẹp mắt (VD: 0973 ••• 218)
+  // Định dạng số điện thoại hiển thị (VD: 0973 ••• 218)
   const formatMaskedPhone = (num) => {
     const clean = String(num || '').trim()
     if (!clean) return 'Chưa xác định'
@@ -211,12 +236,13 @@ export default function VerifyLoyaltyPhonePage() {
     return clean
   }
 
-  // Telegram deep-link URL chuẩn
+  // Telegram deep-link URL khi chưa giao trực tiếp vs URL mở thẳng chat bot khi đã giao trực tiếp
   const resolvedTelegramLink =
     telegramUrl ||
     (verificationId
       ? `https://t.me/QuanNguyenSbot?start=otp_${verificationId}`
       : 'https://t.me/QuanNguyenSbot')
+  const resolvedTelegramChatUrl = resolvedTelegramLink.split('?')[0] || 'https://t.me/QuanNguyenSbot'
 
   // Xử lý gửi lại mã OTP qua Telegram
   const handleResendOtp = async () => {
@@ -226,49 +252,78 @@ export default function VerifyLoyaltyPhonePage() {
     setResendMessage('')
 
     try {
+      const requestBody = isLoginFlow
+        ? { phone: phone.trim(), purpose: 'login' }
+        : { phone: phone.trim(), fullName: fullName.trim() || undefined, purpose: 'enrollment' }
+
       const res = await fetch('/api/loyalty/phone/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          phone: phone.trim(),
-          fullName: fullName.trim() || undefined,
-          purpose,
-        }),
+        body: JSON.stringify(requestBody),
       })
 
       const data = await res.json()
       if (!res.ok || !data.success) {
+        if (data.errorCode === 'ALREADY_MEMBER') {
+          navigate(`/uu-dai-hoi-vien?mode=login&phone=${encodeURIComponent(phone.trim())}`, {
+            replace: true,
+          })
+          return
+        }
+        if (data.errorCode === 'MEMBER_NOT_FOUND') {
+          navigate(`/uu-dai-hoi-vien?mode=enroll&phone=${encodeURIComponent(phone.trim())}`, {
+            replace: true,
+          })
+          return
+        }
         setError(data.error || 'Không thể gửi lại mã lúc này. Vui lòng thử lại sau.')
-        setResending(false)
         return
       }
 
-      if (data.verificationId) {
-        setVerificationId(data.verificationId)
-      }
-      if (data.telegramUrl) {
-        setTelegramUrl(data.telegramUrl)
-      }
+      const delivered = Boolean(data.deliveredDirectly)
+      const nextVerificationId = data.verificationId || ''
+      const nextTelegramUrl = data.telegramUrl || ''
 
+      setVerificationId(nextVerificationId)
+      setTelegramUrl(nextTelegramUrl)
+      setTelegramDelivered(delivered)
       setResendCooldown(data.cooldownRemaining || 60)
-      setResendMessage('Mã xác thực mới đã được gửi tới Telegram của Quý khách!')
+      setResendMessage(
+        delivered
+          ? 'Mã xác nhận mới đã được gửi về Telegram của Quý khách!'
+          : 'Mã xác nhận mới đã sẵn sàng. Quý khách vui lòng bấm "Mở Telegram Nhận Mã Ngay".'
+      )
       setOtp('')
-    } catch (err) {
+
+      try {
+        sessionStorage.setItem(
+          'qns_pending_loyalty_verification',
+          JSON.stringify({
+            phone: data.phone || phone.trim(),
+            fullName: isLoginFlow ? '' : fullName.trim(),
+            purpose,
+            verificationId: nextVerificationId,
+            telegramUrl: nextTelegramUrl,
+            deliveredDirectly: delivered,
+          })
+        )
+      } catch {}
+    } catch {
       setError('Lỗi kết nối máy chủ. Vui lòng kiểm tra lại kết nối internet.')
     } finally {
       setResending(false)
     }
   }
 
-  // Xử lý submit xác minh mã OTP và kích hoạt hội viên
+  // Xử lý submit xác minh mã OTP: tách bạch hoàn toàn /api/loyalty/login vs /api/loyalty/enroll
   const handleVerify = async (e) => {
     e?.preventDefault()
     setError(null)
 
     const cleanOtp = otp.trim()
     if (!cleanOtp || cleanOtp.length !== 6) {
-      setError('Vui lòng nhập đầy đủ 6 chữ số mã xác minh từ Telegram.')
+      setError('Vui lòng nhập đầy đủ 6 chữ số mã xác nhận từ Telegram.')
       return
     }
 
@@ -279,40 +334,33 @@ export default function VerifyLoyaltyPhonePage() {
 
     setLoading(true)
 
-    const loginWithOtp = async () => {
-      const loginRes = await fetch('/api/loyalty/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          phone: phone.trim(),
-          otpCode: cleanOtp,
-        }),
-      })
-      const loginData = await loginRes.json()
-      if (loginRes.ok && loginData.success) {
+    try {
+      if (isLoginFlow) {
+        // LUỒNG 1: SĐT ĐÃ ĐĂNG KÝ -> CHỈ GỌI /api/loyalty/login
+        const loginRes = await fetch('/api/loyalty/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            phone: phone.trim(),
+            otpCode: cleanOtp,
+          }),
+        })
+        const loginData = await loginRes.json()
+        if (!loginRes.ok || !loginData.success) {
+          setError(loginData.error || 'Mã xác nhận không chính xác hoặc đã hết hạn.')
+          return
+        }
+
         sessionStorage.removeItem('qns_pending_loyalty_verification')
         setSuccessMember(loginData.member)
         try {
           window.dispatchEvent(new CustomEvent('customer_auth_changed'))
         } catch {}
-        return { ok: true }
-      }
-      return { ok: false, error: loginData.error }
-    }
-
-    try {
-      // 0. Luồng đăng nhập hội viên cũ: không tạo mới, chỉ đăng nhập bằng OTP
-      if (purpose === 'login') {
-        const result = await loginWithOtp()
-        if (!result.ok) {
-          setError(result.error || 'Mã xác minh không chính xác hoặc đã hết hạn.')
-        }
-        setLoading(false)
         return
       }
 
-      // 1. Gửi lệnh kích hoạt hội viên kèm mã OTP
+      // LUỒNG 2: SĐT CHƯA ĐĂNG KÝ -> CHỈ GỌI /api/loyalty/enroll
       const res = await fetch('/api/loyalty/enroll', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -328,33 +376,26 @@ export default function VerifyLoyaltyPhonePage() {
 
       const data = await res.json()
 
-      // Nếu đã là hội viên từ trước: chuyển sang chế độ đăng nhập để kích hoạt phiên
-      if (!res.ok && (data.code === 'ALREADY_MEMBER' || data.code === 'RECORD_NOT_FOUND')) {
-        const result = await loginWithOtp()
-        if (result.ok) {
-          setLoading(false)
-          return
-        }
-      }
-
       if (!res.ok || !data.success) {
-        setError(data.error || 'Mã xác minh không chính xác hoặc đã hết hạn.')
-        setLoading(false)
+        setError(data.error || 'Mã xác nhận không chính xác hoặc đã hết hạn.')
         return
       }
 
-      // Xóa thông tin tạm sau khi thành công
       sessionStorage.removeItem('qns_pending_loyalty_verification')
       setSuccessMember(data.member)
       try {
         window.dispatchEvent(new CustomEvent('customer_auth_changed'))
       } catch {}
-    } catch (err) {
+    } catch {
       setError('Lỗi kết nối máy chủ. Quý khách vui lòng thử lại sau giây lát.')
     } finally {
       setLoading(false)
     }
   }
+
+  const displayMemberName =
+    successMember?.fullName || successMember?.full_name || fullName || 'Quý Hội Viên'
+  const displayPointsBalance = Number(successMember?.pointsBalance ?? 0)
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C201A] flex flex-col font-sans">
@@ -366,7 +407,7 @@ export default function VerifyLoyaltyPhonePage() {
           {/* Breadcrumb / Quay lại */}
           <div className="mb-6 flex items-center justify-between">
             <Link
-              to="/uu-dai-hoi-vien"
+              to={backRegisterUrl}
               className="inline-flex items-center gap-1.5 text-xs text-[#8C7E74] hover:text-[#631521] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -380,7 +421,7 @@ export default function VerifyLoyaltyPhonePage() {
 
           <AnimatePresence mode="wait">
             {!successMember ? (
-              /* FORM ĐIỀN MÃ XÁC MINH TELEGRAM */
+              /* FORM ĐIỀN MÃ XÁC NHẬN TELEGRAM */
               <motion.div
                 key="verify-card"
                 initial={{ opacity: 0, y: 14 }}
@@ -388,28 +429,28 @@ export default function VerifyLoyaltyPhonePage() {
                 exit={{ opacity: 0, scale: 0.96 }}
                 className="bg-white border border-[#E8DFD5] rounded-[4px] shadow-xl overflow-hidden relative"
               >
-                {/* Thanh tiến trình 3 bước */}
+                {/* Thanh tiến trình 3 bước phân biệt rõ theo luồng */}
                 <div className="bg-[#FAF5F0] border-b border-[#E8DFD5] px-5 py-3">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#8C7E74]">
                     <div className="flex items-center gap-1.5 text-[#2C201A]">
                       <span className="w-5 h-5 rounded-full bg-[#631521] text-white flex items-center justify-center text-[10px]">
                         ✓
                       </span>
-                      <span>1. Đăng ký</span>
+                      <span>{isLoginFlow ? '1. SĐT đã đăng ký' : '1. Đăng ký SĐT mới'}</span>
                     </div>
                     <div className="w-6 h-[1px] bg-[#D4AF37]" />
                     <div className="flex items-center gap-1.5 text-[#631521] font-bold">
                       <span className="w-5 h-5 rounded-full bg-[#631521] text-white flex items-center justify-center text-[10px]">
                         2
                       </span>
-                      <span>2. Xác minh Telegram</span>
+                      <span>2. Điền mã Telegram</span>
                     </div>
                     <div className="w-6 h-[1px] bg-[#E8DFD5]" />
                     <div className="flex items-center gap-1.5 opacity-60">
                       <span className="w-5 h-5 rounded-full bg-[#E8DFD5] text-[#8C7E74] flex items-center justify-center text-[10px]">
                         3
                       </span>
-                      <span>3. Nhận ưu đãi</span>
+                      <span>{isLoginFlow ? '3. Đăng nhập' : '3. Kích hoạt ưu đãi'}</span>
                     </div>
                   </div>
                 </div>
@@ -420,55 +461,54 @@ export default function VerifyLoyaltyPhonePage() {
                     <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#229ED9]/10 text-[#229ED9] mb-1">
                       <Send className="w-6 h-6 translate-x-[1px] -translate-y-[1px]" />
                     </div>
+                    <div className="flex justify-center">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FAF5F0] border border-[#D4AF37]/50 text-[#631521]">
+                        {isLoginFlow ? 'Số điện thoại đã đăng ký' : 'Số điện thoại chưa đăng ký'}
+                      </span>
+                    </div>
                     <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#2C201A]">
-                      Xác Minh Số Điện Thoại
+                      {isLoginFlow ? 'Xác Thực Hội Viên Đã Đăng Ký' : 'Xác Minh Đăng Ký Hội Viên Mới'}
                     </h1>
                     <p className="text-xs sm:text-sm text-[#6C5F54] max-w-md mx-auto leading-relaxed">
                       {phone ? (
                         <>
-                          Mã xác nhận bảo mật đã được gửi tới tài khoản Telegram gắn với số điện thoại{' '}
+                          Hệ thống gửi 01 tin nhắn mã xác nhận Telegram cho số điện thoại{' '}
                           <strong className="text-[#631521] font-mono text-sm sm:text-base font-bold">
                             {formatMaskedPhone(phone)}
                           </strong>
+                          . Quý khách điền mã 6 số bên dưới để hoàn tất.
                         </>
                       ) : (
-                        'Nhập số điện thoại hội viên để nhận mã xác thực qua Telegram.'
+                        'Vui lòng chọn đúng trạng thái số điện thoại (đã đăng ký hoặc chưa đăng ký) để nhận mã xác nhận qua Telegram.'
                       )}
                     </p>
                   </div>
 
-                  {/* NÚT BẤM CTA: MỞ TELEGRAM LẤY MÃ NGAY */}
+                  {/* TRƯỜNG HỢP CHƯA CÓ SĐT: Dẫn rõ về 2 luồng tách biệt */}
                   {!phone ? (
-                    <form onSubmit={handleRequestOtp} className="space-y-3">
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="tel"
-                        maxLength={16}
-                        value={manualPhone}
-                        onChange={(e) => setManualPhone(sanitizePhoneInput(e.target.value))}
-                        placeholder="Số điện thoại (VD: 0901234567)"
-                        className="w-full py-3 px-4 text-center text-base font-mono bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all"
-                      />
-                      {manualPhoneError && (
-                        <p className="text-[11px] text-center text-[#9B1C1C]">{manualPhoneError}</p>
-                      )}
-                      <button
-                        type="submit"
-                        className="w-full py-3 bg-[#631521] hover:bg-[#4A0D17] text-white rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Link
+                        to="/uu-dai-hoi-vien?mode=login"
+                        className="py-3 px-4 bg-[#631521] hover:bg-[#4A0D17] text-white rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md"
                       >
-                        <Send className="w-4 h-4 text-[#D4AF37]" />
-                        <span>Nhận mã xác thực</span>
-                      </button>
-                    </form>
+                        <LogIn className="w-4 h-4 text-[#D4AF37]" />
+                        <span>SĐT Đã Đăng Ký</span>
+                      </Link>
+                      <Link
+                        to="/uu-dai-hoi-vien?mode=enroll"
+                        className="py-3 px-4 bg-[#FAF5F0] hover:bg-[#F3E9DD] text-[#631521] border border-[#D4AF37]/60 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                      >
+                        <UserPlus className="w-4 h-4" />
+                        <span>SĐT Chưa Đăng Ký</span>
+                      </Link>
+                    </div>
                   ) : sendingInitialOtp ? (
                     <div className="p-4 bg-[#FAF5F0] border border-[#D4AF37]/50 rounded-[4px] flex items-center gap-3">
                       <Loader2 className="w-5 h-5 text-[#631521] animate-spin shrink-0" />
                       <div className="text-xs text-[#2C201A]">
-                        <span className="font-bold">Đang kết nối gửi mã xác minh qua Telegram...</span>
+                        <span className="font-bold">Đang gửi mã xác nhận qua Telegram...</span>
                         <p className="text-[11px] text-[#8C7E74] mt-0.5">
-                          Hệ thống đang phát mã xác thực bảo mật 6 chữ số tới tài khoản Telegram của Quý khách.
+                          Hệ thống đang phát 01 mã xác nhận 6 chữ số tới Telegram của Quý khách.
                         </p>
                       </div>
                     </div>
@@ -480,16 +520,16 @@ export default function VerifyLoyaltyPhonePage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <h2 className="text-xs sm:text-sm font-bold text-[#1B5E20] flex items-center gap-1.5">
-                            Mã xác thực đã được gửi về Telegram!
+                            Đã gửi mã xác nhận về Telegram!
                           </h2>
                           <p className="text-[11px] text-[#4A3F38] leading-relaxed mt-0.5">
-                            Quý khách vui lòng kiểm tra thông báo Telegram từ <strong>@QuanNguyenSbot</strong> và nhập mã 6 số vào ô bên dưới.
+                            Quý khách vui lòng mở tin nhắn từ <strong>@QuanNguyenSbot</strong> và nhập mã 6 số vào ô bên dưới.
                           </p>
                         </div>
                       </div>
 
                       <a
-                        href={resolvedTelegramLink}
+                        href={resolvedTelegramChatUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-2.5 px-4 bg-[#229ED9] hover:bg-[#1B81B3] text-white rounded-[2px] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-md hover:shadow-lg cursor-pointer"
@@ -500,7 +540,10 @@ export default function VerifyLoyaltyPhonePage() {
                       </a>
                     </div>
                   ) : (
-                    <div className="p-4 bg-gradient-to-r from-[#F0F8FF] to-[#FAF5F0] border border-[#229ED9]/30 rounded-[4px]">
+                    <div className="p-4 bg-gradient-to-r from-[#F0F8FF] to-[#FAF5F0] border border-[#229ED9]/30 rounded-[4px] space-y-2.5">
+                      <p className="text-[11px] text-[#4A3F38] text-center leading-relaxed">
+                        Bấm nút bên dưới và chọn <strong>Start</strong> trên Telegram để nhận 01 tin nhắn mã xác nhận từ <strong>@QuanNguyenSbot</strong>.
+                      </p>
                       <a
                         href={resolvedTelegramLink}
                         target="_blank"
@@ -508,7 +551,7 @@ export default function VerifyLoyaltyPhonePage() {
                         className="w-full py-2.5 px-4 bg-[#229ED9] hover:bg-[#1B81B3] text-white rounded-[2px] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-md hover:shadow-lg cursor-pointer"
                       >
                         <Send className="w-4 h-4" />
-                        <span>Mở Telegram Lấy Mã Ngay</span>
+                        <span>Mở Telegram Nhận Mã Ngay</span>
                         <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                       </a>
                     </div>
@@ -537,83 +580,87 @@ export default function VerifyLoyaltyPhonePage() {
                     </motion.div>
                   )}
 
-                  {phone && (<>
-                  {/* FORM NHẬP 6 CHỮ SỐ */}
-                  <form onSubmit={handleVerify} className="space-y-4">
-                    <div>
-                      <label className="block text-center text-xs font-bold uppercase tracking-wider text-[#4A3F38] mb-2">
-                        Nhập mã xác thực 6 chữ số
-                      </label>
-                      <div className="relative max-w-[280px] mx-auto">
-                        <input
-                          ref={inputRef}
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          autoComplete="one-time-code"
-                          maxLength={6}
-                          value={otp}
-                          onChange={(e) => setOtp(sanitizeDigitsInput(e.target.value, 6))}
-                          placeholder="••••••"
-                          className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all shadow-inner"
-                        />
+                  {phone && (
+                    <>
+                      {/* FORM NHẬP 6 CHỮ SỐ */}
+                      <form onSubmit={handleVerify} className="space-y-4">
+                        <div>
+                          <label className="block text-center text-xs font-bold uppercase tracking-wider text-[#4A3F38] mb-2">
+                            Nhập mã xác nhận 6 chữ số
+                          </label>
+                          <div className="relative max-w-[280px] mx-auto">
+                            <input
+                              ref={inputRef}
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="one-time-code"
+                              maxLength={6}
+                              value={otp}
+                              onChange={(e) => setOtp(sanitizeDigitsInput(e.target.value, 6))}
+                              placeholder="••••••"
+                              className="w-full py-3 text-center text-3xl font-mono tracking-[0.4em] bg-[#FAF8F5] text-[#1A1614] placeholder:text-[#8C7E74] caret-[#631521] border-2 border-[#D4AF37] rounded-[2px] focus:bg-white focus:border-[#631521] focus:outline-none transition-all shadow-inner"
+                            />
+                          </div>
+                          <p className="text-[11px] text-center text-[#8C7E74] mt-1.5">
+                            Mã có hiệu lực trong vòng <strong>5 phút</strong>
+                          </p>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={loading || otp.length !== 6}
+                          className="w-full py-3 bg-[#631521] hover:bg-[#4A0D17] text-white rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          {loading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Đang xác thực mã...</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                              <span>
+                                {isLoginFlow ? 'Xác Nhận & Đăng Nhập' : 'Xác Nhận & Hoàn Tất Đăng Ký'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      </form>
+
+                      {/* HÀNH ĐỘNG PHỤ: GỬI LẠI MÃ & SỬA SỐ */}
+                      <div className="pt-4 border-t border-[#F0EAE1] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                        <button
+                          type="button"
+                          disabled={resendCooldown > 0 || resending}
+                          onClick={handleResendOtp}
+                          className="inline-flex items-center gap-1.5 text-[#631521] font-semibold hover:underline disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          {resending ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {resendCooldown > 0
+                              ? `Gửi lại mã Telegram (${resendCooldown}s)`
+                              : 'Gửi lại mã xác nhận qua Telegram'}
+                          </span>
+                        </button>
+
+                        <Link
+                          to={backRegisterUrl}
+                          className="text-[#8C7E74] hover:text-[#2C201A] transition-colors"
+                        >
+                          Đổi số điện thoại khác
+                        </Link>
                       </div>
-                      <p className="text-[11px] text-center text-[#8C7E74] mt-1.5">
-                        Mã có hiệu lực trong vòng <strong>5 phút</strong>
-                      </p>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || otp.length !== 6}
-                      className="w-full py-3 bg-[#631521] hover:bg-[#4A0D17] text-white rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Đang kiểm tra bảo mật...</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-                          <span>Xác Nhận & Kích Hoạt Ưu Đãi</span>
-                        </>
-                      )}
-                    </button>
-                  </form>
-
-                  {/* HÀNH ĐỘNG PHỤ: GỬI LẠI MÃ & SỬA SỐ */}
-                  <div className="pt-4 border-t border-[#F0EAE1] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                    <button
-                      type="button"
-                      disabled={resendCooldown > 0 || resending}
-                      onClick={handleResendOtp}
-                      className="inline-flex items-center gap-1.5 text-[#631521] font-semibold hover:underline disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      {resending ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <RefreshCw className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {resendCooldown > 0
-                          ? `Gửi lại mã Telegram (${resendCooldown}s)`
-                          : 'Gửi lại mã xác minh qua Telegram'}
-                      </span>
-                    </button>
-
-                    <Link
-                      to="/uu-dai-hoi-vien"
-                      className="text-[#8C7E74] hover:text-[#2C201A] transition-colors"
-                    >
-                      Đổi số điện thoại khác
-                    </Link>
-                  </div>
-                  </>)}
+                    </>
+                  )}
                 </div>
               </motion.div>
             ) : (
-              /* MÀN HÌNH CHÚC MỪNG KÍCH HOẠT THÀNH CÔNG */
+              /* MÀN HÌNH HOÀN TẤT (PHÂN BIỆT ĐĂNG NHẬP HỘI VIÊN CŨ VS ĐĂNG KÝ MỚI) */
               <motion.div
                 key="success-card"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -627,14 +674,16 @@ export default function VerifyLoyaltyPhonePage() {
                     <Crown className="w-8 h-8" />
                   </div>
                   <span className="text-[10px] uppercase font-bold tracking-[0.25em] text-[#D4AF37] block mb-1">
-                    Kích Hoạt Thành Công
+                    {isLoginFlow ? 'Xác Thực Thành Công' : 'Đăng Ký Thành Công'}
                   </span>
                   <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
-                    Chào Mừng Hội Viên Thân Thiết!
+                    {isLoginFlow ? 'Chào Mừng Quý Hội Viên!' : 'Chào Mừng Hội Viên Mới!'}
                   </h1>
                   <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-sm mx-auto">
                     Số điện thoại <span className="font-mono font-bold text-[#D4AF37]">{phone}</span> đã
-                    được xác thực chính chủ thành công.
+                    {isLoginFlow
+                      ? ' đăng nhập phiên Hội viên thành công.'
+                      : ' được đăng ký và kích hoạt Hội viên thành công.'}
                   </p>
                 </div>
 
@@ -644,10 +693,10 @@ export default function VerifyLoyaltyPhonePage() {
                     <div className="flex items-center justify-between border-b border-[#E8DFD5] pb-3">
                       <div className="text-left">
                         <span className="text-[10px] uppercase font-bold text-[#8C7E74] tracking-wider block">
-                          Chủ tài khoản
+                          Chủ tài khoản Hội viên
                         </span>
                         <strong className="text-sm sm:text-base font-serif text-[#2C201A]">
-                          {successMember.full_name || fullName || 'Khách hàng thân thiết'}
+                          {displayMemberName}
                         </strong>
                       </div>
                       <TierBadge tier={successMember.tier || 'MEMBER'} size="md" />
@@ -659,7 +708,7 @@ export default function VerifyLoyaltyPhonePage() {
                           Điểm tích lũy
                         </span>
                         <span className="text-base font-serif font-bold text-[#631521]">
-                          0 Điểm
+                          {displayPointsBalance} Điểm
                         </span>
                         <span className="text-[9.5px] text-[#8C7E74] block mt-0.5">
                           100.000đ = 1 điểm
@@ -680,17 +729,17 @@ export default function VerifyLoyaltyPhonePage() {
                     </div>
                   </div>
 
-                  {/* Danh sách quà tặng kích hoạt */}
+                  {/* Danh sách quyền lợi */}
                   <div className="space-y-2 text-left">
                     <div className="text-xs font-bold uppercase tracking-wider text-[#4A3F38] flex items-center gap-1.5">
                       <Gift className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      <span>Đặc quyền đã kích hoạt cho bạn:</span>
+                      <span>Đặc quyền Hội viên QuanNguyenS:</span>
                     </div>
 
                     <div className="space-y-1.5 text-xs text-[#4A3F38]">
                       <div className="flex items-center gap-2 p-2 bg-[#FAF8F5] rounded-[2px] border border-[#E8DFD5]">
                         <Check className="w-3.5 h-3.5 text-[#0E7A3D] shrink-0" />
-                        <span>Tặng Voucher sinh nhật <strong>50.000đ</strong> khi đến tháng sinh</span>
+                        <span>Tặng Voucher sinh nhật theo hạng Hội viên khi đến tháng sinh</span>
                       </div>
                       <div className="flex items-center gap-2 p-2 bg-[#FAF8F5] rounded-[2px] border border-[#E8DFD5]">
                         <Check className="w-3.5 h-3.5 text-[#0E7A3D] shrink-0" />

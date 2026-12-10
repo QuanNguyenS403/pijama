@@ -22,6 +22,7 @@ export default function LoyaltyMemberCard({ onRefresh, customerPhone = '', custo
   const [loyaltyOverview, setLoyaltyOverview] = useState(null)
   const [loading, setLoading] = useState(true)
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
+  const [registerInitialMode, setRegisterInitialMode] = useState('enroll')
   const [isRedeemOpen, setIsRedeemOpen] = useState(false)
   const [copiedCode, setCopiedCode] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
@@ -167,14 +168,27 @@ export default function LoyaltyMemberCard({ onRefresh, customerPhone = '', custo
               </h3>
             </div>
 
-            <div className="shrink-0 w-full md:w-auto">
+            <div className="shrink-0 w-full md:w-auto flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"
-                onClick={() => setIsRegisterOpen(true)}
-                className="w-full md:w-auto px-6 py-3 bg-[#631521] hover:bg-[#7D1B2A] text-white border border-[#D4AF37]/50 rounded-[2px] font-sans text-xs font-bold uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                onClick={() => {
+                  setRegisterInitialMode('enroll')
+                  setIsRegisterOpen(true)
+                }}
+                className="w-full md:w-auto px-5 py-3 bg-[#631521] hover:bg-[#7D1B2A] text-white border border-[#D4AF37]/50 rounded-[2px] font-sans text-xs font-bold uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 <Sparkles className="w-4 h-4 text-[#D4AF37]" />
-                <span>Tham Gia</span>
+                <span>Đăng Ký Mới</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRegisterInitialMode('login')
+                  setIsRegisterOpen(true)
+                }}
+                className="w-full md:w-auto px-5 py-3 bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 text-[#D4AF37] border border-[#D4AF37]/50 rounded-[2px] font-sans text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              >
+                <span>Đăng Nhập (SĐT Đã Đăng Ký)</span>
               </button>
             </div>
           </div>
@@ -182,6 +196,7 @@ export default function LoyaltyMemberCard({ onRefresh, customerPhone = '', custo
 
         <LoyaltyRegisterModal
           isOpen={isRegisterOpen}
+          initialMode={registerInitialMode}
           onClose={() => setIsRegisterOpen(false)}
           initialPhone={customerPhone}
           initialName={customerName}

@@ -212,25 +212,81 @@ export async function sendTelegramGatewayVerification({ phone, code, ttlMinutes 
 }
 
 /**
- * Thông báo tức thì cho Chủ Shop khi có khách hàng đăng ký hội viên
+ * Tạo nội dung tin nhắn Telegram mã xác nhận duy nhất, phân biệt rõ SĐT đã đăng ký vs chưa đăng ký
  */
-async function notifyOwnerNewLoyaltyVerification({ phone, fullName = '', code = '', purpose = 'enrollment', ttlMinutes = 5 }) {
-  const cleanPhone = normalizeVietnamesePhone(phone)
-  const nameLine = fullName ? `👤 Khách hàng: <b>${escapeTelegramHtml(fullName)}</b>\n` : ''
-  const codeLine = code ? `👉 <b>MÃ XÁC THỰC OTP:</b> <code>${code}</code> <i>(chạm để sao chép)</i>\n` : ''
-  const text =
-    `🔔 <b>[QUANNGUYENS — MÃ XÁC MINH HỘI VIÊN]</b>\n\n` +
-    nameLine +
-    `📱 Số điện thoại: <b>${escapeTelegramHtml(cleanPhone)}</b>\n` +
-    codeLine +
-    `⏳ Thời hạn: <b>${ttlMinutes} phút</b> (Mục đích: ${escapeTelegramHtml(purpose)})\n\n` +
-    `<i>(Mã xác minh hỗ trợ kích hoạt đặc quyền hội viên QuanNguyenS)</i>`
+export function buildLoyaltyTelegramOtpMessage({
+  phone,
+  fullName = '',
+  code,
+  purpose = 'enrollment',
+  ttlMinutes = 5,
+}) {
+  const cleanPhone = normalizeVietnamesePhone(phone) || String(phone || '').trim()
+  const safePhone = escapeTelegramHtml(cleanPhone)
+  const safeName = fullName ? escapeTelegramHtml(String(fullName).trim()) : ''
+  const safeCode = escapeTelegramHtml(String(code || '').trim())
+  const safeTtl = Math.max(1, Number(ttlMinutes) || 5)
 
-  return sendTelegramOwnerNotification({ text, parseMode: 'HTML' })
+  if (purpose === 'login') {
+    const greeting = safeName ? `Hội viên <b>${safeName}</b>` : 'Quý Hội viên'
+    return (
+      `🔐 <b>QuanNguyenS — MÃ XÁC NHẬN HỘI VIÊN (ĐÃ ĐĂNG KÝ)</b>\n\n` +
+      `Xin chào ${greeting},\n` +
+      `• Số điện thoại: <b>${safePhone}</b>\n` +
+      `• Trạng thái: <b>Số điện thoại đã đăng ký Hội viên</b>\n\n` +
+      `👉 Mã xác nhận: <code>${safeCode}</code> <i>(chạm để sao chép)</i>\n\n` +
+      `⏳ Hiệu lực trong <b>${safeTtl} phút</b>. Quý khách vui lòng điền mã này trên website để hoàn tất xác thực.`
+    )
+  }
+
+  if (purpose === 'step_up_checkout') {
+    const greeting = safeName ? `Hội viên <b>${safeName}</b>` : 'Quý Hội viên'
+    return (
+      `🎁 <b>QuanNguyenS — MÃ XÁC NHẬN ĐỔI ĐIỂM HỘI VIÊN</b>\n\n` +
+      `Xin chào ${greeting},\n` +
+      `• Số điện thoại: <b>${safePhone}</b>\n\n` +
+      `👉 Mã xác nhận: <code>${safeCode}</code> <i>(chạm để sao chép)</i>\n\n` +
+      `⏳ Hiệu lực trong <b>${safeTtl} phút</b>. Quý khách vui lòng điền mã này trên website để hoàn tất đổi điểm thưởng.`
+    )
+  }
+
+  if (purpose === 'claim_points') {
+    const greeting = safeName ? `Hội viên <b>${safeName}</b>` : 'Quý Hội viên'
+    return (
+      `🏅 <b>QuanNguyenS — MÃ XÁC NHẬN TÍCH ĐIỂM ĐƠN HÀNG</b>\n\n` +
+      `Xin chào ${greeting},\n` +
+      `• Số điện thoại: <b>${safePhone}</b>\n\n` +
+      `👉 Mã xác nhận: <code>${safeCode}</code> <i>(chạm để sao chép)</i>\n\n` +
+      `⏳ Hiệu lực trong <b>${safeTtl} phút</b>. Quý khách vui lòng điền mã này trên website để xác nhận tích điểm.`
+    )
+  }
+
+  if (purpose === 'change_phone') {
+    const greeting = safeName ? `<b>${safeName}</b>` : 'Quý khách'
+    return (
+      `📱 <b>QuanNguyenS — MÃ XÁC NHẬN CẬP NHẬT SỐ ĐIỆN THOẠI</b>\n\n` +
+      `Xin chào ${greeting},\n` +
+      `• Số điện thoại mới: <b>${safePhone}</b>\n\n` +
+      `👉 Mã xác nhận: <code>${safeCode}</code> <i>(chạm để sao chép)</i>\n\n` +
+      `⏳ Hiệu lực trong <b>${safeTtl} phút</b>. Quý khách vui lòng điền mã này trên website để hoàn tất cập nhật.`
+    )
+  }
+
+  // Mặc định: purpose === 'enrollment' (SĐT chưa đăng ký Hội viên)
+  const greeting = safeName ? `<b>${safeName}</b>` : 'Quý khách'
+  return (
+    `✨ <b>QuanNguyenS — MÃ XÁC NHẬN ĐĂNG KÝ HỘI VIÊN MỚI</b>\n\n` +
+    `Xin chào ${greeting},\n` +
+    `• Số điện thoại: <b>${safePhone}</b>\n` +
+    `• Trạng thái: <b>Số điện thoại chưa đăng ký (Đăng ký mới)</b>\n\n` +
+    `👉 Mã xác nhận: <code>${safeCode}</code> <i>(chạm để sao chép)</i>\n\n` +
+    `⏳ Hiệu lực trong <b>${safeTtl} phút</b>. Quý khách vui lòng điền mã này trên website để hoàn tất đăng ký.`
+  )
 }
 
 /**
  * Gửi OTP qua Telegram (Ưu tiên Gateway nếu có, hoặc Bot Direct Chat / Deep-Link)
+ * Chỉ gửi ĐÚNG 01 tin nhắn mã xác nhận duy nhất tới khách hàng (không gửi bản sao cho chủ shop)
  */
 export async function sendTelegramOtp({
   phone,
@@ -247,12 +303,12 @@ export async function sendTelegramOtp({
   if (process.env.TELEGRAM_GATEWAY_TOKEN) {
     const gwRes = await sendTelegramGatewayVerification({ phone: cleanPhone, code, ttlMinutes })
     if (gwRes.ok) {
-      notifyOwnerNewLoyaltyVerification({ phone: cleanPhone, fullName, code, purpose, ttlMinutes }).catch(() => {})
       return {
         ok: true,
         provider: 'telegram_gateway',
         message: gwRes.message,
         telegramUrl: `https://t.me/${botUsername}`,
+        deliveredDirectly: true,
       }
     }
     console.warn('⚠️ [TELEGRAM GATEWAY FALLBACK] Chuyển sang Telegram Bot do Gateway trả về lỗi:', gwRes.error)
@@ -269,19 +325,19 @@ export async function sendTelegramOtp({
     }
   }
 
-  // Deep-link Telegram dẫn tới bot kèm mã phiên xác thực
+  // Deep-link Telegram dẫn tới bot kèm mã phiên xác thực (chỉ dùng khi chưa gửi trực tiếp được)
+  const telegramChatUrl = `https://t.me/${botUsername}`
   const telegramDeepLink = verificationId
-    ? `https://t.me/${botUsername}?start=otp_${verificationId}`
-    : `https://t.me/${botUsername}`
+    ? `${telegramChatUrl}?start=otp_${verificationId}`
+    : telegramChatUrl
 
-  const greetingName = fullName ? `<b>${escapeTelegramHtml(fullName)}</b>` : 'Quý khách'
-  const msg =
-    `✨ <b>QuanNguyenS — MÃ XÁC MINH ƯU ĐÃI HỘI VIÊN</b> ✨\n\n` +
-    `Kính chào ${greetingName}!\n\n` +
-    `Mã xác thực số điện thoại <b>${cleanPhone}</b> của Quý khách là:\n\n` +
-    `👉 <code>${code}</code> 👈 <i>(chạm vào mã để sao chép nhanh)</i>\n\n` +
-    `⏳ Mã có hiệu lực trong <b>${ttlMinutes} phút</b>.\n` +
-    `Vui lòng nhập mã này vào trang web để kích hoạt đặc quyền hội viên ngay lập tức!`
+  const msg = buildLoyaltyTelegramOtpMessage({
+    phone: cleanPhone,
+    fullName,
+    code,
+    purpose,
+    ttlMinutes,
+  })
 
   let directSent = false
   let targetChatId = null
@@ -297,13 +353,16 @@ export async function sendTelegramOtp({
   const ownerPhone = normalizeVietnamesePhone(process.env.OWNER_PHONE || getShopConfig().shopPhoneDigits)
   if (!targetChatId && ownerChatId && ownerPhone && cleanPhone === ownerPhone) {
     targetChatId = ownerChatId
-    try {
-      saveTelegramUser({
-        telegramId: ownerChatId,
-        phone: cleanPhone,
-        firstName: fullName || 'Nguyễn Quân',
-      })
-    } catch {}
+    // Chỉ lưu liên kết nếu ownerChatId chưa gắn với số điện thoại nào khác
+    if (!getTelegramUserByTelegramId(ownerChatId)) {
+      try {
+        saveTelegramUser({
+          telegramId: ownerChatId,
+          phone: cleanPhone,
+          firstName: fullName || 'Nguyễn Quân',
+        })
+      } catch {}
+    }
   }
 
   if (targetChatId) {
@@ -320,23 +379,21 @@ export async function sendTelegramOtp({
     }
   }
 
-  notifyOwnerNewLoyaltyVerification({ phone: cleanPhone, fullName, code, purpose, ttlMinutes }).catch(() => {})
-
   if (directSent) {
     return {
       ok: true,
       provider: 'telegram_bot',
-      message: `Mã xác thực 6 chữ số đã được gửi qua Telegram tới số ${cleanPhone}. Vui lòng kiểm tra tin nhắn Telegram!`,
-      telegramUrl: telegramDeepLink,
+      message: `Mã xác nhận 6 chữ số đã được gửi qua Telegram tới số ${cleanPhone}. Vui lòng kiểm tra tin nhắn Telegram!`,
+      telegramUrl: telegramChatUrl,
       deliveredDirectly: true,
     }
   }
 
-  // 2c. Nếu khách chưa chat với Bot lần nào: Deep-link để khách bấm Start nhận mã ngay
+  // 2c. Nếu khách chưa chat với Bot lần nào: Deep-link để khách bấm Start nhận đúng 01 mã xác nhận
   return {
     ok: true,
     provider: 'telegram_bot',
-    message: 'Mã xác thực đã sẵn sàng trên Telegram. Vui lòng bấm "Mở Telegram Nhận Mã" để xem mã xác minh.',
+    message: 'Mã xác nhận đã sẵn sàng trên Telegram. Vui lòng bấm "Mở Telegram Nhận Mã" để nhận tin nhắn mã xác nhận.',
     telegramUrl: telegramDeepLink,
     deliveredDirectly: false,
   }
@@ -416,27 +473,44 @@ export async function handleTelegramWebhookUpdate(update) {
         return { ok: true, handled: 'deeplink_chat_mismatch' }
       }
 
-      attachTelegramChatIdToVerification(record.id, chatId)
-      saveTelegramUser({
-        telegramId: String(chatId),
+      // Chống gửi lặp: Nếu mã của phiên verificationId này đã được gửi tới đúng chatId này rồi thì không gửi lại
+      if (record.telegram_chat_id && String(record.telegram_chat_id) === String(chatId)) {
+        return { ok: true, handled: 'otp_already_delivered', phone: record.phone }
+      }
+
+      // Chỉ lưu liên kết mới khi cả chatId lẫn record.phone chưa gắn với SĐT/tài khoản khác (hoặc đã khớp nhau)
+      const existingByChat = getTelegramUserByTelegramId(chatId)
+      const existingByPhone = getTelegramUserByPhone(record.phone)
+      if (
+        (!existingByChat && !existingByPhone) ||
+        (existingByChat && existingByChat.phone === record.phone)
+      ) {
+        saveTelegramUser({
+          telegramId: String(chatId),
+          phone: record.phone,
+          username: fromUser.username || null,
+          firstName: fromUser.first_name || '',
+          lastName: fromUser.last_name || '',
+        })
+      }
+
+      const remainingMinutes = Math.max(1, Math.ceil((record.expires_at - Date.now()) / 60000))
+      const replyText = buildLoyaltyTelegramOtpMessage({
         phone: record.phone,
-        username: fromUser.username || null,
-        firstName: fromUser.first_name || '',
-        lastName: fromUser.last_name || '',
+        fullName: record.full_name || '',
+        code: record.raw_code_temp,
+        purpose: record.purpose || 'enrollment',
+        ttlMinutes: remainingMinutes,
       })
 
-      const replyText =
-        `✨ <b>QuanNguyenS — XÁC MINH SỐ ĐIỆN THOẠI HỘI VIÊN</b> ✨\n\n` +
-        `Kính chào Quý khách! Mã xác thực đăng ký ưu đãi hội viên cho số <b>${maskPhone(record.phone)}</b> là:\n\n` +
-        `👉 <code>${record.raw_code_temp}</code> 👈\n\n` +
-        `<i>(Chạm vào dãy số trên để sao chép nhanh)</i>\n\n` +
-        `⏳ Mã có hiệu lực trong <b>5 phút</b>.\n` +
-        `Quý khách vui lòng quay lại website điền mã xác minh để chứng minh số điện thoại chính chủ và kích hoạt đặc quyền hội viên nhé!`
-
-      await sendTelegramDirectMessage({
+      const sendRes = await sendTelegramDirectMessage({
         chatId,
         text: replyText,
       })
+
+      if (sendRes.ok) {
+        attachTelegramChatIdToVerification(record.id, chatId)
+      }
 
       return { ok: true, handled: 'otp_sent_via_deeplink', phone: record.phone }
     }
@@ -445,19 +519,24 @@ export async function handleTelegramWebhookUpdate(update) {
     const existingTgUser = getTelegramUserByTelegramId(chatId)
     if (existingTgUser?.phone) {
       const pendingOtp = getPendingOtpByPhone(existingTgUser.phone)
-      if (pendingOtp && pendingOtp.raw_code_temp) {
-        attachTelegramChatIdToVerification(pendingOtp.id, chatId)
+      if (pendingOtp && pendingOtp.raw_code_temp && !pendingOtp.telegram_chat_id) {
+        const remainingMinutes = Math.max(1, Math.ceil((pendingOtp.expires_at - Date.now()) / 60000))
+        const replyText = buildLoyaltyTelegramOtpMessage({
+          phone: existingTgUser.phone,
+          fullName: pendingOtp.full_name || '',
+          code: pendingOtp.raw_code_temp,
+          purpose: pendingOtp.purpose || 'enrollment',
+          ttlMinutes: remainingMinutes,
+        })
 
-        const replyText =
-          `✨ <b>QuanNguyenS — MÃ XÁC MINH SỐ ĐIỆN THOẠI HỘI VIÊN</b> ✨\n\n` +
-          `Mã xác thực đăng ký ưu đãi hội viên cho số <b>${maskPhone(existingTgUser.phone)}</b> là:\n\n` +
-          `👉 <code>${pendingOtp.raw_code_temp}</code> 👈\n\n` +
-          `⏳ Mã có hiệu lực trong <b>5 phút</b>. Vui lòng nhập mã này vào trang web để kích hoạt đặc quyền!`
-
-        await sendTelegramDirectMessage({
+        const sendRes = await sendTelegramDirectMessage({
           chatId,
           text: replyText,
         })
+
+        if (sendRes.ok) {
+          attachTelegramChatIdToVerification(pendingOtp.id, chatId)
+        }
 
         return { ok: true, handled: 'otp_sent_to_known_user', phone: existingTgUser.phone }
       }
@@ -517,19 +596,24 @@ export async function handleTelegramWebhookUpdate(update) {
     })
 
     const pendingOtp = getPendingOtpByPhone(cleanPhone)
-    if (pendingOtp && pendingOtp.raw_code_temp) {
-      attachTelegramChatIdToVerification(pendingOtp.id, chatId)
+    if (pendingOtp && pendingOtp.raw_code_temp && !pendingOtp.telegram_chat_id) {
+      const remainingMinutes = Math.max(1, Math.ceil((pendingOtp.expires_at - Date.now()) / 60000))
+      const replyText = buildLoyaltyTelegramOtpMessage({
+        phone: cleanPhone,
+        fullName: pendingOtp.full_name || '',
+        code: pendingOtp.raw_code_temp,
+        purpose: pendingOtp.purpose || 'enrollment',
+        ttlMinutes: remainingMinutes,
+      })
 
-      const replyText =
-        `🎉 <b>XÁC NHẬN SỐ ĐIỆN THOẠI CHÍNH CHỦ THÀNH CÔNG!</b>\n\n` +
-        `Mã xác minh ưu đãi hội viên của số <b>${maskPhone(cleanPhone)}</b> là:\n\n` +
-        `👉 <code>${pendingOtp.raw_code_temp}</code> 👈\n\n` +
-        `⏳ Mã có hiệu lực trong <b>5 phút</b>. Vui lòng quay lại website điền mã để hoàn tất!`
-
-      await sendTelegramDirectMessage({
+      const sendRes = await sendTelegramDirectMessage({
         chatId,
         text: replyText,
       })
+
+      if (sendRes.ok) {
+        attachTelegramChatIdToVerification(pendingOtp.id, chatId)
+      }
 
       return { ok: true, handled: 'contact_verified_and_otp_sent', phone: cleanPhone }
     }

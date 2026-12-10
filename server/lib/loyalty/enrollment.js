@@ -9,13 +9,8 @@ import {
   maskPhone,
   createAlert,
   createLoyaltySession,
-  getTelegramUserByPhone,
 } from './loyaltyDb.js'
-import {
-  sendTelegramDirectMessage,
-  sendTelegramOwnerNotification,
-  escapeTelegramHtml,
-} from './otpProviders/telegramProvider.js'
+import { getMemberPointsBalance } from './ledger.js'
 import { verifyLoyaltyOtp } from './phoneVerifier.js'
 import { normalizeVietnamesePhone, isValidVietnamesePhone } from '../smsService.js'
 import { generateSessionToken, hashSessionToken, hashClientMetadata } from '../authCrypto.js'
@@ -151,16 +146,6 @@ export async function enrollLoyaltyMember({
         userAgent,
       })
 
-      // Thông báo cho chủ shop qua Telegram
-      sendTelegramOwnerNotification({
-        text:
-          `👑 <b>[HỘI VIÊN KẾT NỐI LẠI]</b>\n` +
-          `Khách hàng: <b>${escapeTelegramHtml(existingMember.full_name || cleanName || 'Hội viên')}</b>\n` +
-          `Số điện thoại: <b>${escapeTelegramHtml(maskPhone(cleanPhone))}</b>\n` +
-          `Hạng: <b>${escapeTelegramHtml(existingMember.tier || 'MEMBER')}</b>\n` +
-          `Đã xác minh số điện thoại chính chủ qua Telegram và kết nối tài khoản thành công!`,
-      }).catch(() => {})
-
       return {
         success: true,
         alreadyMember: true,
@@ -168,8 +153,10 @@ export async function enrollLoyaltyMember({
           id: existingMember.id,
           phone: existingMember.phone,
           fullName: existingMember.full_name,
+          full_name: existingMember.full_name,
           tier: existingMember.tier,
           tierChangedAt: existingMember.tier_changed_at,
+          pointsBalance: getMemberPointsBalance(existingMember.id),
         },
         sessionToken,
         message: 'Chào mừng Quý khách quay trở lại với chương trình Hội viên QuanNguyenS!',
@@ -230,39 +217,17 @@ export async function enrollLoyaltyMember({
     userAgent,
   })
 
-  // 6. Gửi tin nhắn Telegram chúc mừng cho khách hàng và chủ shop
-  try {
-    const tgUser = getTelegramUserByPhone(cleanPhone)
-    if (tgUser?.telegram_id) {
-      sendTelegramDirectMessage({
-        chatId: tgUser.telegram_id,
-        text: `🎉 <b>CHÚC MỪNG QUÝ KHÁCH ĐÃ TRỞ THÀNH HỘI VIÊN THÂN THIẾT!</b>\n\n` +
-          `✨ Đặc quyền của Quý khách đã có hiệu lực ngay lập tức trên website QuanNguyenS:\n` +
-          `• Chiết khấu đặc quyền theo hạng hội viên\n` +
-          `• Tích lũy 1 điểm cho mỗi 100.000đ chi tiêu\n` +
-          `• Tặng Voucher sinh nhật 50.000đ độc quyền\n\n` +
-          `Quý khách có thể mua sắm ngay tại https://www.quannguyens.com để tận hưởng ưu đãi!`,
-      }).catch(() => {})
-    }
-
-    sendTelegramOwnerNotification({
-      text:
-        `👑 <b>[HỘI VIÊN MỚI GIA NHẬP]</b>\n` +
-        `Khách hàng: <b>${escapeTelegramHtml(newMember.full_name || 'Khách vãng lai')}</b>\n` +
-        `Số điện thoại: <b>${escapeTelegramHtml(maskPhone(cleanPhone))}</b>\n` +
-        `Hạng: <b>${escapeTelegramHtml(newMember.tier || 'MEMBER')}</b>\n` +
-        `Đã hoàn tất xác thực số điện thoại chính chủ qua Telegram!`,
-    }).catch(() => {})
-  } catch {}
-
   return {
     success: true,
+    isNewMember: true,
     member: {
       id: newMember.id,
       phone: newMember.phone,
       fullName: newMember.full_name,
+      full_name: newMember.full_name,
       tier: newMember.tier,
       tierChangedAt: newMember.tier_changed_at,
+      pointsBalance: 0,
     },
     sessionToken,
     message: 'Chúc mừng bạn đã trở thành Hội viên Thân Thiết của QuanNguyenS!',
@@ -313,12 +278,17 @@ export async function authenticateMemberByOtp({ phone, otpCode, ip = '', userAge
 
   return {
     success: true,
+    alreadyMember: true,
     member: {
       id: member.id,
       phone: member.phone,
       fullName: member.full_name,
+      full_name: member.full_name,
       tier: member.tier,
+      tierChangedAt: member.tier_changed_at,
+      pointsBalance: getMemberPointsBalance(member.id),
     },
     sessionToken,
+    message: 'Xác thực đăng nhập Hội viên thành công!',
   }
 }

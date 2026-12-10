@@ -19,7 +19,6 @@ import {
   Check,
   Bell,
   AlertCircle,
-  Loader2,
   Lock,
   Crown,
   Eye,
@@ -29,6 +28,7 @@ import Header from '../components/layout/Header'
 import Section12Footer from '../components/sections/Section12Footer'
 import CartDrawer from '../components/cart/CartDrawer'
 import { Toast } from '../components/ui/Toast'
+import PageLoader from '../components/ui/PageLoader'
 import { apiPost, setAccessToken, clearAccessToken } from '../lib/apiClient'
 import { clearLocalOrders, fetchAndSyncCustomerOrders, getVisibleCustomerOrdersSync } from '../lib/orderSync'
 import { decodeGoogleJwt, disableGoogleAutoSelect } from '../lib/googleAuth'
@@ -612,12 +612,7 @@ export default function AccountPage() {
         </div>
 
         {loading ? (
-          <div className="py-24 text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-[#631521] mx-auto mb-3" />
-            <p className="text-xs text-[#8C7E74] uppercase tracking-wider font-medium">
-              Đang xác thực phiên làm việc...
-            </p>
-          </div>
+          <PageLoader fullScreen={false} message="Đang xác thực phiên làm việc..." />
         ) : !user ? (
           /* ─────────────────────────────────────────────────────────── */
           /* CHƯA ĐĂNG NHẬP: GIAO DIỆN CLUB ĐĂNG NHẬP & QUYỀN LỢI        */

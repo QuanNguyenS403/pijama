@@ -5,12 +5,14 @@ import express from 'express'
 import {
   initLoyaltySchema,
   getLoyaltyDb,
+  createMember,
   getPendingOtpByVerificationId,
   getPendingOtpByPhone,
   saveTelegramUser,
   getTelegramUserByPhone,
   attachTelegramChatIdToVerification,
 } from '../server/lib/loyalty/loyaltyDb.js'
+import { enrollLoyaltyMember, authenticateMemberByOtp } from '../server/lib/loyalty/enrollment.js'
 import {
   isTelegramConfigured,
   getTelegramBotUsername,
@@ -474,5 +476,163 @@ describe('Hệ Thống Xác Thực Ưu Đãi Hội Viên Qua Telegram (Telegram 
     assert.equal(parsed.success, true)
     assert.equal(parsed.liveTelegram.bot.username, 'QuanNguyenSbot')
     assert.equal(parsed.diagnostics.botToken.valid, true)
+  })
+
+  it('13. Tách riêng SĐT đã đăng ký (login): chỉ gửi ĐÚNG 01 tin nhắn Telegram mã xác nhận, không gửi bản sao chủ shop hay tin sau xác thực', async () => {
+    const suffix = String(Date.now()).slice(-7)
+    const regPhone = `091${suffix}`
+    const memberChatId = '777888999'
+
+    createMember({
+      phone: regPhone,
+      fullName: 'Nguyễn Quân Chính Chủ',
+      tier: 'SILVER',
+    })
+    saveTelegramUser({
+      telegramId: memberChatId,
+      phone: regPhone,
+      firstName: 'Quan',
+    })
+
+    // 1. Gọi nhầm purpose=enrollment phải bị từ chối rõ ràng và gửi 0 tin nhắn Telegram
+    const wrongEnrollRes = await sendLoyaltyOtp({
+      phone: regPhone,
+      fullName: 'Tên Lạ Ghi Đè',
+      purpose: 'enrollment',
+    })
+    assert.equal(wrongEnrollRes.success, false)
+    assert.equal(wrongEnrollRes.errorCode, 'ALREADY_MEMBER')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 0)
+
+    // 2. Gọi đúng purpose=login (kể cả client gửi fullName khác -> vẫn phải lấy tên thật trong hồ sơ hội viên)
+    const loginSendRes = await sendLoyaltyOtp({
+      phone: regPhone,
+      fullName: 'Tên Lạ Không Hợp Lệ',
+      purpose: 'login',
+    })
+    assert.equal(loginSendRes.success, true)
+    assert.equal(loginSendRes.purpose, 'login')
+    assert.equal(loginSendRes.isRegisteredMember, true)
+    assert.equal(loginSendRes.deliveredDirectly, true)
+    assert.equal(loginSendRes.telegramUrl, 'https://t.me/QuanNguyenSbot', 'Khi đã gửi trực tiếp không gắn ?start=otp_ để tránh gửi lặp')
+
+    const sentMessages = telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage'))
+    assert.equal(sentMessages.length, 1, 'Phải gửi ĐÚNG 01 tin nhắn Telegram duy nhất (không gửi thêm về TELEGRAM_OWNER_CHAT_ID)')
+    assert.equal(String(sentMessages[0].body.chat_id), memberChatId)
+    assert.match(sentMessages[0].body.text, /MÃ XÁC NHẬN HỘI VIÊN \(ĐÃ ĐĂNG KÝ\)/)
+    assert.match(sentMessages[0].body.text, /Nguyễn Quân Chính Chủ/)
+    assert.doesNotMatch(sentMessages[0].body.text, /Tên Lạ Không Hợp Lệ/)
+    assert.match(sentMessages[0].body.text, new RegExp(regPhone))
+
+    // 3. Nếu /start otp_<verificationId> kích hoạt lại từ cùng chat_id -> KHÔNG gửi lặp tin thứ 2
+    const dupStartRes = await handleTelegramWebhookUpdate({
+      update_id: 41001,
+      message: {
+        chat: { id: Number(memberChatId) },
+        from: { id: Number(memberChatId), first_name: 'Quan' },
+        text: `/start otp_${loginSendRes.verificationId}`,
+      },
+    })
+    assert.equal(dupStartRes.handled, 'otp_already_delivered')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 1)
+
+    // 4. Khách điền mã và xác thực đăng nhập -> KHÔNG gửi thêm tin nhắn Telegram nào nữa
+    const pending = getPendingOtpByVerificationId(loginSendRes.verificationId)
+    const authRes = await authenticateMemberByOtp({
+      phone: regPhone,
+      otpCode: pending.raw_code_temp,
+    })
+    assert.equal(authRes.success, true)
+    assert.equal(authRes.member.fullName, 'Nguyễn Quân Chính Chủ')
+    assert.equal(authRes.member.tier, 'SILVER')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 1, 'Sau khi xác thực KHÔNG được gửi thêm tin Telegram')
+  })
+
+  it('14. Tách riêng SĐT chưa đăng ký (enrollment): chỉ gửi ĐÚNG 01 tin nhắn Telegram mã xác nhận, không rò rỉ về owner, không ghi đè liên kết hội viên cũ', async () => {
+    const suffix = String((Date.now() + 1234) % 10000000).padStart(7, '0')
+    const newPhone = `093${suffix}`
+    const existingMemberPhone = `094${suffix}`
+    const existingMemberChatId = '666555444'
+
+    createMember({
+      phone: existingMemberPhone,
+      fullName: 'Hội Viên Đã Có',
+      tier: 'MEMBER',
+    })
+    saveTelegramUser({
+      telegramId: existingMemberChatId,
+      phone: existingMemberPhone,
+      firstName: 'Existing',
+    })
+
+    // 1. Gọi nhầm purpose=login cho SĐT chưa đăng ký -> từ chối rõ MEMBER_NOT_FOUND, 0 tin Telegram
+    const wrongLoginRes = await sendLoyaltyOtp({
+      phone: newPhone,
+      purpose: 'login',
+    })
+    assert.equal(wrongLoginRes.success, false)
+    assert.equal(wrongLoginRes.errorCode, 'MEMBER_NOT_FOUND')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 0)
+
+    // 2. Gọi đúng purpose=enrollment cho SĐT chưa đăng ký (chưa liên kết Telegram) -> 0 tin nhắn lúc tạo OTP (không spam owner)
+    const enrollSendRes = await sendLoyaltyOtp({
+      phone: newPhone,
+      fullName: 'Khách Mới Tinh',
+      purpose: 'enrollment',
+    })
+    assert.equal(enrollSendRes.success, true)
+    assert.equal(enrollSendRes.purpose, 'enrollment')
+    assert.equal(enrollSendRes.isRegisteredMember, false)
+    assert.equal(enrollSendRes.deliveredDirectly, false)
+    assert.match(enrollSendRes.telegramUrl, new RegExp(`start=otp_${enrollSendRes.verificationId}`))
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 0, 'Chưa bấm Start thì chưa gửi tin và tuyệt đối không gửi bản sao về owner')
+
+    // 3. Mở deep-link từ chat_id đang gắn với hội viên cũ -> gửi ĐÚNG 01 tin nhắn đăng ký mới và KHÔNG ghi đè liên kết của hội viên cũ
+    const start1 = await handleTelegramWebhookUpdate({
+      update_id: 42001,
+      message: {
+        chat: { id: Number(existingMemberChatId) },
+        from: { id: Number(existingMemberChatId), first_name: 'Existing' },
+        text: `/start otp_${enrollSendRes.verificationId}`,
+      },
+    })
+    assert.equal(start1.handled, 'otp_sent_via_deeplink')
+
+    const msgsAfterStart1 = telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage'))
+    assert.equal(msgsAfterStart1.length, 1, 'Chỉ gửi ĐÚNG 01 tin nhắn Telegram mã xác nhận đăng ký mới')
+    assert.match(msgsAfterStart1[0].body.text, /MÃ XÁC NHẬN ĐĂNG KÝ HỘI VIÊN MỚI/)
+    assert.match(msgsAfterStart1[0].body.text, /Khách Mới Tinh/)
+    assert.match(msgsAfterStart1[0].body.text, new RegExp(newPhone))
+
+    // Kiểm tra liên kết của hội viên cũ vẫn nguyên vẹn
+    const keptLink = getTelegramUserByPhone(existingMemberPhone)
+    assert.ok(keptLink)
+    assert.equal(keptLink.telegram_id, existingMemberChatId)
+
+    // 4. Bấm /start lặp lần 2 trên cùng chat_id -> KHÔNG gửi trùng
+    const start2 = await handleTelegramWebhookUpdate({
+      update_id: 42002,
+      message: {
+        chat: { id: Number(existingMemberChatId) },
+        from: { id: Number(existingMemberChatId), first_name: 'Existing' },
+        text: `/start otp_${enrollSendRes.verificationId}`,
+      },
+    })
+    assert.equal(start2.handled, 'otp_already_delivered')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 1)
+
+    // 5. Khách điền mã xác thực đăng ký -> KHÔNG gửi thêm tin nhắn chúc mừng hay thông báo chủ shop
+    const pending = getPendingOtpByVerificationId(enrollSendRes.verificationId)
+    const enrollRes = await enrollLoyaltyMember({
+      fullName: 'Khách Mới Tinh',
+      phone: newPhone,
+      otpCode: pending.raw_code_temp,
+      consentToTerms: true,
+      ageConsent: true,
+    })
+    assert.equal(enrollRes.success, true)
+    assert.equal(enrollRes.isNewMember, true)
+    assert.equal(enrollRes.member.fullName, 'Khách Mới Tinh')
+    assert.equal(telegramApiCalls.filter((c) => c.url.endsWith('/sendMessage')).length, 1, 'Sau khi hoàn tất đăng ký KHÔNG gửi thêm tin nhắn Telegram nào khác')
   })
 })

@@ -116,7 +116,7 @@ export default function LoyaltyCheckoutPerks({
               }}
               className="font-medium text-[#8C7E74] hover:text-[#631521] underline cursor-pointer"
             >
-              Đã là hội viên?
+              SĐT đã đăng ký? Đăng nhập
             </button>
             <button
               type="button"
@@ -126,7 +126,7 @@ export default function LoyaltyCheckoutPerks({
               }}
               className="font-semibold text-[#631521] hover:underline cursor-pointer"
             >
-              Đăng ký hội viên (SĐT + OTP)
+              SĐT chưa đăng ký? Đăng ký
             </button>
           </div>
         )}

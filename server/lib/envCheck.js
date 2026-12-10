@@ -104,6 +104,11 @@ export function loadEnvironment(rootDir = process.cwd(), options = {}) {
   if (!process.env.SEPAY_WEBHOOK_API_KEY && !process.env.PAYMENT_WEBHOOK_SECRET) {
     process.env.PAYMENT_WEBHOOK_SECRET = crypto.randomBytes(32).toString('hex')
   }
+
+  // Ở môi trường local không đặt NODE_ENV trong .env (để Vite build chuẩn production), mặc định backend là development
+  if (!String(process.env.NODE_ENV || '').trim() && !isRenderEnvironment(process.env)) {
+    process.env.NODE_ENV = 'development'
+  }
 }
 
 
@@ -132,6 +137,9 @@ export function validateEnvironment(env = process.env) {
 
   // Tạo bản sao env an toàn để tự động suy diễn trên Render nếu cần (không làm bẩn process.env thật khi test)
   const effectiveEnv = { ...env }
+  if (!String(effectiveEnv.NODE_ENV || '').trim() && !isRenderEnvironment(effectiveEnv)) {
+    effectiveEnv.NODE_ENV = 'development'
+  }
   if (effectiveEnv.RENDER_EXTERNAL_URL) {
     const cleanRenderUrl = String(effectiveEnv.RENDER_EXTERNAL_URL).trim().replace(/\/+$/, '')
     effectiveEnv.RENDER_EXTERNAL_URL = cleanRenderUrl

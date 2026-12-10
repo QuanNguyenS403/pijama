@@ -329,19 +329,29 @@ export function saveTelegramUser({ telegramId, phone, username = null, firstName
   const cleanPhone = normalizeVietnamesePhone(phone)
   const db = getLoyaltyDb()
   const now = Date.now()
-  db.prepare(`
-    INSERT INTO loyalty_telegram_users (telegram_id, phone, username, first_name, last_name, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(telegram_id) DO UPDATE SET
-      phone = excluded.phone,
-      username = excluded.username,
-      first_name = excluded.first_name,
-      last_name = excluded.last_name,
-      updated_at = excluded.updated_at
-  `).run(String(telegramId), cleanPhone, username, firstName, lastName, now, now)
+  const cleanTelegramId = String(telegramId)
+
+  const upsertTx = db.transaction(() => {
+    // Tránh lỗi UNIQUE constraint trên cột phone khi cùng SĐT được liên kết lại từ telegram_id khác
+    db.prepare('DELETE FROM loyalty_telegram_users WHERE phone = ? AND telegram_id != ?').run(
+      cleanPhone,
+      cleanTelegramId
+    )
+    db.prepare(`
+      INSERT INTO loyalty_telegram_users (telegram_id, phone, username, first_name, last_name, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(telegram_id) DO UPDATE SET
+        phone = excluded.phone,
+        username = excluded.username,
+        first_name = excluded.first_name,
+        last_name = excluded.last_name,
+        updated_at = excluded.updated_at
+    `).run(cleanTelegramId, cleanPhone, username, firstName, lastName, now, now)
+  })
+  upsertTx()
 
   try {
-    const saved = db.prepare('SELECT * FROM loyalty_telegram_users WHERE telegram_id = ?').get(String(telegramId))
+    const saved = db.prepare('SELECT * FROM loyalty_telegram_users WHERE telegram_id = ?').get(cleanTelegramId)
     if (saved) {
       mirrorExtendedRow({
         table: 'loyalty_telegram_users',
@@ -360,7 +370,7 @@ export function saveTelegramUser({ telegramId, phone, username = null, firstName
     }
   } catch (_) {}
 
-  return { telegramId: String(telegramId), phone: cleanPhone }
+  return { telegramId: cleanTelegramId, phone: cleanPhone }
 }
 
 export function getTelegramUserByPhone(phone) {
