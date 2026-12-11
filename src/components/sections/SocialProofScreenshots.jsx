@@ -1,24 +1,20 @@
 import { ThumbsUp, Heart } from 'lucide-react'
 
-// ─── Dữ liệu bình luận Facebook thực tế (Kèm thread phản hồi chuẩn ảnh mẫu) ───
+// ─── Dữ liệu bình luận Facebook (Kèm thread phản hồi & avatar vô danh) ───
 const facebookThreads = [
   {
     id: 1,
     main: {
       name: 'Mai Thương',
-      avatar: 'MT',
-      avatarBg: '#B45309',
       time: '6 ngày',
-      text: 'Trước toàn tốn tiền triệu mua mấy bộ đồ ngủ lụa phi bóng trên mạng, mặc bí bách khó chịu mà giặt 2 lần là xù mép. Từ ngày chuyển sang sleepwear lụa của QuanNguyenS mới thấy chân ái. Vải lụa tự nhiên chạm vào da mát lịm, nhẹ tênh như không mặc gì. Chồng mình bình thường ít để ý mà nay cũng khen nhìn sang hẳn người ra.',
+      text: 'Trước toàn tốn tiền triệu mua mấy bộ phi bóng trên mạng, mặc bí rì mà giặt 2 bữa là xù mép chán lun. Từ hồi đổi qua sleepwear của QuanNguyenS mới thấy chân ái á mn, vải mát lịm nhẹ tênh như ko mặc gì. Ck tui bt ít để ý đồ đạc mà nay còn khen nhìn sang hẳn ra',
       likes: 354,
       reactions: ['care', 'haha', 'like'],
     },
     reply: {
       name: 'Hà Trang',
-      avatar: 'HT',
-      avatarBg: '#631521',
       time: '3 ngày',
-      text: 'Chuẩn luôn chị ơi! Em cũng vừa chốt bộ thứ 3 Blanca Set màu Trắng tinh khôi. Vải mềm rủ tự nhiên giặt máy không lo nhăn xù, mặc đi dạo xuống sảnh chung cư vừa tiện vừa lịch sự.',
+      text: 'Chuẩn lun c ơi, e cũng vừa chốt bộ thứ 3 Blanca Set trắng tinh khôi nè. Vải rủ tự nhiên giặt máy cx ko lo nhăn xù, mặc xuống sảnh chung cư lấy đồ ship vừa tiện vừa lịch sự xỉu',
       likes: 128,
       reactions: ['love'],
     },
@@ -27,17 +23,13 @@ const facebookThreads = [
     id: 2,
     main: {
       name: 'Nguyễn Linh',
-      avatar: 'NL',
-      avatarBg: '#C5A059',
       time: '2 ngày',
-      text: 'Thấy bài viết trên page nhiều review khen nên đặt thử 1 bộ FELIZ SET màu đỏ. Mặc ngủ một giấc dậy không muốn cởi ra luôn vì quá mềm êm 😭 Không hề bị tích điện hay dính dính vào da. Lần này mình order thêm 2 bộ nữa cho mẹ và chị gái làm quà.',
+      text: 'Thấy bài trên page nhiều rv khen quá nên đặt thử 1 bộ FELIZ SET đỏ xem sao. Mặc ngủ 1 giấc dậy ko muốn cởi ra lun vì quá êm 😭 ko bị tích điện hay dính da chút nào á mn, đợt này tui ord thêm 2 bộ nữa tặng mẹ vs chị gái nè',
       likes: 247,
       reactions: ['love', 'like'],
     },
     reply: {
       name: 'QuanNguyenS · Tác giả',
-      avatar: 'QN',
-      avatarBg: '#631521',
       isAuthor: true,
       time: '1 ngày',
       text: 'Dạ QuanNguyenS cảm ơn chị Linh rất nhiều ạ! Món quà tặng mẹ và chị gái sẽ được shop đóng hộp nơ lụa cao cấp kèm thiệp viết tay chỉn chu chị nha ❤️',
@@ -49,19 +41,15 @@ const facebookThreads = [
     id: 3,
     main: {
       name: 'Vũ Phương Thảo',
-      avatar: 'PT',
-      avatarBg: '#0F7443',
       time: '5 ngày',
-      text: 'Review thật tâm dưới bài viết cho các chị em đang phân vân: Mình cao 1m60 nặng 50kg mặc size S vừa chuẩn form. Vải lụa mềm mướt chạm vào mát rượi, cho túi giặt máy giặt xong phơi lên vẫn phẳng phiu. Bật điều hòa ngủ một mạch tới sáng, 10/10 điểm!',
+      text: 'Rv thật tâm cho mấy b đang phân vân nè, tui 1m60 nặng 50kg mặc size S vừa khít form lun. Vải lụa mềm mướt sờ mát tay dã man, bỏ túi giặt quay máy xong phơi lên vẫn phẳng phiu, bật đh ngủ 1 mạch tới sáng 10đ ko có nhưng',
       likes: 312,
       reactions: ['care', 'like'],
     },
     reply: {
       name: 'Trần Thu Hương',
-      avatar: 'TH',
-      avatarBg: '#7C3AED',
       time: '4 ngày',
-      text: 'Cùng size với bạn nè, form quần áo mặc thoải mái mà không bị thùng thình. Đường may giấu chỉ tinh tế cực kỳ, đáng đồng tiền bát gạo!',
+      text: 'Ủa cùng số đo với b lun nè, form quần áo mặc rộng rãi thoải mái chứ ko bị thùng thình đâu. Đường may bên trong gọn gàng lắm, đáng tiền nha',
       likes: 89,
       reactions: ['like'],
     },
@@ -70,19 +58,15 @@ const facebookThreads = [
     id: 4,
     main: {
       name: 'Bảo Ngọc',
-      avatar: 'BN',
-      avatarBg: '#1877F2',
       time: '1 tuần',
-      text: 'Mua làm quà sinh nhật tặng mẹ, mẹ khó tính mà cũng tấm tắc khen. Vải tự nhiên thoáng khí không cộm ngứa da nhạy cảm. Thấy bài viết trên page nên vào để lại feedback cảm ơn shop và đội ngũ tư vấn size rất có tâm.',
+      text: 'Đợt r mua tặng sn mẹ, mẹ tui khó tính mà cũng gật gù khen nức nở. Vải tự nhiên thoáng khí ko bị cộm ngứa da nhạy cảm đâu mn, thấy bài trên page nên ghé cmt cảm ơn shop vs bạn tư vấn size siêu có tâm',
       likes: 228,
       reactions: ['love', 'care'],
     },
     reply: {
       name: 'Đỗ Quỳnh Anh',
-      avatar: 'QA',
-      avatarBg: '#A16207',
       time: '5 ngày',
-      text: 'Công nhận khâu đóng gói quà của shop xịn xò như đồ hiệu quốc tế chị nhỉ, mở hộp ra thơm phức luôn!',
+      text: 'Công nhận đóng hộp quà của shop xịn xỉu lun á c, mở nắp ra thơm tho gọn gàng như đồ hiệu',
       likes: 64,
       reactions: ['love'],
     },
@@ -91,17 +75,13 @@ const facebookThreads = [
     id: 5,
     main: {
       name: 'Lê Thanh Hằng',
-      avatar: 'LH',
-      avatarBg: '#2563EB',
       time: '4 ngày',
-      text: 'Đúng kiểu "từ nhà ra phố" luôn ạ! Thiết kế cổ áo với viền phối màu sang chảnh, sáng dậy tiếp khách tới nhà chơi hay chạy vội xuống sảnh chung cư nhận bưu phẩm vẫn tự tin tuyệt đối. Chất lụa mát rượi mê mẩn.',
+      text: 'Đúng kiểu từ nhà ra phố lun á mn 😂 cổ áo viền phối màu nhìn có gu phết, sáng dậy tiếp khách tới chơi hay chạy xuống sảnh nhận đồ ship vẫn tự tin nha. Vải mát rượi mặc ghiền lun',
       likes: 195,
       reactions: ['like', 'care'],
     },
     reply: {
       name: 'QuanNguyenS · Tác giả',
-      avatar: 'QN',
-      avatarBg: '#631521',
       isAuthor: true,
       time: '3 ngày',
       text: 'Dạ đó chính là tinh thần Style To Be Lived In mà QuanNguyenS hướng tới — vừa thư thái thoải mái tại nhà, vừa thanh lịch chỉn chu khi bước ra phố ạ ✨',
@@ -113,19 +93,15 @@ const facebookThreads = [
     id: 6,
     main: {
       name: 'Hoàng Bích Thủy',
-      avatar: 'BT',
-      avatarBg: '#D97706',
       time: '3 ngày',
-      text: 'Lướt thấy bài đăng trên Facebook, ban đầu hơi e ngại vì giá cao hơn hàng chợ. Nhưng nhận hàng về sờ vào chất vải mới thấy cực kỳ xứng đáng. Sợi dệt tự nhiên thoáng mát, mặc cả ngày không bí bách. Đã rủ nguyên nhóm bạn cùng đặt.',
+      text: 'Lướt fb thấy bài này ban đầu hơi lấn cấn giá cao hơn hàng chợ. Nma nhận đồ về sờ chất vải mới thấy xứng đáng thực sự, sợi dệt tự nhiên thoáng mát mặc cả ngày ko bí bách xíu nào. Tui rủ nguyên hội bạn chốt chung r đó',
       likes: 286,
       reactions: ['love', 'haha'],
     },
     reply: {
       name: 'Nguyễn Minh Thư',
-      avatar: 'MT',
-      avatarBg: '#059669',
       time: '2 ngày',
-      text: 'Nhóm mình 4 đứa rủ nhau mua chung mặc chụp ảnh concept sleepwear party cưng xỉu luôn bạn ơi 😂 Chất lụa lên hình bóng mờ xịn đét!',
+      text: 'Hội tui 4 đứa cũng rủ nhau mua chung mặc chụp concept sleepwear party cưng xỉu lun b ơi 😂 chất vải lên hình bóng mờ sang đét',
       likes: 93,
       reactions: ['care'],
     },
@@ -180,6 +156,25 @@ function FacebookReactions({ typeList, count }) {
   )
 }
 
+// Avatar vô danh mặc định giống Facebook
+function FacebookDefaultAvatar({ sizeClass = 'w-9 h-9 sm:w-10 sm:h-10', zClass = '' }) {
+  return (
+    <div
+      className={`${sizeClass} rounded-full overflow-hidden bg-[#BEC3C9] flex items-center justify-center shrink-0 shadow-xs ring-1 ring-black/5 ${zClass}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 36 36" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" fill="#BEC3C9" />
+        <circle cx="18" cy="13.5" r="6" fill="#FFFFFF" />
+        <path
+          d="M5.5 36C6.4 27.8 11.4 23 18 23C24.6 23 29.6 27.8 30.5 36H5.5Z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    </div>
+  )
+}
+
 // ─── Card thiết kế chuẩn 1:1 theo ảnh chụp màn hình comment Facebook ──────────
 function FacebookCommentScreenshotCard({ item }) {
   const { main, reply } = item
@@ -189,13 +184,8 @@ function FacebookCommentScreenshotCard({ item }) {
       <div>
         {/* ─── BÌNH LUẬN CHÍNH (Main Comment) ─── */}
         <div className="relative flex items-start gap-2.5">
-          {/* Avatar chính */}
-          <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-bold shrink-0 shadow-xs ring-1 ring-black/5"
-            style={{ background: main.avatarBg }}
-          >
-            {main.avatar}
-          </div>
+          {/* Avatar chính (vô danh mặc định Facebook) */}
+          <FacebookDefaultAvatar sizeClass="w-9 h-9 sm:w-10 sm:h-10" />
 
           {/* Đường line kết nối xuống avatar phản hồi (Chuẩn thread Facebook) */}
           <div className="absolute left-[17px] sm:left-[19px] top-10 sm:top-11 bottom-[-16px] w-[2px] bg-[#CCD0D5]" />
@@ -230,14 +220,17 @@ function FacebookCommentScreenshotCard({ item }) {
             <div className="absolute -left-[9px] sm:-left-[10px] top-0 w-3 sm:w-3.5 h-[18px] border-l-2 border-b-2 border-[#CCD0D5] rounded-bl-lg" />
 
             {/* Avatar phản hồi */}
-            <div
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white text-[10px] sm:text-xs font-bold shrink-0 shadow-xs ring-1 ring-black/5 z-10 ${
-                reply.isAuthor ? 'ring-2 ring-[#631521]' : ''
-              }`}
-              style={{ background: reply.avatarBg }}
-            >
-              {reply.avatar}
-            </div>
+            {reply.isAuthor ? (
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden shrink-0 shadow-xs ring-2 ring-[#631521] z-10 bg-[#631521]">
+                <img
+                  src="/images/logo.jpg"
+                  alt="QuanNguyenS"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <FacebookDefaultAvatar sizeClass="w-7 h-7 sm:w-8 sm:h-8" zClass="z-10" />
+            )}
 
             {/* Khung bong bóng phản hồi */}
             <div className="flex-1 min-w-0">
