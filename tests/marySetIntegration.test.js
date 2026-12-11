@@ -35,10 +35,10 @@ describe('MARY SET: Catalog, Pre-Order, Size Guide, Pricing, Stock, Reviews & Ch
     assert.equal(mary.name, 'MARY SET')
     assert.equal(mary.price, 698000)
 
-    // Danh sách sản phẩm sắp xếp tăng dần theo giá (498k -> 698k -> 698k -> 989k)
+    // Danh sách sản phẩm sắp xếp tăng dần theo giá (498k -> 698k -> 698k -> 698k -> 698k -> 989k)
     assert.deepEqual(
       products.map((p) => p.slug),
-      ['galaxia-set', 'feliz-set', 'mary-set', 'blanca-set']
+      ['galaxia-set', 'feliz-set', 'mary-set', 'yellow-set', 'pink-set', 'blanca-set']
     )
     for (let i = 1; i < products.length; i++) {
       assert.ok(products[i - 1].price <= products[i].price, 'Sản phẩm phải được sắp xếp từ giá thấp đến cao')
@@ -196,7 +196,7 @@ describe('MARY SET: Catalog, Pre-Order, Size Guide, Pricing, Stock, Reviews & Ch
 
     assert.match(
       pdpSource,
-      /preserveAspectRatio=\{product\.slug === 'mary-set' \|\| product\.id === 'mary-set'\}/,
+      /preserveAspectRatio=\{.*mary-set.*\}/,
       'ProductDetailPage phải bật preserveAspectRatio riêng cho MARY SET'
     )
     assert.match(gallerySource, /preserveAspectRatio = false/, 'ProductImageGallery phải hỗ trợ prop preserveAspectRatio')

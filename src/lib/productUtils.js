@@ -13,6 +13,8 @@ export const LEGACY_PRODUCT_SLUG_REDIRECTS = {
   'hearth-set': 'blanca-set',
   'the-blanca-set': 'blanca-set',
   'the-mary-set': 'mary-set',
+  'the-yellow-set': 'yellow-set',
+  'the-pink-set': 'pink-set',
 }
 
 export const PREORDER_IDENTIFIERS = new Set([
@@ -22,6 +24,10 @@ export const PREORDER_IDENTIFIERS = new Set([
   'the-blanca-set',
   'mary-set',
   'the-mary-set',
+  'yellow-set',
+  'the-yellow-set',
+  'pink-set',
+  'the-pink-set',
 ])
 
 /**

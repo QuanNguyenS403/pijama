@@ -100,7 +100,7 @@ Họa tiết Caro Navy mang đậm năng lượng hành Thủy — biểu trưng
       'Kết hợp cùng là Galaxia Pants ống suông rộng , giúp kéo dài đôi chân và hoàn thiện một tổng thể phóng khoáng, thời thượng. Điểm đắt giá của GALAXIA SET còn nằm ở hoạ tiết caro mờ ảo trên nền vải xanh thẫm - một sự biến tấu vừa cổ điển vừa hiện đại, không quá nổi bật nhưng lại vô cùng hút mắt bởi hiệu ứng thị giác mờ nhẹ, mang lại cảm giác dễ chịu và tạo chiều sâu cho trang phục. Một thiết kế tối giản, đậm chất "chic" và không lỗi mốt, hứa hẹn sẽ là sự lựa chọn hoàn hảo cho những ai yêu thích phong cách tối giản mà vẫn " chất " của QuanNguyenS.',
     ],
     tags: ['Bán Chạy', 'Caro Navy', 'Cổ V', 'Chất Liệu Cao Cấp', 'Hành Thủy'],
-    relatedProducts: ['the-classic-set', 'the-evening-edit', 'mary-set'],
+    relatedProducts: ['the-classic-set', 'mary-set', 'yellow-set', 'pink-set', 'the-evening-edit'],
   },
   {
     id: "the-classic-set",
@@ -197,7 +197,7 @@ Gam màu Đỏ biểu trưng cho năng lượng Hỏa — biểu tượng của 
     ],
 
     tags: ["Mới Ra Mắt", "Classic", "Màu Đỏ", "European Style", "Hành Hỏa"],
-    relatedProducts: ["the-cafe-look", "the-evening-edit", "mary-set"],
+    relatedProducts: ["the-cafe-look", "mary-set", "yellow-set", "pink-set", "the-evening-edit"],
 
     // ─── IMAGE MAP — keyed by color.name ─────────────────────────────────────
     images: {
@@ -314,7 +314,7 @@ Phom áo suông vừa vặn cùng quần dài ống suông thoải mái (chuẩn
     ],
 
     tags: ['Đặt Trước', 'Xanh Matcha', 'Sọc Hồng Pastel', 'Lụa Satin', 'Hành Mộc'],
-    relatedProducts: ['the-classic-set', 'the-cafe-look', 'the-evening-edit'],
+    relatedProducts: ['the-classic-set', 'yellow-set', 'pink-set', 'the-cafe-look', 'the-evening-edit'],
 
     // ─── IMAGE MAP — 5 ảnh lookbook trưng bày ────────────────────────────────
     images: {
@@ -331,6 +331,244 @@ Phom áo suông vừa vặn cùng quần dài ống suông thoải mái (chuẩn
         '/images/mary-set-matcha-thumb-2.jpg',
         '/images/mary-set-matcha-thumb-3.jpg',
         '/images/mary-set-matcha-thumb-4.jpg',
+      ],
+    },
+  },
+  {
+    id: 'yellow-set',
+    slug: 'yellow-set',
+    name: 'YELLOW SET',
+    subtitle: 'Pijama Lụa Satin Hoa Nhí · Vàng Bơ Viền Hồng Đất',
+    collection: 'Thu Đông 2026',
+    badge: 'PHIÊN BẢN ĐẶT TRƯỚC',
+    preOrder: {
+      enabled: true,
+      leadTimeDays: [7, 10],
+      message: 'Hàng đặt trước — Giao hàng dự kiến trong 7-10 ngày làm việc',
+    },
+
+    description: 'Thiết kế pijama lụa satin tay dài quần dài mang sắc Vàng Bơ pastel dịu ngọt, điểm xuyết họa tiết hoa hồng nhí đỏ san hô và lá xanh rêu li ti tinh tế. Cổ bẻ chữ V bo tròn thanh thoát kết hợp hàng 5 cúc trắng ngà và đường viền lé hồng đất chạy dọc cổ áo, nẹp cúc, cổ tay đến gấu quần ống suông — mang năng lượng hành Thổ ấm áp, an lành và rạng rỡ nhẹ nhàng.',
+
+    longDescription: 'YELLOW SET là bản hòa ca dịu dàng giữa nét cổ điển châu Âu và vẻ thơ mộng hiện đại. Nền vải Vàng Bơ (Butter Yellow) thuộc hành Thổ mang sắc thái ấm áp như ánh nắng ban mai — biểu trưng cho sự bình yên, ổn định, nuôi dưỡng nguồn năng lượng tích cực và đặc biệt tôn da. Trên nền lụa satin ánh ngọc trai mềm rủ là những đóa hoa hồng nhí nở li ti đều đặn, được tiết chế tinh tế với thân áo trơn liền mạch không túi ngực để họa tiết trải dài mượt mà. Đường viền lé hồng đất mảnh mai chạy dọc ve cổ bo tròn, nẹp cài 5 cúc trắng ngà, bản cổ tay và gấu quần ống suông rộng rãi, giúp bạn luôn giữ được thần thái thanh lịch, nữ tính từ giấc ngủ sâu đến những buổi sáng thư giãn tại nhà. Tương sinh và hòa hợp lý tưởng cho người mệnh Thổ và Kim.',
+
+    detailedDescription: `YELLOW SET được QuanNguyenS chăm chút từ bảng màu, họa tiết hoa nhí cho đến từng đường viền lé thủ công chuẩn phong cách boutique châu Âu.
+
+Tông Vàng Bơ pastel pha chuẩn sắc độ dịu mắt giúp sáng da tự nhiên mà không hề kén tông da hay gây cảm giác chói. Họa tiết hoa hồng nhí (micro rosebud) với những bông hoa đỏ hồng nhỏ xinh xen lá xanh rêu được phân bổ thưa thoáng vừa phải trên thân áo tối giản không túi ngực, tạo hiệu ứng thanh thoát, nhẹ nhàng cho vóc dáng.
+
+Phần cổ bẻ pijama chữ V được bo tròn mềm mại, đi cùng hàng 5 chiếc cúc trắng ngà nhỏ nhắn và đường viền lé (piping) màu hồng đất chạy liền mạch dọc ve cổ, nẹp cúc trước, bản cổ tay áo lật gấu và bản gấu quần ống suông phủ mắt cá.
+
+Phom áo suông thoải mái kết hợp quần dài ống suông rộng (đồng bộ 100% thông số bảng size dòng Feliz Set) trên nền chất liệu lụa satin sinh học mềm mát, rủ nhẹ tự nhiên, mang lại sự dễ chịu tuyệt đối khi nghỉ ngơi. Gam Vàng Bơ thuộc hành Thổ gợi cảm hứng ấm áp, vững chãi và an yên, đặc biệt hòa hợp với người mệnh Thổ và Kim.`,
+
+    tagline: 'Dịu ngọt ánh nắng mai — sắc Vàng Bơ hoa nhí phối viền lé hồng đất thanh lịch chuẩn phong cách châu Âu.',
+    sectionLabel: 'BST Giáng Sinh - Christmas Collection',
+
+    price: 698000,
+    originalPrice: null,
+    discount: 0,
+    rating: 4.7,
+    reviewCount: 18,
+
+    // ─── FENG SHUI INSPIRATION (NGŨ HÀNH) ───────────────────────────────────
+    fengShui: {
+      element: 'Thổ',
+      elementEn: 'Earth',
+      color: 'Vàng Bơ Hoa Nhí',
+      goodFor: ['Thổ', 'Kim'],
+      energyNote: 'Ấm áp, dịu dàng và tươi sáng như ánh nắng mai — sắc vàng bơ điểm hoa nhí mang năng lượng hành Thổ êm dịu, nuôi dưỡng cảm giác bình yên và thư thái.',
+    },
+
+    // ─── STYLE VARIANTS ──────────────────────────────────────────────────────
+    colors: [
+      {
+        name: 'Vàng Bơ Hoa Nhí',
+        label: 'Vàng Bơ Hoa Nhí',
+        aliases: ['Butter Yellow Floral', 'Vàng Bơ', 'Yellow'],
+        hex: '#F6E8B1',
+        patternPreview: true,
+        patternType: 'butter-yellow-floral',
+        stock: { S: 50, M: 50 },
+      },
+    ],
+
+    // ─── SIZES — S & M (Thông số chuẩn hóa theo mẫu Feliz Set) ───────────────
+    sizes: ['S', 'M'],
+
+    // ─── SIZE GUIDE — Đồng bộ 100% thông số mẫu Feliz Set ────────────────────
+    sizeGuide: {
+      S: {
+        shirtLength: '62,0 cm',
+        chest: '110,0 cm',
+        sleeveLength: '54,0 cm',
+        maxWaist: '103,7 cm',
+        thigh: '69,1 cm',
+        trouserLength: '90,8 cm',
+      },
+      M: {
+        shirtLength: '66,0 cm',
+        chest: '118,0 cm',
+        sleeveLength: '56,0 cm',
+        maxWaist: '103,7 cm',
+        thigh: '73,0 cm',
+        trouserLength: '94,8 cm',
+      },
+    },
+
+    fabric: 'Lụa Satin Sinh Học Cao Cấp (Premium Silky Satin Weave)',
+    fabricDetail: 'Định lượng 175 GSM · Dệt satin ánh ngọc trai dịu nhẹ · Mềm rủ thoáng mát, êm dịu trên làn da nhạy cảm',
+
+    careInstructions: [
+      'Bảo quản nơi khô ráo',
+      'Giặt máy chế độ nhẹ, tốt nhất khi giặt tay',
+      'Không sử dụng chất tẩy quần áo',
+      'Không vắt hoặc xoắn mạnh vì điều này có thể gây ra các nếp nhăn và ảnh hưởng đến độ bền, cấu trúc của vải.',
+      'Không ngâm bột giặt có chất tẩy mạnh để tránh loang màu vải.',
+      'Hạn chế sử dụng máy sấy nóng và ủi ở nhiệt độ thích hợp.',
+    ],
+
+    returnPolicy: 'Đổi hàng 01 lần trong 07 ngày · Trả hàng gửi yêu cầu trong 03 ngày theo chính sách QuanNguyenS — Hotline 0973 486 218',
+
+    highlights: [
+      'Yellow Top nổi bật với nền Vàng Bơ pastel điểm họa tiết hoa hồng nhí li ti và lá xanh rêu nhẹ nhàng trên thân áo trơn tối giản không túi ngực. Thiết kế cổ bẻ chữ V bo tròn mềm mại, hàng 5 cúc trắng ngà cùng đường viền lé hồng đất tinh tế chạy dọc ve cổ, nẹp cúc và bản cổ tay áo.',
+      'Kết hợp cùng quần dài ống suông đồng bộ có đường viền lé hồng đất quanh bản gấu quần phủ mắt cá chân, YELLOW SET mang lại tổng thể mềm rủ, nữ tính và tôn da trên nền chất liệu lụa satin ánh ngọc trai dịu nhẹ — thoải mái trọn vẹn từ giấc ngủ sâu đến những buổi sáng thư giãn cuối tuần.',
+    ],
+
+    tags: ['Đặt Trước', 'Vàng Bơ', 'Hoa Nhí', 'Lụa Satin', 'Hành Thổ'],
+    relatedProducts: ['the-classic-set', 'mary-set', 'pink-set', 'the-cafe-look', 'the-evening-edit'],
+
+    // ─── IMAGE MAP — 5 ảnh lookbook trưng bày ────────────────────────────────
+    images: {
+      'Vàng Bơ Hoa Nhí': [
+        '/images/yellow-set-butter-main.jpg',
+        '/images/yellow-set-butter-thumb-1.jpg',
+        '/images/yellow-set-butter-thumb-2.jpg',
+        '/images/yellow-set-butter-thumb-3.jpg',
+        '/images/yellow-set-butter-thumb-4.jpg',
+      ],
+      'Butter Yellow Floral': [
+        '/images/yellow-set-butter-main.jpg',
+        '/images/yellow-set-butter-thumb-1.jpg',
+        '/images/yellow-set-butter-thumb-2.jpg',
+        '/images/yellow-set-butter-thumb-3.jpg',
+        '/images/yellow-set-butter-thumb-4.jpg',
+      ],
+    },
+  },
+  {
+    id: 'pink-set',
+    slug: 'pink-set',
+    name: 'PINK SET',
+    subtitle: 'Pijama Lụa Satin Hoa Nhí · Hồng Phấn Viền Trắng',
+    collection: 'Thu Đông 2026',
+    badge: 'PHIÊN BẢN ĐẶT TRƯỚC',
+    preOrder: {
+      enabled: true,
+      leadTimeDays: [7, 10],
+      message: 'Hàng đặt trước — Giao hàng dự kiến trong 7-10 ngày làm việc',
+    },
+
+    description: 'Thiết kế pijama lụa satin tay dài quần dài mang sắc Hồng Phấn pastel dịu ngọt, điểm họa tiết hoa hồng nhí đỏ hồng xen lá xanh rêu li ti tinh tế. Cổ bẻ chữ V bo tròn thanh thoát kết hợp hàng 4 cúc trắng ngà và đường viền lé trắng tinh khôi chạy dọc ve cổ áo, nẹp cúc, cổ tay đến gấu quần ống suông — mang năng lượng hành Hỏa êm dịu, nữ tính và rạng rỡ nhẹ nhàng.',
+
+    longDescription: 'PINK SET là hiện thân của nét dịu dàng, tiểu thư và nữ tính trọn vẹn trong bộ sưu tập sleepwear QuanNguyenS. Nền vải Hồng Phấn (Pastel Pink) pha sắc độ ngọt ngào vừa đủ giúp tôn da sáng hồng tự nhiên mà không hề chói hay kén tông da. Trên bề mặt lụa satin ánh ngọc trai mềm rủ là những cụm hoa nhí đỏ hồng li ti điểm lá xanh rêu, được tiết chế tinh tế trên thân áo trơn tối giản không túi ngực. Đường viền lé trắng tinh khôi chạy sắc nét dọc cổ bẻ bo tròn, nẹp cài 4 cúc trắng, bản cổ tay áo và gấu quần ống suông rộng rãi, mang lại diện mạo chỉn chu từ phòng ngủ đến những buổi sáng thưởng trà đọc sách tại nhà. Tương sinh và hòa hợp lý tưởng cho người mệnh Hỏa và Thổ.',
+
+    detailedDescription: `PINK SET được QuanNguyenS chăm chút từng chi tiết để dung hòa hoàn hảo giữa vẻ ngọt ngào cổ điển và sự thoải mái hiện đại chuẩn phong cách châu Âu.
+
+Tông Hồng Phấn pastel dịu mắt tạo cảm giác thư thái, nâng niu làn da và cực kỳ nịnh sắc vóc. Họa tiết hoa hồng nhí (micro floral) với những bông hoa đỏ hồng nhỏ xinh xen cuống lá xanh rêu phân bổ đều đặn trên thân áo tối giản không túi ngực, giữ trọn vẻ mềm mại, thanh thoát cho người mặc.
+
+Phần cổ bẻ pijama chữ V được bo tròn duyên dáng, kết hợp hàng 4 chiếc cúc trắng ngà nhỏ nhắn và đường viền lé trắng (white piping) sắc nét chạy liền mạch quanh lá cổ, ve cổ, nẹp cúc trước, bản cổ tay áo lật gấu và bản gấu quần ống suông phủ mắt cá.
+
+Phom áo suông thoải mái đi cùng quần dài ống suông rộng (đồng bộ 100% thông số bảng size dòng Feliz Set) trên chất liệu lụa satin sinh học mềm mát, rủ nhẹ tự nhiên. Sắc Hồng Phấn mang cảm hứng hành Hỏa ấm áp, yêu đời và ngọt ngào, đặc biệt hòa hợp với người mệnh Hỏa và Thổ.`,
+
+    tagline: 'Ngọt ngào tựa cánh hoa mai — sắc Hồng Phấn hoa nhí phối viền lé trắng tinh khôi chuẩn phong cách tiểu thư.',
+    sectionLabel: 'BST Giáng Sinh - Christmas Collection',
+
+    price: 698000,
+    originalPrice: null,
+    discount: 0,
+    rating: 4.7,
+    reviewCount: 18,
+
+    // ─── FENG SHUI INSPIRATION (NGŨ HÀNH) ───────────────────────────────────
+    fengShui: {
+      element: 'Hỏa',
+      elementEn: 'Fire',
+      color: 'Hồng Phấn Hoa Nhí',
+      goodFor: ['Hỏa', 'Thổ'],
+      energyNote: 'Ngọt ngào, ấm áp và tràn đầy nữ tính — sắc hồng phấn hoa nhí mang năng lượng hành Hỏa êm dịu, nuôi dưỡng cảm xúc yêu đời, bình yên và thư giãn.',
+    },
+
+    // ─── STYLE VARIANTS ──────────────────────────────────────────────────────
+    colors: [
+      {
+        name: 'Hồng Phấn Hoa Nhí',
+        label: 'Hồng Phấn Hoa Nhí',
+        aliases: ['Pastel Pink Floral', 'Hồng Phấn', 'Pink'],
+        hex: '#F6CED8',
+        patternPreview: true,
+        patternType: 'pastel-pink-floral',
+        stock: { S: 50, M: 50 },
+      },
+    ],
+
+    // ─── SIZES — S & M (Thông số chuẩn hóa theo mẫu Feliz Set) ───────────────
+    sizes: ['S', 'M'],
+
+    // ─── SIZE GUIDE — Đồng bộ 100% thông số mẫu Feliz Set ────────────────────
+    sizeGuide: {
+      S: {
+        shirtLength: '62,0 cm',
+        chest: '110,0 cm',
+        sleeveLength: '54,0 cm',
+        maxWaist: '103,7 cm',
+        thigh: '69,1 cm',
+        trouserLength: '90,8 cm',
+      },
+      M: {
+        shirtLength: '66,0 cm',
+        chest: '118,0 cm',
+        sleeveLength: '56,0 cm',
+        maxWaist: '103,7 cm',
+        thigh: '73,0 cm',
+        trouserLength: '94,8 cm',
+      },
+    },
+
+    fabric: 'Lụa Satin Sinh Học Cao Cấp (Premium Silky Satin Weave)',
+    fabricDetail: 'Định lượng 175 GSM · Dệt satin ánh ngọc trai dịu nhẹ · Mềm rủ thoáng mát, êm dịu trên làn da nhạy cảm',
+
+    careInstructions: [
+      'Bảo quản nơi khô ráo',
+      'Giặt máy chế độ nhẹ, tốt nhất khi giặt tay',
+      'Không sử dụng chất tẩy quần áo',
+      'Không vắt hoặc xoắn mạnh vì điều này có thể gây ra các nếp nhăn và ảnh hưởng đến độ bền, cấu trúc của vải.',
+      'Không ngâm bột giặt có chất tẩy mạnh để tránh loang màu vải.',
+      'Hạn chế sử dụng máy sấy nóng và ủi ở nhiệt độ thích hợp.',
+    ],
+
+    returnPolicy: 'Đổi hàng 01 lần trong 07 ngày · Trả hàng gửi yêu cầu trong 03 ngày theo chính sách QuanNguyenS — Hotline 0973 486 218',
+
+    highlights: [
+      'Pink Top nổi bật với nền Hồng Phấn pastel điểm họa tiết hoa hồng nhí đỏ hồng xen lá xanh rêu li ti trên thân áo trơn tối giản không túi ngực. Thiết kế cổ bẻ chữ V bo tròn mềm mại, hàng 4 cúc trắng ngà cùng đường viền lé trắng tinh khôi chạy dọc ve cổ, nẹp cúc và bản cổ tay áo.',
+      'Kết hợp cùng quần dài ống suông đồng bộ có đường viền lé trắng quanh bản gấu quần phủ mắt cá chân, PINK SET mang lại tổng thể mềm rủ, ngọt ngào và sáng da trên nền chất liệu lụa satin ánh ngọc trai dịu nhẹ — thoải mái trọn vẹn từ giấc ngủ sâu đến những buổi sáng đọc sách thư giãn tại nhà.',
+    ],
+
+    tags: ['Đặt Trước', 'Hồng Phấn', 'Hoa Nhí', 'Lụa Satin', 'Hành Hỏa'],
+    relatedProducts: ['the-classic-set', 'mary-set', 'yellow-set', 'the-cafe-look', 'the-evening-edit'],
+
+    // ─── IMAGE MAP — 5 ảnh lookbook trưng bày ────────────────────────────────
+    images: {
+      'Hồng Phấn Hoa Nhí': [
+        '/images/pink-set-pastel-main.jpg',
+        '/images/pink-set-pastel-thumb-1.jpg',
+        '/images/pink-set-pastel-thumb-2.jpg',
+        '/images/pink-set-pastel-thumb-3.jpg',
+        '/images/pink-set-pastel-thumb-4.jpg',
+      ],
+      'Pastel Pink Floral': [
+        '/images/pink-set-pastel-main.jpg',
+        '/images/pink-set-pastel-thumb-1.jpg',
+        '/images/pink-set-pastel-thumb-2.jpg',
+        '/images/pink-set-pastel-thumb-3.jpg',
+        '/images/pink-set-pastel-thumb-4.jpg',
       ],
     },
   },
@@ -424,7 +662,7 @@ Gam màu Trắng đại diện cho năng lượng hành Kim — biểu trưng ch
       'Phom dáng thanh lịch sang trọng chuẩn châu Âu — khí chất đẳng cấp, hoàn hảo cho cả những khoảnh khắc thư giãn riêng tư',
     ],
     tags: ['Giới Hạn', 'Màu Trắng', 'Thanh Lịch', 'Chất Liệu Cao Cấp', 'Hành Kim'],
-    relatedProducts: ['the-classic-set', 'the-cafe-look', 'mary-set'],
+    relatedProducts: ['the-classic-set', 'mary-set', 'yellow-set', 'pink-set', 'the-cafe-look'],
   },
 ]
 
@@ -819,6 +1057,202 @@ export const sampleReviews = [
     verified: true,
     photo: null,
     text: 'Mình cao 1m53 thích mặc rộng nên chọn size M, quần hơi dài nhẹ một chút nên lên lai tí là chuẩn đẹp. Bù lại màu xanh matcha sọc hồng quá xinh và tiểu thư trong tầm giá 698k!',
+  },
+
+  // ── YELLOW SET (Vàng Bơ Hoa Nhí — Pre-order) ──
+  {
+    id: 'rv-33',
+    productId: 'yellow-set',
+    author: 'Thanh Tâm N.',
+    date: '10/12/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Đặt pre-order chờ 8 ngày mà khui hộp ra thấy cưng xỉu luôn mấy bà ơi! Sắc vàng bơ pastel ngoài đời dịu mắt lắm chứ không bị chóe, điểm thêm họa tiết hoa nhí đỏ hồng với viền lé hồng đất chạy từ cổ áo bo tròn xuống gấu quần nhìn tiểu thư dã man.',
+  },
+  {
+    id: 'rv-34',
+    productId: 'yellow-set',
+    author: 'Minh Thư L.',
+    date: '08/12/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mình từng mặc Feliz Set size M rồi nên đặt Yellow Set size M theo đúng thông số form là vừa in luôn! 1m62 nặng 55kg mặc rộng rãi thoải mái, chất lụa satin ánh ngọc trai nhẹ nhàng mướt da, nằm điều hòa ngủ êm ru.',
+  },
+  {
+    id: 'rv-35',
+    productId: 'yellow-set',
+    author: 'Ngọc Hân V.',
+    date: '05/12/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Thích kiểu thân áo trơn không túi ngực của mẫu này vì nhìn họa tiết hoa hồng nhí liền mạch cực kỳ thanh thoát, thêm hàng 5 cúc trắng ngà nhỏ xinh tinh tế lắm. Tông vàng bơ làm da sáng bừng lên hẳn!',
+  },
+  {
+    id: 'rv-36',
+    productId: 'yellow-set',
+    author: 'Bảo Anh Đ.',
+    date: '02/12/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mặc bộ Yellow Set này chụp ảnh sáng cuối tuần ở nhà nhìn dịu dàng như nàng thơ luôn á. Quần ống suông phủ mắt cá có đường viền hồng đất quanh gấu quần rất chỉn chu, chạy xuống sảnh chung cư lấy đồ cũng tự tin.',
+  },
+  {
+    id: 'rv-37',
+    productId: 'yellow-set',
+    author: 'Khánh Vy P.',
+    date: '29/11/2026',
+    rating: 4,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Màu vàng bơ hoa nhí ngoài đời siêu nịnh mắt và hợp chụp ảnh dưới ánh sáng tự nhiên. Mình cho 4 sao vì hàng đặt trước mất 9 ngày giao và ở gấu tay áo có 1-2 sợi chỉ thừa nhỏ, bấm gọn lại là đẹp liền.',
+  },
+  {
+    id: 'rv-38',
+    productId: 'yellow-set',
+    author: 'Phương Uyên T.',
+    date: '26/11/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Mình da hơi ngăm nhẹ lúc đầu sợ vàng sẽ bị xỉn, ai dè tông vàng bơ kem của QuanNguyenS mặc lên lại tôn da bất ngờ. Shop cập nhật tiến độ pre-order chu đáo, đóng gói hộp quà gọn gàng thơm nhẹ.',
+  },
+  {
+    id: 'rv-39',
+    productId: 'yellow-set',
+    author: 'Lan Phương B.',
+    date: '23/11/2026',
+    rating: 5,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Sẵn có bộ Feliz đỏ với Mary matcha ở nhà rồi, rước thêm Yellow Set vàng bơ hoa nhí nữa là đủ bộ xinh luôn. Chất vải lụa satin nhẹ tênh, giặt tay phơi bóng râm 2 lần vẫn giữ phom rủ đẹp không nhăn.',
+  },
+  {
+    id: 'rv-40',
+    productId: 'yellow-set',
+    author: 'Thảo My H.',
+    date: '20/11/2026',
+    rating: 4,
+    color: 'Vàng Bơ Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mình cao 1m54 thích mặc rộng nên lấy size M chuẩn thông số Feliz, quần dài 94,8cm hơi chạm gót nhẹ nên lên lai tí vẫn giữ nguyên viền lé hồng đất là đẹp xuất sắc. Tầm giá 698k quá xứng đáng!',
+  },
+
+  // ── PINK SET (Hồng Phấn Hoa Nhí — Pre-order) ──
+  {
+    id: 'rv-41',
+    productId: 'pink-set',
+    author: 'Minh Ngọc T.',
+    date: '11/12/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Đặt pre-order chờ 8 ngày nhận hộp đồ mà mở ra muốn xỉu vì quá xinh luôn á! Tông hồng phấn pastel dịu ngọt chứ không hề sến, điểm họa tiết hoa hồng nhí và đường viền lé trắng chạy dọc cổ áo bo tròn tới gấu quần cực kỳ tiểu thư.',
+  },
+  {
+    id: 'rv-42',
+    productId: 'pink-set',
+    author: 'Khánh Linh P.',
+    date: '09/12/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mình từng mặc Feliz Set size M rồi nên đặt Pink Set size M theo đúng thông số form là vừa in luôn! 1m63 nặng 54kg mặc rộng rãi thoải mái, vải lụa satin ánh ngọc trai mềm mát nhẹ tênh trên da.',
+  },
+  {
+    id: 'rv-43',
+    productId: 'pink-set',
+    author: 'Tường Vi N.',
+    date: '06/12/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Thích thiết kế thân áo trơn không túi ngực của mẫu Pink Set này lắm, hoa nhí trải đều liền mạch nhìn thanh thoát nhẹ mắt, kết hợp 4 cúc trắng ngà nhỏ xinh tinh tế cực kỳ. Mặc lên da sáng hồng hẳn!',
+  },
+  {
+    id: 'rv-44',
+    productId: 'pink-set',
+    author: 'Diệu Thảo L.',
+    date: '03/12/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Sáng cuối tuần mặc Pink Set pha tách trà đọc sách trong phòng nhìn đúng chuẩn vibe nàng thơ luôn á. Quần ống suông phủ mắt cá có viền lé trắng rất gọn gàng, chạy xuống sảnh nhận đồ ship cũng lịch sự.',
+  },
+  {
+    id: 'rv-45',
+    productId: 'pink-set',
+    author: 'Yến Nhi K.',
+    date: '30/11/2026',
+    rating: 4,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Màu hồng phấn hoa nhí ngoài đời y hình web và lên ảnh cực kỳ nịnh mắt. Mình để 4 sao vì hàng pre-order chờ mất 9 ngày giao và ở gấu tay áo có 1-2 cọng chỉ thừa nhỏ, bấm gọn lại là hoàn hảo.',
+  },
+  {
+    id: 'rv-46',
+    productId: 'pink-set',
+    author: 'Hà Phương V.',
+    date: '27/11/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'S',
+    verified: true,
+    photo: null,
+    text: 'Da mình hơi ngăm ấm lúc đầu hơi sợ hồng phấn bị xỉn, ai dè tông hồng pastel của QuanNguyenS pha khéo thật sự, mặc vào nhìn tươi tắn rạng rỡ hẳn. Shop cập nhật tiến độ may chu đáo lắm.',
+  },
+  {
+    id: 'rv-47',
+    productId: 'pink-set',
+    author: 'Mai Anh Đ.',
+    date: '24/11/2026',
+    rating: 5,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mình có Yellow Set ở nhà rồi nên rước thêm Pink Set về mặc thay đổi mỗi tuần. Chất lụa satin mịn mát, giặt tay phơi trong bóng râm 2 lần rồi vẫn giữ độ rủ mềm không nhăn.',
+  },
+  {
+    id: 'rv-48',
+    productId: 'pink-set',
+    author: 'Ngọc Bích H.',
+    date: '21/11/2026',
+    rating: 4,
+    color: 'Hồng Phấn Hoa Nhí',
+    size: 'M',
+    verified: true,
+    photo: null,
+    text: 'Mình cao 1m53 thích mặc rộng rãi nên lấy size M chuẩn thông số Feliz, quần dài 94,8cm hơi phủ gót nhẹ nên lên lai tí vẫn giữ được viền lé trắng ở gấu quần là vừa xinh. Tầm giá 698k quá ổn áp!',
   },
 ]
 

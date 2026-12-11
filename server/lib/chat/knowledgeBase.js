@@ -274,6 +274,10 @@ export function retrieveKnowledge(query, topK = 3) {
         score += 35
       } else if ((titleLower.includes('mary') || chunk.slug === 'mary-set') && (cleanQuery.includes('mary') || cleanQuery.includes('matcha') || cleanQuery.includes('soc hong') || cleanQuery.includes('xanh com'))) {
         score += 35
+      } else if ((titleLower.includes('yellow') || chunk.slug === 'yellow-set') && (cleanQuery.includes('yellow') || cleanQuery.includes('vang bo') || cleanQuery.includes('vang kem') || cleanQuery.includes('mau vang') || (cleanQuery.includes('hoa nhi') && !cleanQuery.includes('hong') && !cleanQuery.includes('pink')))) {
+        score += 35
+      } else if ((titleLower.includes('pink') || chunk.slug === 'pink-set') && (cleanQuery.includes('pink') || cleanQuery.includes('hong phan') || cleanQuery.includes('mau hong') || (cleanQuery.includes('hoa nhi') && (cleanQuery.includes('hong') || cleanQuery.includes('pink'))))) {
+        score += 35
       }
     }
 

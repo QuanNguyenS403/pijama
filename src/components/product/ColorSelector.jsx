@@ -54,6 +54,18 @@ export default function ColorSelector({ colors = [], selected, onChange }) {
               #F3B6C8 10px, #F3B6C8 13px,
               #FFFDF9 13px, #FFFDF9 14px
             )`
+          } else if (isPattern && color.patternType === 'butter-yellow-floral') {
+            swatchBackground = `radial-gradient(circle at 25% 28%, #D9787E 0px, #D9787E 2.5px, #7A9E74 2.6px, #7A9E74 3.8px, transparent 4px),
+            radial-gradient(circle at 72% 32%, #D9787E 0px, #D9787E 2.2px, #7A9E74 2.3px, #7A9E74 3.4px, transparent 3.6px),
+            radial-gradient(circle at 48% 68%, #D9787E 0px, #D9787E 2.5px, #7A9E74 2.6px, #7A9E74 3.8px, transparent 4px),
+            radial-gradient(circle at 80% 78%, #D9787E 0px, #D9787E 2px, #7A9E74 2.1px, #7A9E74 3.2px, transparent 3.4px),
+            linear-gradient(135deg, #FAF0C8 0%, #F6E8B1 65%, #EFE0A2 100%)`
+          } else if (isPattern && color.patternType === 'pastel-pink-floral') {
+            swatchBackground = `radial-gradient(circle at 24% 26%, #D64B6A 0px, #D64B6A 2.5px, #6F966A 2.6px, #6F966A 3.8px, transparent 4px),
+            radial-gradient(circle at 74% 30%, #D64B6A 0px, #D64B6A 2.2px, #6F966A 2.3px, #6F966A 3.4px, transparent 3.6px),
+            radial-gradient(circle at 46% 68%, #D64B6A 0px, #D64B6A 2.5px, #6F966A 2.6px, #6F966A 3.8px, transparent 4px),
+            radial-gradient(circle at 80% 76%, #D64B6A 0px, #D64B6A 2px, #6F966A 2.1px, #6F966A 3.2px, transparent 3.4px),
+            linear-gradient(135deg, #FCE4EC 0%, #F6CED8 65%, #EEC0CC 100%)`
           }
 
           if (isPattern) {

@@ -164,7 +164,7 @@ export default function ProductDetailPage() {
                 badge={product.badge}
                 preOrder={product.preOrder}
                 productName={product.name}
-                preserveAspectRatio={product.slug === 'mary-set' || product.id === 'mary-set'}
+                preserveAspectRatio={['mary-set', 'yellow-set', 'pink-set'].includes(product.slug) || ['mary-set', 'yellow-set', 'pink-set'].includes(product.id)}
               />
             </div>
           </div>

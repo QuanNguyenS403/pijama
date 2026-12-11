@@ -36,11 +36,13 @@ export default function AdminBroadcastPage() {
   const [content, setContent] = useState(
 `Kính gửi Quý khách hàng thân mến của QuanNguyenS,
 
-Chúng tôi rất hân hạnh được giới thiệu đến bạn Bộ sưu tập Lụa Sleepwear Thu Đông 2026 với 4 thiết kế chủ đạo:
+Chúng tôi rất hân hạnh được giới thiệu đến bạn Bộ sưu tập Lụa Sleepwear Thu Đông 2026 với 6 thiết kế chủ đạo:
 1. FELIZ SET — Sắc Đỏ thanh lịch, quyến rũ
 2. GALAXIA SET — Caro Navy trầm tĩnh, quý phái
 3. BLANCA SET — Sắc Trắng tinh khôi, quý phái
 4. MARY SET — Xanh Matcha Sọc Hồng ngọt ngào, tươi mới (Đặt trước)
+5. YELLOW SET — Vàng Bơ Hoa Nhí dịu ngọt, nữ tính (Đặt trước)
+6. PINK SET — Hồng Phấn Hoa Nhí ngọt ngào, tiểu thư (Đặt trước)
 
 Tất cả sản phẩm đều được dệt may từ chất liệu lụa satin tự nhiên cao cấp, mang lại cảm giác mềm mại, thoáng mát tuyệt đối trên làn da.
 

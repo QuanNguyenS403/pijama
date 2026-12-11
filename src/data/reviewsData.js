@@ -1,5 +1,5 @@
 // Dữ liệu đánh giá sản phẩm mẫu cao cấp cho các BST QuanNguyenS
-// Đồng bộ 100% với hệ thống 72 đánh giá chân thực (18 reviews/sản phẩm)
+// Đồng bộ 100% với hệ thống 108 đánh giá chân thực (18 reviews/sản phẩm)
 
 export const SAMPLE_REVIEWS = [
   {
@@ -793,6 +793,402 @@ export const SAMPLE_REVIEWS = [
     "size": "S",
     "photo": null,
     "text": "Một pha đặt trước pre-order ưng cái bụng tuyệt đối! Màu bên ngoài chuẩn ảnh web 99%, nhìn tận mắt mới thấy từng đường sọc hồng còn có hai đường viền trắng kem mảnh siêu tinh tế. Mặc ở nhà hay đi du lịch với người thương đều vừa xinh vừa thoải mái, mãi ủng hộ QuanNguyenS!"
+  },
+  {
+    "id": "rv-73",
+    "productId": "yellow-set",
+    "author": "Thanh Tâm",
+    "date": "2026-11-19T09:20:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Bình thường mình hay ngại đợi pre-order nhưng vừa nhìn thấy gam vàng bơ pastel điểm hoa hồng nhí này là chốt đơn ngay không chần chừ! Chờ đúng 8 ngày nhận hộp đồ thơm dịu, mở ra ưng xỉu vì màu ngoài đời ngọt ngào và nịnh da cực kỳ. Cổ bẻ bo tròn kết hợp viền lé hồng đất chạy dọc đến tận gấu quần nhìn tiểu thư lắm nha!"
+  },
+  {
+    "id": "rv-74",
+    "productId": "yellow-set",
+    "author": "Minh Thư",
+    "date": "2026-11-21T14:10:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình đã từng mua Feliz Set size M nên lần này đặt Yellow Set size M luôn vì shop bảo dùng chung bảng thông số, nhận hàng mặc thử vừa y như đúc! Mình 1m62 nặng 55kg mặc suông rộng thoải mái, che khuyết điểm rất khéo. Vải lụa satin ánh ngọc trai dịu mắt chứ không bị bóng gắt, nằm điều hòa ngủ êm ru."
+  },
+  {
+    "id": "rv-75",
+    "productId": "yellow-set",
+    "author": "Khánh Vy",
+    "date": "2026-11-23T16:35:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Nền vàng bơ nhạt in hoa nhí đỏ hồng xen lá xanh rêu li ti bên ngoài nhìn xinh như đồ ngủ vintage châu Âu á mọi người. Mình để 4 sao góp ý nhẹ là đợi pre-order mất 9 ngày hơi mong ngóng xíu và mặt trong gấu tay áo có vài sợi chỉ dư nhỏ, lấy kéo bấm cái là gọn. Bù lại lên dáng cực kỳ thanh thoát trong tầm giá 698k!"
+  },
+  {
+    "id": "rv-76",
+    "productId": "yellow-set",
+    "author": "Ngọc Hân",
+    "date": "2026-11-25T10:25:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Điểm mình mê nhất ở Yellow Set là thân áo trơn tối giản không có túi ngực nên họa tiết hoa nhí chạy liền mạch nhìn rất sang và nhẹ mắt, đi kèm 5 chiếc cúc trắng ngà nhỏ xinh. Mình da ngăm nhẹ mặc tông vàng bơ này lại thấy sáng bừng gương mặt, sáng cuối tuần pha trà ngoài ban công chụp ảnh bao thơ!"
+  },
+  {
+    "id": "rv-77",
+    "productId": "yellow-set",
+    "author": "Quỳnh Anh",
+    "date": "2026-11-26T18:15:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Thiết kế cổ bẻ chữ V bo tròn nhìn mềm mại hơn cổ nhọn cứng nhắc, đường viền lé hồng đất ở cổ tay và gấu quần tạo điểm nhấn tinh tế lắm. Điểm trừ nhỏ là một chiếc cúc áo dưới cùng đính hơi lỏng chỉ nhẹ, mình khâu dặm lại 1 phút là chắc chắn. Chất lụa rủ mát mặc ngủ rất thích, chấm 4.5 sao nha."
+  },
+  {
+    "id": "rv-78",
+    "productId": "yellow-set",
+    "author": "Bảo Anh",
+    "date": "2026-11-28T09:05:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Cứu tinh cho những ngày lười thay đồ của tui mỗi khi chạy xuống sảnh chung cư lấy hàng ship nè! Bộ Yellow Set nhìn kín đáo lịch sự, bản gấu quần ống suông có đường viền hồng đất nhìn như set đồ thiết kế đi dạo chứ không hề giống đồ mặc nhà xuề xòa. Chụp ảnh gương phòng ngủ đèn vàng lên màu xuất sắc!"
+  },
+  {
+    "id": "rv-79",
+    "productId": "yellow-set",
+    "author": "Phương Uyên",
+    "date": "2026-11-29T13:45:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Đặt trước 7 ngày là shop đã nhắn báo gửi đơn rồi, nhân viên tư vấn size cực kỳ có tâm. Mở hộp ra sờ chất lụa satin mát rượi tay, bề mặt mịn mướt không bị tích điện hay bết dính. Quần dài ống suông ngồi khoanh chân trên sofa đọc sách cả chiều vẫn thoải mái tuyệt đối, 10 điểm luôn!"
+  },
+  {
+    "id": "rv-80",
+    "productId": "yellow-set",
+    "author": "Thảo My",
+    "date": "2026-12-01T17:10:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình cao 1m54 nhưng thích mặc rộng rãi nên chọn size M theo bảng thông số Feliz Set, thành ra quần dài 94,8cm hơi phủ gót một tẹo, mình đem lên lai nhẹ vẫn giữ nguyên phần viền lé hồng đất ở gấu quần là vừa đẹp. Đường vắt sổ bên trong ở mức khá thôi nhưng tổng thể mặc lên ngoài đời quá xinh."
+  },
+  {
+    "id": "rv-81",
+    "productId": "yellow-set",
+    "author": "Tú Linh",
+    "date": "2026-12-02T09:50:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Mang bộ Yellow Set này đi Đà Lạt staycation cùng hội bạn thân mà đứa nào cũng khen nức nở và xin link web! Tông vàng bơ hoa nhí nhẹ nhàng đúng gu nàng thơ, chụp dưới nắng sáng ban công homestay gỗ nhìn tươi tắn rạng rỡ tự nhiên lắm."
+  },
+  {
+    "id": "rv-82",
+    "productId": "yellow-set",
+    "author": "Mai Phương",
+    "date": "2026-12-03T15:20:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Mình cao 1m58 nặng 48kg lấy size S là vừa vặn chuẩn dáng mẫu luôn, chiều dài quần 90,8cm vừa chấm mắt cá khoe trọn đường viền lé hồng đất cực tinh tế. Tối ngủ hay trở mình mà vải rủ mềm không bị xoắn hay cấn cúc. Đáng từng đồng ở mức giá 698k!"
+  },
+  {
+    "id": "rv-83",
+    "productId": "yellow-set",
+    "author": "Hồng Nhung",
+    "date": "2026-12-04T11:30:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình khá kỹ tính nên nhận hàng có lật mặt trái kiểm tra đường may: nhìn chung độ hoàn thiện ở mức trung bình khá (khoảng 8/10), có sót một hai mối chỉ nhỏ ở cổ tay bấm gọn là đẹp. Điểm cộng lớn nhất là phom suông sang trọng và sắc vàng bơ hoa nhí cực kỳ dịu mắt, mặc ở nhà thấy thư giãn hẳn."
+  },
+  {
+    "id": "rv-84",
+    "productId": "yellow-set",
+    "author": "Yến Trang",
+    "date": "2026-12-05T19:15:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Dân làm việc WFH tại nhà mê mẩn em Yellow Set này nha! Nhiều hôm họp online buổi sáng bật camera để nguyên áo cổ bẻ bo tròn viền hồng đất này nhìn vẫn lịch sự, tươi sáng như áo sơ mi kiểu. Thanh toán chuyển khoản VietQR được giảm thêm 10% với freeship nữa nên quá hời!"
+  },
+  {
+    "id": "rv-85",
+    "productId": "yellow-set",
+    "author": "Lan Phương",
+    "date": "2026-12-06T10:40:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Fan cứng của QuanNguyenS chính thức rước thêm Yellow Set về tủ đồ ngủ nè! Trước có Feliz đỏ với Mary xanh matcha rồi, nay thêm vàng bơ hoa nhí thấy tủ đồ tươi sáng hẳn. Vải lụa mềm mát, giặt tay phơi trong bóng mát 2 lần rồi mà màu nền với họa tiết hoa vẫn tươi nguyên không phai."
+  },
+  {
+    "id": "rv-86",
+    "productId": "yellow-set",
+    "author": "Diễm Quỳnh",
+    "date": "2026-12-07T16:05:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Chờ hàng đặt trước gần 10 ngày mới nhận được nhưng shop chủ động nhắn tin cập nhật tiến độ may nên mình hoàn toàn yên tâm. Chất vải lụa satin nhẹ, rủ đẹp, giặt xong giũ phẳng phơi móc là ít nhăn hẳn. Cho 4 sao mong shop rút ngắn thêm thời gian pre-order là 10 điểm trọn vẹn!"
+  },
+  {
+    "id": "rv-87",
+    "productId": "yellow-set",
+    "author": "Cẩm Vân",
+    "date": "2026-12-08T12:30:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mua bộ này làm quà sinh nhật cho cô bạn thân mệnh Thổ mà nó mê tít, đòi mặc thử chụp hình khoe ngay tối đó! Hộp đóng gói chỉn chu sang trọng sẵn rồi, sắc vàng bơ điểm hoa nhí nhìn ngọt ngào mà không hề sến, mặc lên trẻ trung hẳn."
+  },
+  {
+    "id": "rv-88",
+    "productId": "yellow-set",
+    "author": "Trúc Linh",
+    "date": "2026-12-09T19:50:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Nhìn góc nghiêng hay phía sau bộ này đều đẹp mê luôn mấy bà ơi, cổ bẻ bo tròn viền hồng đất ôm gọn gàng, dáng áo suông rủ xuống quần ống rộng nhìn rất thanh thoát. Mặc tối ngủ thấy nhẹ nhàng thoáng lưng, không bị bí bách như mấy bộ phi bóng giá rẻ."
+  },
+  {
+    "id": "rv-89",
+    "productId": "yellow-set",
+    "author": "Bích Thảo",
+    "date": "2026-12-10T14:25:00.000Z",
+    "rating": 4,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Đánh giá công tâm cho chị em tham khảo: tầm giá 698k thì đường may bên trong ở mức ổn áp vừa tầm tiền chứ chưa phải hàng may đo cao cấp tiền triệu, có 1-2 cọng chỉ thừa nhỏ ở lai quần bấm gọn là xong. Nhưng riêng khoản phối màu vàng bơ hoa nhí với chất lụa mát rượi thì quá xuất sắc, rất đáng trải nghiệm!"
+  },
+  {
+    "id": "rv-90",
+    "productId": "yellow-set",
+    "author": "An Hạ",
+    "date": "2026-12-11T08:40:00.000Z",
+    "rating": 5,
+    "color": "Vàng Bơ Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Một pha đặt trước pre-order ưng ý tuyệt đối! Màu vàng bơ bên ngoài chuẩn ảnh web 99%, nhìn tận mắt mới thấy từng bông hoa hồng nhí với đường viền lé hồng đất sắc nét và nữ tính cỡ nào. Mặc ở nhà hay mang đi nghỉ dưỡng đều vừa xinh vừa thoải mái, mãi ủng hộ QuanNguyenS!"
+  },
+  {
+    "id": "rv-91",
+    "productId": "pink-set",
+    "author": "Minh Ngọc",
+    "date": "2026-11-20T09:15:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Bình thường mình hay ngại đợi hàng pre-order nhưng nhìn gam hồng phấn pastel điểm hoa hồng nhí này trên web là chốt liền tay! Chờ đúng 8 ngày nhận hộp đồ thơm nhẹ, mở ra ưng xỉu vì tông hồng phấn ngọt ngào tự nhiên lắm. Cổ bẻ bo tròn kết hợp đường viền lé trắng chạy dọc đến tận gấu quần nhìn tiểu thư cực kỳ!"
+  },
+  {
+    "id": "rv-92",
+    "productId": "pink-set",
+    "author": "Khánh Linh",
+    "date": "2026-11-22T14:20:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình từng mua Feliz Set size M rồi nên đợt này đặt Pink Set size M luôn vì dùng chung thông số form, nhận về mặc vừa y như ý! Mình 1m63 nặng 54kg mặc lên rộng rãi thoải mái, che khuyết điểm rất gọn. Chất lụa satin ánh ngọc trai dịu nhẹ chứ không bị bóng loáng, nằm điều hòa ngủ êm ru."
+  },
+  {
+    "id": "rv-93",
+    "productId": "pink-set",
+    "author": "Yến Nhi",
+    "date": "2026-11-24T16:45:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Nền hồng phấn nhạt in hoa nhí đỏ hồng xen lá xanh rêu li ti bên ngoài nhìn xinh như đồ ngủ vintage châu Âu á mọi người. Mình để 4 sao góp ý nhẹ là đợi pre-order mất 9 ngày hơi sốt ruột một xíu và mặt trái lai tay áo có vài sợi chỉ thừa nhỏ, lấy kéo bấm gọn là đẹp. Bù lại lên dáng cực kỳ nịnh mắt trong tầm giá 698k!"
+  },
+  {
+    "id": "rv-94",
+    "productId": "pink-set",
+    "author": "Tường Vi",
+    "date": "2026-11-25T10:30:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Điểm mình ưng nhất ở Pink Set là thân áo trơn tối giản không túi ngực nên họa tiết hoa nhí chạy liền mạch nhìn rất thanh thoát, đi cùng 4 chiếc cúc trắng ngà nhỏ xinh tinh tế. Mình da tông ấm hơi ngăm nhẹ mặc sắc hồng phấn này lại thấy sáng bừng gương mặt, sáng cuối tuần pha trà đọc sách bao thơ!"
+  },
+  {
+    "id": "rv-95",
+    "productId": "pink-set",
+    "author": "Hồng Anh",
+    "date": "2026-11-27T18:10:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Thiết kế cổ bẻ chữ V bo tròn nhìn dịu dàng hơn cổ nhọn truyền thống, đường viền lé trắng ở cổ tay và gấu quần tạo điểm nhấn thanh lịch lắm. Điểm trừ nhỏ là chiếc cúc thứ tư hơi lỏng chỉ nhẹ, mình khâu dặm lại 1 phút là chắc nịch. Chất lụa rủ mát mặc ngủ dễ chịu, đánh giá công tâm 4.5 sao nha."
+  },
+  {
+    "id": "rv-96",
+    "productId": "pink-set",
+    "author": "Diệu Thảo",
+    "date": "2026-11-29T09:00:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Cứu tinh cho hội lười thay đồ như tui mỗi khi chạy xuống sảnh chung cư nhận đồ ship nè! Bộ Pink Set nhìn kín đáo lịch sự, bản gấu quần ống suông có đường viền lé trắng nhìn như set đồ thiết kế mặc nhà sang trọng chứ không hề giống đồ ngủ xuề xòa. Chụp ảnh gương đèn vàng lên màu cực ngọt!"
+  },
+  {
+    "id": "rv-97",
+    "productId": "pink-set",
+    "author": "Hà Phương",
+    "date": "2026-11-30T13:50:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Đặt trước 7 ngày là shop đã nhắn báo gửi hàng rồi, tư vấn size cực kỳ nhiệt tình. Mở hộp ra sờ chất lụa satin mát tay, bề mặt mịn mướt không bị tích điện hay dính vào người. Quần dài ống suông ngồi khoanh chân trên cầu thang gỗ hay sofa đọc sách cả buổi vẫn thoải mái tuyệt đối, 10 điểm!"
+  },
+  {
+    "id": "rv-98",
+    "productId": "pink-set",
+    "author": "Ngọc Bích",
+    "date": "2026-12-01T17:15:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình cao 1m53 nhưng thích mặc rộng rãi nên chọn size M theo bảng thông số Feliz Set, thành ra quần dài 94,8cm hơi chạm gót một chút, mình đem lên lai nhẹ vẫn giữ nguyên phần viền lé trắng ở gấu quần là vừa in. Đường vắt sổ bên trong ở mức khá thôi nhưng tổng thể mặc lên ngoài đời quá xinh."
+  },
+  {
+    "id": "rv-99",
+    "productId": "pink-set",
+    "author": "Thu Uyên",
+    "date": "2026-12-02T09:55:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Mang bộ Pink Set này đi Đà Lạt staycation cùng hội bạn thân mà đứa nào cũng khen nức nở và hỏi link web! Sắc hồng phấn hoa nhí ngọt ngào đúng gu tiểu thư, chụp dưới ánh sáng ban công homestay nhìn tươi tắn rạng rỡ tự nhiên lắm."
+  },
+  {
+    "id": "rv-100",
+    "productId": "pink-set",
+    "author": "Gia Bảo",
+    "date": "2026-12-03T15:25:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Mình cao 1m58 nặng 48kg lấy size S là vừa vặn chuẩn dáng mẫu luôn, chiều dài quần 90,8cm vừa chấm mắt cá khoe trọn đường viền lé trắng siêu tinh tế. Tối ngủ hay trở mình mà vải rủ mềm không bị xoắn hay cấn cúc. Đáng từng đồng ở mức giá 698k!"
+  },
+  {
+    "id": "rv-101",
+    "productId": "pink-set",
+    "author": "Thanh Xuân",
+    "date": "2026-12-04T11:40:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mình khá kỹ tính nên nhận hàng có lật mặt trái kiểm tra đường may: nhìn chung độ hoàn thiện ở mức trung bình khá (khoảng 8/10), có sót một hai mối chỉ nhỏ ở cổ tay bấm gọn là đẹp. Điểm cộng lớn nhất là phom suông sang và màu hồng phấn hoa nhí cực kỳ dịu mắt, mặc ở nhà thấy thư giãn hẳn."
+  },
+  {
+    "id": "rv-102",
+    "productId": "pink-set",
+    "author": "Lan Chi",
+    "date": "2026-12-05T19:20:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Dân làm việc WFH tại nhà mê mẩn em Pink Set này nha! Nhiều hôm họp online buổi sáng bật camera để nguyên áo cổ bẻ bo tròn viền trắng này nhìn vẫn lịch sự, tươi tắn như áo sơ mi kiểu. Thanh toán chuyển khoản VietQR được giảm thêm 10% với freeship nữa nên quá hời!"
+  },
+  {
+    "id": "rv-103",
+    "productId": "pink-set",
+    "author": "Mai Anh",
+    "date": "2026-12-06T10:45:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Fan cứng của QuanNguyenS chính thức rước thêm Pink Set về tủ đồ ngủ nè! Trước có Yellow Set vàng bơ với Mary xanh matcha rồi, nay thêm hồng phấn hoa nhí nữa là đủ bộ pastel xinh xỉu. Vải lụa mềm mát, giặt tay phơi bóng mát 2 lần rồi mà màu hồng với hoa nhí vẫn tươi nguyên không phai."
+  },
+  {
+    "id": "rv-104",
+    "productId": "pink-set",
+    "author": "Nhã Trúc",
+    "date": "2026-12-07T16:10:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Chờ hàng đặt trước gần 10 ngày mới nhận được nhưng shop chủ động nhắn tin cập nhật tiến độ may nên mình hoàn toàn yên tâm. Chất vải lụa satin nhẹ, rủ đẹp, giặt xong giũ phẳng phơi móc là ít nhăn hẳn. Cho 4 sao mong shop rút ngắn thêm thời gian pre-order là 10 điểm trọn vẹn!"
+  },
+  {
+    "id": "rv-105",
+    "productId": "pink-set",
+    "author": "Phương Linh",
+    "date": "2026-12-08T12:35:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Mua bộ này làm quà sinh nhật cho cô bạn thân mệnh Hỏa mà nó thích mê tơi, đòi mặc thử chụp hình khoe ngay tối đó! Hộp đóng gói chỉn chu sang trọng sẵn rồi, sắc hồng phấn điểm hoa nhí nhìn ngọt ngào mà không hề sến, mặc lên trẻ trung hẳn."
+  },
+  {
+    "id": "rv-106",
+    "productId": "pink-set",
+    "author": "Bảo Ngọc",
+    "date": "2026-12-09T19:55:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Nhìn góc nghiêng hay phía sau bộ này đều đẹp mê luôn mấy bà ơi, cổ bẻ bo tròn viền trắng ôm gọn gàng, dáng áo suông rủ xuống quần ống rộng nhìn rất thanh thoát. Mặc tối ngủ thấy nhẹ nhàng thoáng lưng, không bị bí bách như mấy bộ phi bóng giá rẻ."
+  },
+  {
+    "id": "rv-107",
+    "productId": "pink-set",
+    "author": "Thùy Dương",
+    "date": "2026-12-10T14:30:00.000Z",
+    "rating": 4,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "M",
+    "photo": null,
+    "text": "Đánh giá công tâm cho chị em tham khảo: tầm giá 698k thì đường may bên trong ở mức ổn áp vừa tầm tiền chứ chưa phải hàng may đo cao cấp tiền triệu, có 1-2 cọng chỉ thừa nhỏ ở lai quần bấm gọn là xong. Nhưng riêng khoản phối màu hồng phấn hoa nhí với chất lụa mát rượi thì quá xuất sắc, rất đáng trải nghiệm!"
+  },
+  {
+    "id": "rv-108",
+    "productId": "pink-set",
+    "author": "Khánh An",
+    "date": "2026-12-11T09:10:00.000Z",
+    "rating": 5,
+    "color": "Hồng Phấn Hoa Nhí",
+    "size": "S",
+    "photo": null,
+    "text": "Một pha đặt trước pre-order ưng ý tuyệt đối! Màu hồng phấn bên ngoài chuẩn ảnh web 99%, nhìn tận mắt mới thấy từng bông hoa hồng nhí với đường viền lé trắng sắc nét và nữ tính cỡ nào. Mặc ở nhà hay mang đi nghỉ dưỡng đều vừa xinh vừa thoải mái, mãi ủng hộ QuanNguyenS!"
   }
 ];
 
@@ -808,6 +1204,10 @@ const SLUG_TO_ID = {
   'the-hearth-set': 'the-evening-edit',
   'mary-set': 'mary-set',
   'the-mary-set': 'mary-set',
+  'yellow-set': 'yellow-set',
+  'the-yellow-set': 'yellow-set',
+  'pink-set': 'pink-set',
+  'the-pink-set': 'pink-set',
 };
 
 export function getSampleReviewsByProduct(productId, { rating = null, hasPhoto = false, page = 1, limit = 10 } = {}) {

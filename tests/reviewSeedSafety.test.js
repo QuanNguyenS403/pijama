@@ -38,7 +38,7 @@ test('R2-2: Review mẫu từ seed có source = sample và verified_purchase = 0
   seedInitialReviews(db)
 
   const sampleReviews = db.prepare("SELECT * FROM product_reviews WHERE source = 'sample'").all()
-  assert.equal(sampleReviews.length, 72, 'Phải nạp đúng 72 reviews mẫu với source=sample')
+  assert.equal(sampleReviews.length, 108, 'Phải nạp đúng 108 reviews mẫu với source=sample')
 
   const invalidVerified = db.prepare("SELECT * FROM product_reviews WHERE source = 'sample' AND verified_purchase = 1").all()
   assert.equal(invalidVerified.length, 0, 'Tuyệt đối không có review mẫu nào được gắn cờ verified_purchase = 1 khi không có đơn hàng')
@@ -63,7 +63,7 @@ test('R2-3: seedInitialReviews mặc định TẮT ở production trừ khi REVI
     process.env.REVIEW_SEED_ENABLED = 'true'
     seedInitialReviews(db)
     const countEnabled = db.prepare("SELECT COUNT(1) AS cnt FROM product_reviews WHERE source = 'sample'").get()?.cnt || 0
-    assert.equal(countEnabled, 72, 'Khi REVIEW_SEED_ENABLED=true, nạp đúng 72 reviews mẫu')
+    assert.equal(countEnabled, 108, 'Khi REVIEW_SEED_ENABLED=true, nạp đúng 108 reviews mẫu')
   } finally {
     process.env.NODE_ENV = prevEnv
     if (prevSeed !== undefined) process.env.REVIEW_SEED_ENABLED = prevSeed

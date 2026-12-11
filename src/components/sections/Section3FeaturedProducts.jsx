@@ -34,6 +34,22 @@ export default function Section3FeaturedProducts() {
       originalPrice: null,
     },
     {
+      id: 'yellow-set',
+      slug: 'yellow-set',
+      name: 'YELLOW SET',
+      image: '/images/yellow-set-butter-main.jpg',
+      price: 698000,
+      originalPrice: null,
+    },
+    {
+      id: 'pink-set',
+      slug: 'pink-set',
+      name: 'PINK SET',
+      image: '/images/pink-set-pastel-main.jpg',
+      price: 698000,
+      originalPrice: null,
+    },
+    {
       id: 'evening-edit',
       slug: 'blanca-set',
       name: 'BLANCA SET',
@@ -62,7 +78,7 @@ export default function Section3FeaturedProducts() {
         </div>
 
         {/* Product grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 mb-4">
           {products.map((product, idx) => (
             <motion.div
               key={product.id}
