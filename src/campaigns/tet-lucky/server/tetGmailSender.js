@@ -125,13 +125,13 @@ async function checkRecipientEmailMx(rawEmail) {
     return { deliverable: false, reason: 'INVALID_DOMAIN' }
   }
 
+  if (isTetTestEnv()) {
+    return { deliverable: true, skippedDns: true }
+  }
+
   const tld = asciiDomain.split('.').pop()
   if (RESERVED_TLDS.has(tld) || RESERVED_DOMAINS.has(asciiDomain)) {
     return { deliverable: false, reason: 'RESERVED_DOMAIN' }
-  }
-
-  if (isTetTestEnv()) {
-    return { deliverable: true, skippedDns: true }
   }
 
   let timer

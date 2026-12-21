@@ -54,6 +54,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
   let server
   let baseUrl
   let sentEmails = []
+  let prevTetAdminEmail
 
   async function postJson(endpoint, body) {
     const res = await fetch(`${baseUrl}${endpoint}`, {
@@ -66,6 +67,9 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
   }
 
   before(async () => {
+    prevTetAdminEmail = process.env.TET_CAMPAIGN_ADMIN_EMAIL
+    process.env.TET_CAMPAIGN_ADMIN_EMAIL = 'tet-admin@example.com'
+
     const app = express()
     app.use(express.json({ limit: '256kb' }))
     mountTetLuckyCampaign(app, { skipCloudRestore: true })
@@ -81,6 +85,8 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
 
   after(async () => {
     delete process.env.TET_CAMPAIGN_ENABLED
+    if (prevTetAdminEmail === undefined) delete process.env.TET_CAMPAIGN_ADMIN_EMAIL
+    else process.env.TET_CAMPAIGN_ADMIN_EMAIL = prevTetAdminEmail
     setTetEmailTransportForTests(null)
     __resetTetCampaignForTests()
     if (server) {
@@ -90,6 +96,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
 
   beforeEach(() => {
     delete process.env.TET_CAMPAIGN_ENABLED
+    process.env.TET_CAMPAIGN_ADMIN_EMAIL = 'tet-admin@example.com'
     sentEmails = []
     __resetTetLuckyStoreForTests()
     __resetTetCampaignForTests()
@@ -340,7 +347,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
       claimToken: reveal.data.claimToken,
       customerName: 'Nguyễn Minh Anh',
       customerPhone: '0987654321',
-      customerEmail: 'minhanh.nguyen@gmail.com',
+      customerEmail: 'minhanh.nguyen@example.com',
       shippingAddress: '123 Phố Huế, Hai Bà Trưng, Hà Nội',
       selectedProduct: ['Galaxia Set', 'Feliz Set'],
     })
@@ -351,7 +358,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
       claimToken: reveal.data.claimToken,
       customerName: 'Nguyễn Minh Anh',
       customerPhone: '0987654321',
-      customerEmail: 'minhanh.nguyen@gmail.com',
+      customerEmail: 'minhanh.nguyen@example.com',
       shippingAddress: '123 Phố Huế, Hai Bà Trưng, Hà Nội',
       selectedProduct: 'Feliz Set',
     })
@@ -359,10 +366,10 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
     assert.equal(claimOk.data.redirectTo, '/')
 
     assert.equal(sentEmails.length, 2)
-    const custMail = sentEmails.find((m) => m.to === 'minhanh.nguyen@gmail.com')
+    const custMail = sentEmails.find((m) => m.to === 'minhanh.nguyen@example.com')
     const adminMail = sentEmails.find((m) => m.to === getTetAdminEmail())
     assert.ok(custMail && adminMail)
-    assert.equal(adminMail.to, 'quannguyens403@gmail.com')
+    assert.equal(adminMail.to, 'tet-admin@example.com')
     assert.match(custMail.html, /Feliz Set/)
     assert.match(adminMail.html, /Feliz Set/)
     assert.match(adminMail.html, /123 Phố Huế, Hai Bà Trưng, Hà Nội/)
@@ -372,7 +379,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
       claimToken: reveal.data.claimToken,
       customerName: 'Nguyễn Minh Anh',
       customerPhone: '0987654321',
-      customerEmail: 'minhanh.nguyen@gmail.com',
+      customerEmail: 'minhanh.nguyen@example.com',
       shippingAddress: '123 Phố Huế, Hai Bà Trưng, Hà Nội',
       selectedProduct: 'Feliz Set',
     })
@@ -382,7 +389,7 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
 
     // File JSON trạng thái chỉ lưu mã đã dùng, tuyệt đối không chứa PII khách hàng
     const stateFileText = fs.readFileSync(resolveTetStateFilePath(), 'utf8')
-    assert.equal(stateFileText.includes('minhanh.nguyen@gmail.com'), false)
+    assert.equal(stateFileText.includes('minhanh.nguyen@example.com'), false)
     assert.equal(stateFileText.includes('0987654321'), false)
     assert.equal(stateFileText.includes('Nguyễn Minh Anh'), false)
     assert.equal(stateFileText.includes('123 Phố Huế'), false)
@@ -415,14 +422,14 @@ describe('Seasonal Mini-Project: Trang Thử Vận May Tết — Isolation & Ful
       claimToken: reveal.data.claimToken,
       customerName: 'Phạm Lan Chi',
       customerPhone: '0912345678',
-      customerEmail: 'lanchi.pham@gmail.com',
+      customerEmail: 'lanchi.pham@example.com',
     })
     assert.equal(claim.status, 200)
     assert.equal(claim.data.redirectTo, '/')
 
     assert.equal(sentEmails.length, 2)
-    const custMail = sentEmails.find((m) => m.to === 'lanchi.pham@gmail.com')
-    const adminMail = sentEmails.find((m) => m.to === 'quannguyens403@gmail.com')
+    const custMail = sentEmails.find((m) => m.to === 'lanchi.pham@example.com')
+    const adminMail = sentEmails.find((m) => m.to === 'tet-admin@example.com')
     assert.ok(custMail && adminMail)
     assert.match(custMail.html, /100\.000đ/)
     assert.match(custMail.html, /Shop sẽ liên hệ trực tiếp với bạn qua zalo, vui lòng kiểm tra tin nhắn giúp shop nha/)
