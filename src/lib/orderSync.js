@@ -236,9 +236,13 @@ export function restoreOrderItemsToCart(order) {
       if (!alreadyInCart) {
         addItem({
           id: itemId,
+          productId: item.productId || item.slug || itemId,
           name: item.name || item.productName || 'Thiết kế QNS',
           price: Number(item.price || item.unitPrice || 0),
+          originalPrice: item.originalPrice ? Number(item.originalPrice) : null,
           quantity: Math.max(1, Number(item.quantity || 1)),
+          color: item.color || item.variant || '',
+          size: item.size || 'S',
           variant: item.variant || item.color || '',
           image: item.image || item.productImage || '',
           slug: item.slug || item.productId || '',

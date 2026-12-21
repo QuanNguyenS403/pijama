@@ -6,6 +6,10 @@ import heroSlide01 from '../../assets/images/hero-slide-01.jpg'
 import heroSlide02 from '../../assets/images/hero-slide-02.jpg'
 import heroSlide03 from '../../assets/images/hero-slide-03.jpg'
 import heroSlide04 from '../../assets/images/hero-slide-04.jpg'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../../campaigns/christmas/shared/christmasConfig'
+import ChristmasHeroBanner from '../../campaigns/christmas/client/ChristmasHeroBanner'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 
 const slides = [
   {
@@ -57,6 +61,15 @@ const slides = [
 const INTERVAL_MS = 5000
 
 export default function Section2Hero() {
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+  if (isChristmasCampaignEnabled()) {
+    return <ChristmasHeroBanner />
+  }
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  return <DefaultHeroSlideshow />
+}
+
+function DefaultHeroSlideshow() {
   const navigate = useNavigate()
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)

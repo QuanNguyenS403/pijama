@@ -6,6 +6,10 @@
  */
 
 import { products } from '../../../src/data/products.js'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../../../src/campaigns/christmas/shared/christmasConfig.js'
+import { getChristmasProducts } from '../../../src/campaigns/christmas/shared/christmasCatalog.js'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 import { LOYALTY_TIERS, TIER_ORDER, LOYALTY_RULES } from '../loyalty/loyaltyConfig.js'
 
 // Hàm chuẩn hóa chuỗi tiếng Việt: bỏ dấu, chuyển chữ thường để so khớp
@@ -59,11 +63,11 @@ export function formatProductSizeDetails(product) {
 /**
  * Xây dựng danh sách các mẩu kiến thức (chunks) tự động từ dữ liệu chuẩn
  */
-function buildKnowledgeChunks() {
+function buildKnowledgeChunks(sourceProducts = products) {
   const chunks = []
 
   // 1. Chunks Sản phẩm
-  for (const p of products) {
+  for (const p of sourceProducts) {
     const sizeKeys = p.sizes || []
     const sizeDetails = formatProductSizeDetails(p).join('; ')
 
@@ -215,7 +219,20 @@ function buildKnowledgeChunks() {
 }
 
 // Khởi tạo bộ nhớ Knowledge Base
-const KNOWLEDGE_CHUNKS = buildKnowledgeChunks()
+const KNOWLEDGE_CHUNKS = buildKnowledgeChunks(products)
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+let CHRISTMAS_KNOWLEDGE_CHUNKS = null
+function getActiveProductsForKnowledge() {
+  return isChristmasCampaignEnabled() ? getChristmasProducts(products) : products
+}
+function getActiveKnowledgeChunks() {
+  if (!isChristmasCampaignEnabled()) return KNOWLEDGE_CHUNKS
+  if (!CHRISTMAS_KNOWLEDGE_CHUNKS) {
+    CHRISTMAS_KNOWLEDGE_CHUNKS = buildKnowledgeChunks(getChristmasProducts(products))
+  }
+  return CHRISTMAS_KNOWLEDGE_CHUNKS
+}
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 
 /**
  * Tìm kiếm các mẩu kiến thức liên quan nhất dựa trên truy vấn người dùng
@@ -247,7 +264,11 @@ export function retrieveKnowledge(query, topK = 3) {
   }
 
   // Chấm điểm từng chunk
-  const scoredChunks = KNOWLEDGE_CHUNKS.map((chunk) => {
+  let activeChunks = KNOWLEDGE_CHUNKS
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+  activeChunks = getActiveKnowledgeChunks()
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  const scoredChunks = activeChunks.map((chunk) => {
     let score = 0
     const chunkTextNorm = removeVietnameseTones(chunk.text + ' ' + (chunk.keywords || ''))
 
@@ -295,7 +316,11 @@ export function retrieveKnowledge(query, topK = 3) {
  * Lấy toàn bộ danh sách sản phẩm tóm tắt cho persona / system context
  */
 export function getAllProductsSummary() {
-  return products.map((p) => ({
+  let activeProducts = products
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+  activeProducts = getActiveProductsForKnowledge()
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  return activeProducts.map((p) => ({
     id: p.id,
     slug: p.slug,
     name: p.name,
@@ -315,7 +340,11 @@ export function getAllProductsSummary() {
  * Tạo phản hồi bảng size đồng bộ 100% với thông số hiện có trên website (src/data/products.js)
  */
 export function buildWebsiteSizeGuideReply() {
-  const productBlocks = products.map((p) => {
+  let activeProducts = products
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+  activeProducts = getActiveProductsForKnowledge()
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  const productBlocks = activeProducts.map((p) => {
     const sizesLabel = (p.sizes || []).join(', ')
     const lines = formatProductSizeDetails(p).map((line) => `  - ${line}`).join('\n')
     return `• **${p.name}** (Size ${sizesLabel}):\n${lines}`

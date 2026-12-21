@@ -1,5 +1,18 @@
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
+import { products as baseCatalogProducts } from '../../data/products'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { getChristmasProducts } from '../../campaigns/christmas/shared/christmasCatalog'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+
+const FEATURED_PRODUCT_IMAGES = {
+  'galaxia-set': '/images/classic-set-navy-main.jpg',
+  'feliz-set': '/images/classic-set-red-main.jpg',
+  'mary-set': '/images/mary-set-matcha-main.jpg',
+  'yellow-set': '/images/yellow-set-butter-main.jpg',
+  'pink-set': '/images/pink-set-pastel-main.jpg',
+  'blanca-set': '/images/blanca-set-white-main.jpg',
+}
 
 export default function Section3FeaturedProducts() {
   const navigate = useNavigate()
@@ -8,56 +21,21 @@ export default function Section3FeaturedProducts() {
     navigate(`/san-pham/${product.slug}`)
   }
 
-  const products = [
-    {
-      id: 'cafe-look',
-      slug: 'galaxia-set',
-      name: 'GALAXIA SET',
-      image: '/images/classic-set-navy-main.jpg',
-      price: 498000,
-      originalPrice: null,
-    },
-    {
-      id: 'classic-set',
-      slug: 'feliz-set',
-      name: 'FELIZ SET',
-      image: '/images/classic-set-red-main.jpg',
-      price: 698000,
-      originalPrice: null,
-    },
-    {
-      id: 'mary-set',
-      slug: 'mary-set',
-      name: 'MARY SET',
-      image: '/images/mary-set-matcha-main.jpg',
-      price: 698000,
-      originalPrice: null,
-    },
-    {
-      id: 'yellow-set',
-      slug: 'yellow-set',
-      name: 'YELLOW SET',
-      image: '/images/yellow-set-butter-main.jpg',
-      price: 698000,
-      originalPrice: null,
-    },
-    {
-      id: 'pink-set',
-      slug: 'pink-set',
-      name: 'PINK SET',
-      image: '/images/pink-set-pastel-main.jpg',
-      price: 698000,
-      originalPrice: null,
-    },
-    {
-      id: 'evening-edit',
-      slug: 'blanca-set',
-      name: 'BLANCA SET',
-      image: '/images/blanca-set-white-main.jpg',
-      price: 989000,
-      originalPrice: null,
-    },
-  ].sort((a, b) => a.price - b.price)
+  let catalogProducts = baseCatalogProducts
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+  catalogProducts = getChristmasProducts(baseCatalogProducts)
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  const products = catalogProducts
+    .map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      image: FEATURED_PRODUCT_IMAGES[p.slug] || '/images/classic-set-navy-main.jpg',
+      price: p.price,
+      originalPrice: p.originalPrice,
+      discount: p.discount || 0,
+    }))
+    .sort((a, b) => a.price - b.price)
 
   return (
     <section
@@ -104,13 +82,18 @@ export default function Section3FeaturedProducts() {
                   {product.name}
                 </h3>
 
-                <div className="mt-2 flex items-baseline gap-2">
+                <div className="mt-2 flex flex-wrap items-baseline gap-2">
                   <span className="font-serif text-lg sm:text-xl font-bold text-[#631521]">
                     {product.price ? product.price.toLocaleString('vi-VN') : ''}
                   </span>
-                  {product.originalPrice && (
-                    <span className="font-sans text-xs text-[#8C7E74] line-through">
+                  {product.originalPrice > product.price && (
+                    <span className="font-sans text-[11px] sm:text-xs text-[#8C7E74] line-through font-normal">
                       {product.originalPrice.toLocaleString('vi-VN')}
+                    </span>
+                  )}
+                  {product.discount > 0 && (
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-[#631521] bg-[#631521]/10 border border-[#631521]/20 px-1.5 py-0.5 rounded-[2px]">
+                      -{product.discount}%
                     </span>
                   )}
                 </div>

@@ -20,10 +20,15 @@ export default function ProductCard({ product, onSelect }) {
         <h4 className="font-serif text-xs font-bold text-[#631521] uppercase tracking-wide truncate">
           {product.name}
         </h4>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="font-sans text-xs font-bold text-[#2C201A]">
+        <div className="flex items-baseline gap-1.5 mt-0.5">
+          <span className="font-sans text-xs font-bold text-[#631521]">
             {formatVND(product.price)}
           </span>
+          {product.originalPrice > product.price && (
+            <span className="font-sans text-[10px] text-[#8C7E74] line-through font-normal">
+              {formatVND(product.originalPrice)}
+            </span>
+          )}
         </div>
       </div>
       <Link

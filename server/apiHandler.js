@@ -4,6 +4,10 @@ import { sendCustomerEmail } from './lib/emailCustomer.js'
 import { sendOwnerEmail } from './lib/emailOwner.js'
 import { orderPaymentStore } from './lib/paymentWebhook.js'
 import { validateOrderPricing } from './lib/pricingValidator.js'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../src/campaigns/christmas/shared/christmasConfig.js'
+import { validateChristmasOrderPricing } from '../src/campaigns/christmas/server/christmasPricing.js'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 import { validateOrderStock } from './lib/stockValidator.js'
 import { redeemVoucher } from './lib/voucherValidator.js'
 import { generateTrackingToken } from './lib/orderTokenService.js'
@@ -142,10 +146,19 @@ export async function handleOrderSubmit(order, context = {}) {
   }
 
   // 3.1 Kiểm tra tính toàn vẹn giá (P0-1)
-  const pricingCheck = validateOrderPricing(order, {
+  const pricingOptions = {
     loyaltyMember: context.loyaltyMember || null,
     accountId: context.accountId || order.accountId || null,
-  })
+  }
+  let pricingCheck = null
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+  if (isChristmasCampaignEnabled()) {
+    pricingCheck = validateChristmasOrderPricing(order, pricingOptions)
+  }
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  if (!pricingCheck) {
+    pricingCheck = validateOrderPricing(order, pricingOptions)
+  }
   if (!pricingCheck.isValid) {
     console.warn(`⛔ [PRICING REJECTED] Đơn hàng ${order.orderId} bị từ chối: ${pricingCheck.error}`)
     return {

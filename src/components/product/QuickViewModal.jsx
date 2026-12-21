@@ -130,13 +130,18 @@ export default function QuickViewModal({ product, onClose, onAddToCart }) {
                 </div>
 
                 {/* Price */}
-                <div className="flex items-baseline gap-2.5">
+                <div className="flex flex-wrap items-baseline gap-2.5">
                   <span className="font-serif text-xl sm:text-2xl font-bold text-[#631521]">
                     {formatPrice(product.price)}
                   </span>
-                  {product.originalPrice && (
-                    <span className="font-sans text-xs sm:text-sm text-[#8C7E74] line-through font-normal">
+                  {product.originalPrice > product.price && (
+                    <span className="font-sans text-[11px] sm:text-xs text-[#8C7E74] line-through font-normal">
                       {formatPrice(product.originalPrice)}
+                    </span>
+                  )}
+                  {product.discount > 0 && (
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-[#631521] bg-[#631521]/10 border border-[#631521]/20 px-1.5 py-0.5 rounded-[2px]">
+                      -{product.discount}%
                     </span>
                   )}
                 </div>

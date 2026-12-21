@@ -2,8 +2,42 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { apiClient, getAccessToken } from '../lib/apiClient.js'
 import { trackPixelAddToCart } from '../lib/metaPixel.js'
+import { products as catalogProducts } from '../data/products.js'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../campaigns/christmas/shared/christmasConfig.js'
+import { reconcileChristmasCartItem } from '../campaigns/christmas/shared/christmasCatalog.js'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+import { resolveCanonicalProductSlug } from '../lib/productUtils.js'
 
 const MAX_ITEM_QTY = 20
+
+function reconcileCatalogItem(item) {
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+  if (isChristmasCampaignEnabled()) {
+    return reconcileChristmasCartItem(item, catalogProducts)
+  }
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  if (!item || typeof item !== 'object') return item
+  const rawSlug = String(item.slug || item.productId || '').trim()
+  const canonicalSlug = resolveCanonicalProductSlug(rawSlug)
+  const matched = catalogProducts.find(
+    (p) =>
+      p.id === item.productId ||
+      p.slug === rawSlug ||
+      p.slug === canonicalSlug ||
+      (item.name && p.name?.toLowerCase() === String(item.name).toLowerCase())
+  )
+  const qty = Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1)))
+  if (!matched) {
+    return { ...item, quantity: qty }
+  }
+  return {
+    ...item,
+    price: matched.price,
+    originalPrice: matched.originalPrice ?? null,
+    quantity: qty,
+  }
+}
 
 function hasLocalCustomerSession() {
   if (getAccessToken()) return true
@@ -24,21 +58,27 @@ const useCartStore = create(
       serverSyncEnabled: false,
 
       addItem: (item) => {
-        const addQty = Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1)))
-        trackPixelAddToCart(item, addQty)
+        const normalizedItem = reconcileCatalogItem(item)
+        const addQty = normalizedItem.quantity
+        trackPixelAddToCart(normalizedItem, addQty)
         return set((state) => {
-          const existing = state.items.find((i) => i.id === item.id)
+          const existing = state.items.find((i) => i.id === normalizedItem.id)
           if (existing) {
             const nextQty = Math.min(MAX_ITEM_QTY, existing.quantity + addQty)
             return {
               items: state.items.map((i) =>
-                i.id === item.id
-                  ? { ...i, quantity: nextQty }
+                i.id === normalizedItem.id
+                  ? {
+                      ...i,
+                      price: normalizedItem.price,
+                      originalPrice: normalizedItem.originalPrice,
+                      quantity: nextQty,
+                    }
                   : i
               ),
             }
           }
-          return { items: [...state.items, { ...item, quantity: addQty }] }
+          return { items: [...state.items, normalizedItem] }
         })
       },
 
@@ -113,7 +153,7 @@ const useCartStore = create(
           const data = await res.json()
           set({ serverSyncEnabled: true })
           const localState = get()
-          const serverItems = Array.isArray(data.items) ? data.items : []
+          const serverItems = Array.isArray(data.items) ? data.items.map(reconcileCatalogItem) : []
           if (localState.items.length === 0 && serverItems.length > 0) {
             set({
               items: serverItems,
@@ -133,7 +173,7 @@ const useCartStore = create(
     }),
     {
       name: 'quannguyens-cart',
-      version: 2,
+      version: 3,
       partialize: (state) => ({
         items: state.items,
         freeShippingThreshold: state.freeShippingThreshold,
@@ -150,10 +190,7 @@ const useCartStore = create(
           }
         }
         const cleanItems = Array.isArray(persistedState.items)
-          ? persistedState.items.map((item) => ({
-              ...item,
-              quantity: Math.max(1, Math.min(MAX_ITEM_QTY, Math.floor(Number(item.quantity) || 1))),
-            }))
+          ? persistedState.items.map(reconcileCatalogItem)
           : []
         let legacyVoucher = persistedState.appliedVoucher || null
         if (!legacyVoucher && typeof localStorage !== 'undefined') {
@@ -167,6 +204,11 @@ const useCartStore = create(
           freeShippingThreshold: persistedState.freeShippingThreshold || 500000,
           appliedVoucher: legacyVoucher,
           deliveryOption: persistedState.deliveryOption === 'SPLIT_SHIPPING' ? 'SPLIT_SHIPPING' : 'COMBINED',
+        }
+      },
+      onRehydrateStorage: () => (state) => {
+        if (state && Array.isArray(state.items) && state.items.length > 0) {
+          state.items = state.items.map(reconcileCatalogItem)
         }
       },
     }

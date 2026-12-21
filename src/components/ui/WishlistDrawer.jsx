@@ -2,7 +2,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, Trash2, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { products } from '../../data/products'
+import { products as baseProducts } from '../../data/products'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { getChristmasProducts } from '../../campaigns/christmas/shared/christmasCatalog'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 import { useCart } from '../../hooks/useCart'
 
 function formatPrice(n) {
@@ -44,6 +47,10 @@ export default function WishlistDrawer({ isOpen, onClose, onAddToCart }) {
   }
 
   // Parse wishlist items into rich product data
+  let products = baseProducts
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+  products = getChristmasProducts(baseProducts)
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
   const wishlistedItems = wishlistKeys.map((key) => {
     let productId = key
     let colorName = 'default'
@@ -78,6 +85,7 @@ export default function WishlistDrawer({ isOpen, onClose, onAddToCart }) {
       colorLabel: colorObj?.label || colorName,
       image: img,
       price: product?.price || 0,
+      originalPrice: product?.originalPrice || null,
       name: product?.name || 'Sản phẩm QuanNguyenS',
       slug: product?.slug || '',
       sizes: product?.sizes || ['S', 'M'],
@@ -208,9 +216,16 @@ export default function WishlistDrawer({ isOpen, onClose, onAddToCart }) {
                         <p className="font-sans text-xs text-[#8C7E74] mt-0.5">
                           {item.colorLabel}
                         </p>
-                        <p className="font-serif text-sm font-bold text-[#631521] mt-1">
-                          {formatPrice(item.price)}
-                        </p>
+                        <div className="flex items-baseline gap-2 mt-1">
+                          <span className="font-serif text-sm font-bold text-[#631521]">
+                            {formatPrice(item.price)}
+                          </span>
+                          {item.originalPrice > item.price && (
+                            <span className="font-sans text-[11px] text-[#8C7E74] line-through font-normal">
+                              {formatPrice(item.originalPrice)}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 pt-2 border-t border-[#F5F0EB]">

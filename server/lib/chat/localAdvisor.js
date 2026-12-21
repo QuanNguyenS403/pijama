@@ -6,13 +6,38 @@
  */
 
 import { products } from '../../../src/data/products.js'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../../../src/campaigns/christmas/shared/christmasConfig.js'
+import { getChristmasProducts } from '../../../src/campaigns/christmas/shared/christmasCatalog.js'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 import { resolveCanonicalProductSlug } from '../../../src/lib/productUtils.js'
 import { removeVietnameseTones, retrieveKnowledge, formatProductSizeDetails } from './knowledgeBase.js'
 import { buildLiveFacts, LIVE_CONSTANTS } from './liveFacts.js'
 
 function getProductBySlugOrId(slug) {
   const canonical = resolveCanonicalProductSlug(slug)
-  return products.find((p) => p.slug === canonical || p.id === canonical || p.slug === slug || p.id === slug) || null
+  let activeProducts = products
+  // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+  if (isChristmasCampaignEnabled()) {
+    activeProducts = getChristmasProducts(products)
+  }
+  // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
+  return activeProducts.find((p) => p.slug === canonical || p.id === canonical || p.slug === slug || p.id === slug) || null
+}
+
+function formatProductPrice(slug) {
+  const p = getProductBySlugOrId(slug)
+  if (!p) return ''
+  const current = `${Number(p.price).toLocaleString('vi-VN')}đ`
+  if (p.originalPrice && p.discount > 0) {
+    return `${current} (giảm ${p.discount}% từ giá niêm yết ${Number(p.originalPrice).toLocaleString('vi-VN')}đ)`
+  }
+  return current
+}
+
+function formatShortPrice(slug) {
+  const p = getProductBySlugOrId(slug)
+  return p ? `${Number(p.price).toLocaleString('vi-VN')}đ` : ''
 }
 
 function formatInlineSizes(slug) {
@@ -92,10 +117,10 @@ function adviseSize(weight, height) {
     return {
       recommendedSize: 'Size M (Form thoải mái) / Tư vấn theo số đo',
       reason: `dạ hiện tại cả 6 mẫu trên website (**FELIZ SET**, **GALAXIA SET**, **BLANCA SET**, **MARY SET**, **YELLOW SET**, **PINK SET**) đều có 2 size là **Size S** và **Size M** ạ. Với cân nặng ${weight}kg${height ? ` và chiều cao ${height}cm` : ''}, anh/chị tham khảo **Size M** có thông số form rộng rãi như sau ạ:\n` +
-        `• **GALAXIA SET** (Caro Navy - 498.000đ): **Size M** dài áo 70,5 cm · ngực áo 135,0 cm · max eo ≈116,0 cm · đùi 72,8 cm · dài quần 100,3 cm.\n` +
-        `• **FELIZ SET** (Đỏ - 698.000đ), **MARY SET** (698.000đ), **YELLOW SET** (698.000đ) & **PINK SET** (698.000đ): **Size M** dài áo 66,0 cm · ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm · dài quần 94,8 cm.\n` +
+        `• **GALAXIA SET** (Caro Navy - ${formatShortPrice('galaxia-set')}): **Size M** dài áo 70,5 cm · ngực áo 135,0 cm · max eo ≈116,0 cm · đùi 72,8 cm · dài quần 100,3 cm.\n` +
+        `• **FELIZ SET** (Đỏ - ${formatShortPrice('feliz-set')}), **MARY SET** (${formatShortPrice('mary-set')}), **YELLOW SET** (${formatShortPrice('yellow-set')}) & **PINK SET** (${formatShortPrice('pink-set')}): **Size M** dài áo 66,0 cm · ngực áo 118,0 cm · max eo 103,7 cm · đùi 73,0 cm · dài quần 94,8 cm.\n` +
         `(Lưu ý: Mẫu **BLANCA SET** Size M khuyến nghị cho 51–58 kg, Ngực 87–93 cm, Eo 71–77 cm).`,
-      models: 'Các mẫu **GALAXIA SET (498.000đ)**, **FELIZ SET (698.000đ)**, **MARY SET (698.000đ)**, **YELLOW SET (698.000đ)** và **PINK SET (698.000đ)** đều có form **Size M** rộng rãi rất dễ mặc ạ.',
+      models: `Các mẫu **GALAXIA SET (${formatShortPrice('galaxia-set')})**, **FELIZ SET (${formatShortPrice('feliz-set')})**, **MARY SET (${formatShortPrice('mary-set')})**, **YELLOW SET (${formatShortPrice('yellow-set')})** và **PINK SET (${formatShortPrice('pink-set')})** đều có form **Size M** rộng rãi rất dễ mặc ạ.`,
     }
   }
 
@@ -163,15 +188,21 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('sleepwear')
     )
   ) {
+    let promoIntroNote = ''
+    // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+    if (isChristmasCampaignEnabled()) {
+      promoIntroNote = ' (đang ưu đãi giảm 30% so với giá niêm yết)'
+    }
+    // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
     return {
       reply:
-        'Dạ QuanNguyenS hiện có 6 bộ sleepwear thiết kế cao cấp trong Bộ Sưu Tập Thu Đông 2026 chuẩn phong cách Style To Be Lived In ạ:\n\n' +
-        '1. 🌸 **FELIZ SET (698.000đ)**: Màu Đỏ ấm áp và quyến rũ (Hành Hỏa), viền tương phản sắc nét, cổ notch cổ điển, 100% sợi tự nhiên Cotton-Modal thoáng khí 4 mùa (Size S, M).\n\n' +
-        '2. 🌊 **GALAXIA SET (498.000đ)**: Họa tiết Caro Navy lịch lãm (Hành Thủy), thiết kế cổ V thanh thoát tôn dáng, chất liệu 95% Modal & 5% Spandex mướt mát chống nhăn tự nhiên (Size S, M).\n\n' +
-        '3. ✨ **BLANCA SET (989.000đ)**: Sắc Trắng tinh khôi quý phái (Hành Kim), phom dáng thanh lịch buông rủ kiêu sa, chế tác từ 100% Tencel Lyocell thượng hạng (Size S, M · Pre-order).\n\n' +
-        '4. 🌿 **MARY SET (698.000đ)**: Xanh Matcha phối Sọc Hồng Phấn ngọt ngào (Hành Mộc), cổ bẻ bo tròn viền lé hồng phấn đồng bộ, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n' +
-        '5. 🌼 **YELLOW SET (698.000đ)**: Vàng Bơ pastel điểm Hoa Hồng Nhí li ti viền lé hồng đất dịu ngọt (Hành Thổ), cổ bẻ bo tròn 5 cúc trắng ngà, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n' +
-        '6. 🌷 **PINK SET (698.000đ)**: Hồng Phấn pastel điểm Hoa Hồng Nhí li ti viền lé trắng tinh khôi (Hành Hỏa), cổ bẻ bo tròn 4 cúc trắng ngà, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n' +
+        `Dạ QuanNguyenS hiện có 6 bộ sleepwear thiết kế cao cấp trong Bộ Sưu Tập Thu Đông 2026${promoIntroNote} chuẩn phong cách Style To Be Lived In ạ:\n\n` +
+        `1. 🌸 **FELIZ SET (${formatShortPrice('feliz-set')})**: Màu Đỏ ấm áp và quyến rũ (Hành Hỏa), viền tương phản sắc nét, cổ notch cổ điển, 100% sợi tự nhiên Cotton-Modal thoáng khí 4 mùa (Size S, M).\n\n` +
+        `2. 🌊 **GALAXIA SET (${formatShortPrice('galaxia-set')})**: Họa tiết Caro Navy lịch lãm (Hành Thủy), thiết kế cổ V thanh thoát tôn dáng, chất liệu 95% Modal & 5% Spandex mướt mát chống nhăn tự nhiên (Size S, M).\n\n` +
+        `3. ✨ **BLANCA SET (${formatShortPrice('blanca-set')})**: Sắc Trắng tinh khôi quý phái (Hành Kim), phom dáng thanh lịch buông rủ kiêu sa, chế tác từ 100% Tencel Lyocell thượng hạng (Size S, M · Pre-order).\n\n` +
+        `4. 🌿 **MARY SET (${formatShortPrice('mary-set')})**: Xanh Matcha phối Sọc Hồng Phấn ngọt ngào (Hành Mộc), cổ bẻ bo tròn viền lé hồng phấn đồng bộ, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n` +
+        `5. 🌼 **YELLOW SET (${formatShortPrice('yellow-set')})**: Vàng Bơ pastel điểm Hoa Hồng Nhí li ti viền lé hồng đất dịu ngọt (Hành Thổ), cổ bẻ bo tròn 5 cúc trắng ngà, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n` +
+        `6. 🌷 **PINK SET (${formatShortPrice('pink-set')})**: Hồng Phấn pastel điểm Hoa Hồng Nhí li ti viền lé trắng tinh khôi (Hành Hỏa), cổ bẻ bo tròn 4 cúc trắng ngà, chất liệu Lụa Satin sinh học cao cấp (Size S, M · Pre-order).\n\n` +
         'Anh/chị đang tìm đồ mặc nhà thoáng mát hay đang muốn chọn một món quà tinh tế cho người thân ạ?',
       quickReplies: ['Mẫu PINK SET (Hồng Phấn)', 'Mẫu YELLOW SET (Vàng Bơ)', 'Mẫu MARY SET (Matcha)', 'Mẫu FELIZ SET (Đỏ)'],
     }
@@ -209,10 +240,11 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('soc hong') ||
     norm.includes('xanh com')
   ) {
+    const p = getProductBySlugOrId('mary-set')
     return {
       reply:
         'Dạ mẫu **MARY SET** là thiết kế pijama lụa satin pastel mới rất được yêu thích tại QuanNguyenS ạ:\n\n' +
-        '• **Giá bán**: 698.000đ (Hàng đặt trước — Pre-order).\n' +
+        `• **Giá bán**: ${formatProductPrice('mary-set')} (Hàng đặt trước — Pre-order).\n` +
         '• **Màu sắc & Thiết kế**: Nền Xanh Matcha pastel điểm sọc dọc Hồng Phấn viền trắng kem mảnh (Hành Mộc), cổ bẻ chữ V bo tròn mềm mại, 5 cúc hồng cùng tông và viền lé hồng phấn đồng bộ từ cổ áo, túi ngực đến cổ tay & gấu quần ống suông.\n' +
         '• **Chất liệu**: Lụa Satin Sinh Học Cao Cấp (175 GSM), ánh ngọc trai dịu nhẹ, mềm rủ thoáng mát.\n' +
         `• **Kích cỡ trên website (Size S, M — thông số chuẩn theo Feliz Set)**:\n${formatInlineSizes('mary-set')}\n` +
@@ -222,7 +254,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'MARY SET',
         subtitle: 'Pijama Lụa Satin Sọc Pastel · Xanh Matcha Phối Hồng Phấn',
-        price: 698000,
+        price: p?.price ?? 698000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'mary-set',
         preOrder: true,
         image: '/images/mary-set-matcha-main.jpg',
@@ -238,10 +271,11 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('mau vang') ||
     (norm.includes('hoa nhi') && !norm.includes('pink') && !norm.includes('hong'))
   ) {
+    const p = getProductBySlugOrId('yellow-set')
     return {
       reply:
         'Dạ mẫu **YELLOW SET** là thiết kế pijama lụa satin hoa nhí pastel mới rất được yêu thích tại QuanNguyenS ạ:\n\n' +
-        '• **Giá bán**: 698.000đ (Hàng đặt trước — Pre-order).\n' +
+        `• **Giá bán**: ${formatProductPrice('yellow-set')} (Hàng đặt trước — Pre-order).\n` +
         '• **Màu sắc & Thiết kế**: Nền Vàng Bơ pastel dịu mắt in họa tiết hoa hồng nhí đỏ hồng xen lá xanh rêu li ti (Hành Thổ), thân áo trơn tối giản không túi ngực, cổ bẻ chữ V bo tròn mềm mại với 5 cúc trắng ngà và viền lé hồng đất đồng bộ từ cổ áo, cổ tay đến gấu quần ống suông.\n' +
         '• **Chất liệu**: Lụa Satin Sinh Học Cao Cấp (175 GSM), ánh ngọc trai dịu nhẹ, mềm rủ thoáng mát.\n' +
         `• **Kích cỡ trên website (Size S, M — thông số chuẩn theo Feliz Set)**:\n${formatInlineSizes('yellow-set')}\n` +
@@ -251,7 +285,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'YELLOW SET',
         subtitle: 'Pijama Lụa Satin Hoa Nhí · Vàng Bơ Viền Hồng Đất',
-        price: 698000,
+        price: p?.price ?? 698000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'yellow-set',
         preOrder: true,
         image: '/images/yellow-set-butter-main.jpg',
@@ -267,10 +302,11 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('set hong') ||
     norm.includes('bo hong')
   ) {
+    const p = getProductBySlugOrId('pink-set')
     return {
       reply:
         'Dạ mẫu **PINK SET** là thiết kế pijama lụa satin hoa nhí pastel mới rất được yêu thích tại QuanNguyenS ạ:\n\n' +
-        '• **Giá bán**: 698.000đ (Hàng đặt trước — Pre-order).\n' +
+        `• **Giá bán**: ${formatProductPrice('pink-set')} (Hàng đặt trước — Pre-order).\n` +
         '• **Màu sắc & Thiết kế**: Nền Hồng Phấn pastel dịu ngọt in họa tiết hoa hồng nhí đỏ hồng xen lá xanh rêu li ti (Hành Hỏa), thân áo trơn tối giản không túi ngực, cổ bẻ chữ V bo tròn mềm mại với 4 cúc trắng ngà và viền lé trắng tinh khôi đồng bộ từ cổ áo, cổ tay đến gấu quần ống suông.\n' +
         '• **Chất liệu**: Lụa Satin Sinh Học Cao Cấp (175 GSM), ánh ngọc trai dịu nhẹ, mềm rủ thoáng mát.\n' +
         `• **Kích cỡ trên website (Size S, M — thông số chuẩn theo Feliz Set)**:\n${formatInlineSizes('pink-set')}\n` +
@@ -280,7 +316,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'PINK SET',
         subtitle: 'Pijama Lụa Satin Hoa Nhí · Hồng Phấn Viền Trắng',
-        price: 698000,
+        price: p?.price ?? 698000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'pink-set',
         preOrder: true,
         image: '/images/pink-set-pastel-main.jpg',
@@ -294,12 +331,14 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('mau do') ||
     norm.includes('set do') ||
     norm.includes('bo do') ||
-    norm.includes('698')
+    norm.includes('698') ||
+    norm.includes('488')
   ) {
+    const p = getProductBySlugOrId('feliz-set')
     return {
       reply:
         'Dạ bộ **FELIZ SET** là mẫu sleepwear cổ bẻ kinh điển phong cách châu Âu bán rất chạy tại QuanNguyenS ạ:\n\n' +
-        '• **Giá bán**: 698.000đ.\n' +
+        `• **Giá bán**: ${formatProductPrice('feliz-set')}.\n` +
         '• **Màu sắc**: Màu Đỏ mang năng lượng Hỏa ấm áp, quyến rũ và may mắn.\n' +
         '• **Chất liệu**: 100% sợi tự nhiên Cotton-Modal dệt thoi thoáng khí 4 mùa, an toàn cho da nhạy cảm theo tiêu chuẩn OEKO-TEX 100.\n' +
         `• **Kích cỡ trên website (Size S, M)**:\n${formatInlineSizes('feliz-set')}\n` +
@@ -309,7 +348,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'FELIZ SET',
         subtitle: 'Sleepwear Phong Cách Châu Âu · Sắc Đỏ',
-        price: 698000,
+        price: p?.price ?? 698000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'feliz-set',
         preOrder: false,
         image: '/images/classic-set-red-main.jpg',
@@ -324,12 +364,14 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('caro') ||
     norm.includes('navy') ||
     norm.includes('co v') ||
-    norm.includes('498')
+    norm.includes('498') ||
+    norm.includes('348')
   ) {
+    const p = getProductBySlugOrId('galaxia-set')
     return {
       reply:
         'Dạ bộ **GALAXIA SET** là thiết kế sleepwear cổ V hiện đại được rất nhiều khách hàng yêu thích:\n\n' +
-        '• **Giá bán**: 498.000đ.\n' +
+        `• **Giá bán**: ${formatProductPrice('galaxia-set')}.\n` +
         '• **Màu sắc**: Họa tiết Caro Navy lịch lãm, chiều sâu tĩnh tại của hành Thủy mang lại cảm giác an yên, thư thái.\n' +
         '• **Chất liệu**: 95% sợi gỗ tự nhiên Modal & 5% Spandex cao cấp định lượng 180 GSM, sờ vào mềm mướt mát lạnh và chống nhăn tự nhiên.\n' +
         `• **Kích cỡ trên website (Size S, M)**:\n${formatInlineSizes('galaxia-set')}\n` +
@@ -339,7 +381,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'GALAXIA SET',
         subtitle: 'Sleepwear Cổ V Lịch Lãm · Caro Navy',
-        price: 498000,
+        price: p?.price ?? 498000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'galaxia-set',
         preOrder: false,
         image: '/images/classic-set-navy-main.jpg',
@@ -357,12 +400,14 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     norm.includes('white') ||
     norm.includes('wide leg') ||
     norm.includes('ong rong') ||
-    norm.includes('989')
+    norm.includes('989') ||
+    norm.includes('692')
   ) {
+    const p = getProductBySlugOrId('blanca-set')
     return {
       reply:
         'Dạ tuyệt phẩm **BLANCA SET** là dòng sleepwear cao cấp nhất tại QuanNguyenS:\n\n' +
-        '• **Giá bán**: 989.000đ (Phiên bản giới hạn).\n' +
+        `• **Giá bán**: ${formatProductPrice('blanca-set')} (Phiên bản giới hạn).\n` +
         '• **Thiết kế**: Phom dáng thanh lịch quý phái chuẩn phong cách châu Âu, tà áo và ống quần buông rủ thướt tha tôn vinh khí chất kiêu sa.\n' +
         '• **Chất liệu**: 100% Tencel Lyocell thượng hạng định lượng 190 GSM, dệt bóng mờ sang trọng, thấm hút gấp 1.5 lần cotton và rủ mềm tự nhiên.\n' +
         '• **Màu sắc**: Sắc Trắng tinh khôi thuần khiết thuộc hành Kim, thanh lọc tâm trí và đón chào nguồn năng lượng tươi mới thịnh vượng.\n' +
@@ -373,7 +418,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'BLANCA SET',
         subtitle: 'Sleepwear Thiết Kế Quý Phái · Sắc Trắng',
-        price: 989000,
+        price: p?.price ?? 989000,
+        originalPrice: p?.originalPrice ?? null,
         slug: 'blanca-set',
         preOrder: true,
         image: '/images/blanca-set-white-main.jpg',
@@ -418,12 +464,12 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     return {
       reply:
         'Dạ QuanNguyenS niêm yết mức giá minh bạch cho 6 bộ sleepwear thiết kế như sau ạ:\n\n' +
-        '• **Feliz (Sắc Đỏ)**: 698.000đ · Cotton-Modal cao cấp.\n' +
-        '• **Galaxia (Caro Navy)**: 498.000đ · Modal cao cấp.\n' +
-        '• **BLANCA SET**: 989.000đ · Sắc Trắng Tencel thượng hạng (Pre-order).\n' +
-        '• **MARY SET (Xanh Matcha Sọc Hồng)**: 698.000đ · Lụa Satin cao cấp (Pre-order).\n' +
-        '• **YELLOW SET (Vàng Bơ Hoa Nhí)**: 698.000đ · Lụa Satin cao cấp (Pre-order).\n' +
-        '• **PINK SET (Hồng Phấn Hoa Nhí)**: 698.000đ · Lụa Satin cao cấp (Pre-order).\n\n' +
+        `• **Feliz (Sắc Đỏ)**: ${formatProductPrice('feliz-set')} · Cotton-Modal cao cấp.\n` +
+        `• **Galaxia (Caro Navy)**: ${formatProductPrice('galaxia-set')} · Modal cao cấp.\n` +
+        `• **BLANCA SET**: ${formatProductPrice('blanca-set')} · Sắc Trắng Tencel thượng hạng (Pre-order).\n` +
+        `• **MARY SET (Xanh Matcha Sọc Hồng)**: ${formatProductPrice('mary-set')} · Lụa Satin cao cấp (Pre-order).\n` +
+        `• **YELLOW SET (Vàng Bơ Hoa Nhí)**: ${formatProductPrice('yellow-set')} · Lụa Satin cao cấp (Pre-order).\n` +
+        `• **PINK SET (Hồng Phấn Hoa Nhí)**: ${formatProductPrice('pink-set')} · Lụa Satin cao cấp (Pre-order).\n\n` +
         '🎁 **Ưu đãi áp dụng**:\n' +
         '• Giảm ngay **10% TRỰC TIẾP** trên tổng đơn khi thanh toán Chuyển khoản VietQR (Napas 24/7).\n' +
         '• **MIỄN PHÍ VẬN CHUYỂN** toàn quốc cho đơn từ 500.000đ ạ!',
@@ -445,12 +491,12 @@ export function generateLocalAdvisorResponse(message, context = {}) {
     return {
       reply:
         'Dạ anh/chị chọn sleepwear cao cấp làm quà tặng là một lựa chọn cực kỳ chu đáo và tinh tế!\n\n' +
-        '• Nếu người nhận thích phong cách ngọt ngào, quyến rũ: mẫu **FELIZ SET** (Màu Đỏ, 698.000đ) mang năng lượng ấm áp, rạng rỡ và may mắn.\n' +
-        '• Nếu người nhận thích phong cách thanh lịch, trầm tĩnh: mẫu **GALAXIA SET** (Caro Navy, 498.000đ) cổ V rất tôn dáng và hiện đại.\n' +
-        '• Nếu muốn món quà đẳng cấp nhất dành tặng người đặc biệt: mẫu **BLANCA SET** (Màu Trắng Tencel, 989k) phom dáng quý phái là lựa chọn hoàn hảo nhất.\n' +
-        '• Nếu người nhận mê vẻ tươi trẻ, ngọt ngào pastel: mẫu **MARY SET** (Xanh Matcha Sọc Hồng, 698.000đ · Pre-order) cực kỳ tiểu thư và nịnh da.\n' +
-        '• Nếu người nhận yêu nét dịu dàng, thơ mộng vintage: mẫu **YELLOW SET** (Vàng Bơ Hoa Nhí, 698.000đ · Pre-order) sáng da và nữ tính nhẹ nhàng.\n' +
-        '• Nếu người nhận thích sắc hồng tiểu thư, ngọt ngào nữ tính: mẫu **PINK SET** (Hồng Phấn Hoa Nhí, 698.000đ · Pre-order) điểm hoa nhí viền lé trắng cực kỳ tôn da.\n\n' +
+        `• Nếu người nhận thích phong cách ngọt ngào, quyến rũ: mẫu **FELIZ SET** (Màu Đỏ, ${formatShortPrice('feliz-set')}) mang năng lượng ấm áp, rạng rỡ và may mắn.\n` +
+        `• Nếu người nhận thích phong cách thanh lịch, trầm tĩnh: mẫu **GALAXIA SET** (Caro Navy, ${formatShortPrice('galaxia-set')}) cổ V rất tôn dáng và hiện đại.\n` +
+        `• Nếu muốn món quà đẳng cấp nhất dành tặng người đặc biệt: mẫu **BLANCA SET** (Màu Trắng Tencel, ${formatShortPrice('blanca-set')}) phom dáng quý phái là lựa chọn hoàn hảo nhất.\n` +
+        `• Nếu người nhận mê vẻ tươi trẻ, ngọt ngào pastel: mẫu **MARY SET** (Xanh Matcha Sọc Hồng, ${formatShortPrice('mary-set')} · Pre-order) cực kỳ tiểu thư và nịnh da.\n` +
+        `• Nếu người nhận yêu nét dịu dàng, thơ mộng vintage: mẫu **YELLOW SET** (Vàng Bơ Hoa Nhí, ${formatShortPrice('yellow-set')} · Pre-order) sáng da và nữ tính nhẹ nhàng.\n` +
+        `• Nếu người nhận thích sắc hồng tiểu thư, ngọt ngào nữ tính: mẫu **PINK SET** (Hồng Phấn Hoa Nhí, ${formatShortPrice('pink-set')} · Pre-order) điểm hoa nhí viền lé trắng cực kỳ tôn da.\n\n` +
         'Mỗi đơn hàng QuanNguyenS đều được đóng gói hộp quà trang nhã và hỗ trợ đồng kiểm khi nhận hàng ạ. Anh/chị cho em xin số đo hoặc chiều cao/cân nặng của người nhận để em gợi ý size chuẩn nhé!',
       quickReplies: ['Tư vấn size quà tặng', 'Chính sách đổi trả', 'Gặp chủ shop'],
     }
@@ -501,7 +547,8 @@ export function generateLocalAdvisorResponse(message, context = {}) {
       product: {
         name: 'GALAXIA SET',
         subtitle: 'Sleepwear Cổ V Lịch Lãm · Caro Navy',
-        price: 498000,
+        price: getProductBySlugOrId('galaxia-set')?.price ?? 498000,
+        originalPrice: getProductBySlugOrId('galaxia-set')?.originalPrice ?? null,
         slug: 'galaxia-set',
         preOrder: false,
         image: '/images/classic-set-navy-main.jpg',

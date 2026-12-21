@@ -228,7 +228,7 @@ export default function BankTransferPaymentPage() {
 
   // Customer & Payment Data
   const customerName = order?.customer?.fullName || 'Quý khách'
-  const total = order?.total || bankDetails?.total || 0
+  const total = bankDetails?.total || order?.total || 0
   const discount = order?.discount || 0
   const transferContent = bankDetails?.description || (orderId ? (orderId.startsWith('QNS') ? orderId : `QNS ${orderId}`) : '')
   const qrUrl = aiQrDataUrl || bankDetails?.vietQrUrl || (total > 0

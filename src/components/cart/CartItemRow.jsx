@@ -37,9 +37,16 @@ export default function CartItemRow({ item, onUpdateQuantity, onRemove, compact 
               <span>⏱</span> Đặt trước — giao trong 7-10 ngày
             </p>
           )}
-          <p className="font-serif font-bold text-[1.15rem] sm:text-xl text-[#631521] mt-1">
-            {formatPrice(item.price * item.quantity)}
-          </p>
+          <div className="flex flex-wrap items-baseline gap-2 mt-1">
+            <span className="font-serif font-bold text-[1.15rem] sm:text-xl text-[#631521]">
+              {formatPrice(item.price * item.quantity)}
+            </span>
+            {item.originalPrice > item.price && (
+              <span className="font-sans text-[11px] text-[#8C7E74] line-through font-normal">
+                {formatPrice(item.originalPrice * item.quantity)}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Qty + Remove */}

@@ -785,9 +785,16 @@ export default function CheckoutPage() {
                               <span className="text-xs text-[#4A3F38] font-sans">
                                 SL: <strong>x{item.quantity}</strong>
                               </span>
-                              <span className="font-serif font-bold text-sm text-[#631521]">
-                                {formatVND(item.price * item.quantity)}
-                              </span>
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="font-serif font-bold text-sm text-[#631521]">
+                                  {formatVND(item.price * item.quantity)}
+                                </span>
+                                {item.originalPrice > item.price && (
+                                  <span className="font-sans text-[10px] text-[#8C7E74] line-through font-normal">
+                                    {formatVND(item.originalPrice * item.quantity)}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>

@@ -6,6 +6,10 @@
 
 import { getDb } from '../accountDb.js'
 import { products } from '../../../src/data/products.js'
+// ── [START SEASONAL CAMPAIGN: CHRISTMAS] (Xóa khối này khi gỡ chiến dịch Giáng Sinh) ──
+import { isChristmasCampaignEnabled } from '../../../src/campaigns/christmas/shared/christmasConfig.js'
+import { getChristmasValidPriceNumbers } from '../../../src/campaigns/christmas/shared/christmasCatalog.js'
+// ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
 
 // Hằng số chính sách từ checkoutConfig & policiesData
 export const LIVE_CONSTANTS = {
@@ -112,6 +116,9 @@ export function buildLiveFacts(context = {}) {
     shopAddress: LIVE_CONSTANTS.SHOP_ADDRESS,
     // Danh sách các mức giá sản phẩm hợp lệ trong hệ thống
     validPriceNumbers: [
+      // ── [START SEASONAL CAMPAIGN: CHRISTMAS] ──
+      ...(isChristmasCampaignEnabled() ? getChristmasValidPriceNumbers(products) : []),
+      // ── [END SEASONAL CAMPAIGN: CHRISTMAS] ──
       390000, 490000, 498000, 550000, 598000, 658000, 698000, 750000, 798000, 989000, 500000, 30000, 10000, 20, 10,
       0, 15000, 50000, 60000, 100000, 110000, 200000, 300000, 5000000, 10000000, 25000000
     ],

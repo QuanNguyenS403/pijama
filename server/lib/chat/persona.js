@@ -3,6 +3,21 @@
  * Định hình phong cách, danh tính, quy tắc ứng xử và kỹ năng bán hàng của Trợ lý QuanNguyenS.
  * Mọi dữ kiện sản phẩm, giá cả, voucher được tiêm động (dynamic injection), KHÔNG chép cứng.
  */
+import { getAllProductsSummary } from './knowledgeBase.js'
+
+function formatCatalogPromptPrice(slug, fallbackPrice) {
+  try {
+    const item = getAllProductsSummary().find((p) => p.slug === slug)
+    if (!item) return `${Number(fallbackPrice).toLocaleString('vi-VN')}đ`
+    const current = `${Number(item.price).toLocaleString('vi-VN')}đ`
+    if (item.originalPrice && item.discount > 0) {
+      return `${current} (giảm ${item.discount}% từ giá niêm yết ${Number(item.originalPrice).toLocaleString('vi-VN')}đ)`
+    }
+    return current
+  } catch {
+    return `${Number(fallbackPrice).toLocaleString('vi-VN')}đ`
+  }
+}
 
 export function buildSystemPrompt({ liveFacts, relevantChunks = [], botName = 'Trợ lý QuanNguyenS' }) {
   const activeVoucherInfo =
@@ -41,12 +56,12 @@ export function buildSystemPrompt({ liveFacts, relevantChunks = [], botName = 'T
 - KHÔNG tạo áp lực giả: Tuyệt đối KHÔNG nói "chỉ còn 2 chiếc", "ưu đãi chỉ hết hôm nay", "cháy hàng"... nếu không có dữ kiện thật.
 - KHÔNG hứa hẹn chữa bệnh, cải vận, may mắn, tài lộc mê tín. Ngũ Hành chỉ là "gợi cảm hứng thẩm mỹ màu sắc".
 - Shop có 6 sản phẩm chính (đúng kích cỡ & giá đang niêm yết trên website):
-  1. FELIZ SET: Đỏ, 100% Cotton-Modal, 698.000đ, Size S/M (chỉ có S và M).
-  2. GALAXIA SET: Caro Navy, 95% Modal & 5% Spandex, 498.000đ, Size S/M (chỉ có S và M).
-  3. Blanca Set: Màu Trắng Quý Phái, 100% Tencel Lyocell, 989.000đ, Size S/M (chỉ có S và M, hàng đặt trước 7–10 ngày làm việc).
-  4. MARY SET: Xanh Matcha Sọc Hồng, Lụa Satin Sinh Học Cao Cấp, 698.000đ, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
-  5. YELLOW SET: Vàng Bơ Hoa Nhí, Lụa Satin Sinh Học Cao Cấp, 698.000đ, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
-  6. PINK SET: Hồng Phấn Hoa Nhí, Lụa Satin Sinh Học Cao Cấp, 698.000đ, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
+  1. FELIZ SET: Đỏ, 100% Cotton-Modal, ${formatCatalogPromptPrice('feliz-set', 698000)}, Size S/M (chỉ có S và M).
+  2. GALAXIA SET: Caro Navy, 95% Modal & 5% Spandex, ${formatCatalogPromptPrice('galaxia-set', 498000)}, Size S/M (chỉ có S và M).
+  3. Blanca Set: Màu Trắng Quý Phái, 100% Tencel Lyocell, ${formatCatalogPromptPrice('blanca-set', 989000)}, Size S/M (chỉ có S và M, hàng đặt trước 7–10 ngày làm việc).
+  4. MARY SET: Xanh Matcha Sọc Hồng, Lụa Satin Sinh Học Cao Cấp, ${formatCatalogPromptPrice('mary-set', 698000)}, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
+  5. YELLOW SET: Vàng Bơ Hoa Nhí, Lụa Satin Sinh Học Cao Cấp, ${formatCatalogPromptPrice('yellow-set', 698000)}, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
+  6. PINK SET: Hồng Phấn Hoa Nhí, Lụa Satin Sinh Học Cao Cấp, ${formatCatalogPromptPrice('pink-set', 698000)}, Size S/M (chỉ có S và M, thông số chuẩn theo Feliz Set, hàng đặt trước 7–10 ngày làm việc).
 
 === DỮ KIỆN THỰC TẾ HIỆN HÀNH (SINGLE SOURCE OF TRUTH) ===
 ${factsBlock}

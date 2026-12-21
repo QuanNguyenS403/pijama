@@ -174,12 +174,12 @@ export default function ProductInfo({
         <div className="border-t border-[#E8DFD5]" />
 
         {/* Price block */}
-        <div className="flex flex-wrap items-baseline gap-3.5">
+        <div className="flex flex-wrap items-baseline gap-3">
           <span className="font-sans font-bold text-3xl sm:text-4xl leading-none text-[#631521]">
             {formatPrice(product.price)}
           </span>
-          {product.originalPrice && (
-            <span className="font-sans text-base text-[#8C7E74] line-through font-normal">
+          {product.originalPrice > product.price && (
+            <span className="font-sans text-xs sm:text-sm text-[#8C7E74] line-through font-normal">
               {formatPrice(product.originalPrice)}
             </span>
           )}

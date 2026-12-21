@@ -114,7 +114,14 @@ export default function CartPage() {
                             <span>⏱</span> Đặt trước — giao trong 7-10 ngày
                           </p>
                         )}
-                        <p className="font-serif text-base font-bold text-[#631521] mt-1">{formatPrice(item.price * item.quantity)}</p>
+                        <div className="flex items-baseline gap-2 mt-1">
+                          <span className="font-serif text-base font-bold text-[#631521]">{formatPrice(item.price * item.quantity)}</span>
+                          {item.originalPrice > item.price && (
+                            <span className="font-sans text-[11px] text-[#8C7E74] line-through font-normal">
+                              {formatPrice(item.originalPrice * item.quantity)}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center justify-between mt-2.5">
                           <div className="inline-flex border border-[#E8DFD5] bg-white rounded-[2px] items-center">
                             <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-9 h-9 md:w-7 md:h-7 flex items-center justify-center text-[#4A3F38] hover:bg-[#F5F0EB]">-</button>
@@ -159,7 +166,14 @@ export default function CartPage() {
                       </div>
 
                       <div className="flex flex-col items-end gap-2">
-                        <span className="font-serif text-lg font-bold text-[#631521]">{formatPrice(item.price * item.quantity)}</span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-serif text-lg font-bold text-[#631521]">{formatPrice(item.price * item.quantity)}</span>
+                          {item.originalPrice > item.price && (
+                            <span className="font-sans text-[11px] text-[#8C7E74] line-through font-normal">
+                              {formatPrice(item.originalPrice * item.quantity)}
+                            </span>
+                          )}
+                        </div>
                         <button onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-[#8C7E74] hover:text-[#631521] transition-colors p-1 cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>

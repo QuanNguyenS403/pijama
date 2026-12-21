@@ -61,9 +61,16 @@ export default function StickyMobileAtc({
                 <p className="font-sans text-[11px] text-[#8C7E74] truncate">
                   {selectedColor?.label || selectedColor?.name || ''} {selectedSize ? `· Size ${selectedSize}` : ''}
                 </p>
-                <p className="font-sans text-sm font-bold text-[#631521] leading-none mt-0.5">
-                  {formatPrice(product.price)}
-                </p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span className="font-sans text-sm font-bold text-[#631521] leading-none">
+                    {formatPrice(product.price)}
+                  </span>
+                  {product.originalPrice > product.price && (
+                    <span className="font-sans text-[10px] text-[#8C7E74] line-through font-normal leading-none">
+                      {formatPrice(product.originalPrice)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
