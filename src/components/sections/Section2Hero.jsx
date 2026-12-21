@@ -10,28 +10,17 @@ import heroSlide04 from '../../assets/images/hero-slide-04.jpg'
 const slides = [
   {
     id: 1,
-    src: heroSlide01,
-    alt: 'BLANCA SET — Set sleepwear sắc trắng tinh khôi quý phái phong cách Style To Be Lived In',
-    eyebrow: '',
-    headline: 'BLANCA SET',
+    src: heroSlide04,
+    alt: "Bộ sưu tập sleepwear QuanNguyenS — Every girl deserves QuanNguyenS Sleepwear",
+    eyebrow: 'BỘ SƯU TẬP 2026',
+    headline: "Every girl deserves\nQuanNguyenS Sleepwear",
     sub: '',
     align: 'left',
-    objectPosition: 'object-top',
-    link: '/san-pham/blanca-set',
+    objectPosition: 'object-center',
+    link: '#section-products',
   },
   {
     id: 2,
-    src: heroSlide02,
-    alt: 'GALAXIA SET — Set sleepwear caro navy thanh lịch phong cách Style To Be Lived In',
-    eyebrow: '',
-    headline: 'GALAXIA SET',
-    sub: '',
-    align: 'right',
-    objectPosition: 'object-center',
-    link: '/san-pham/galaxia-set',
-  },
-  {
-    id: 3,
     src: heroSlide03,
     alt: 'FELIZ SET — Set sleepwear sắc đỏ quyến rũ phong cách Style To Be Lived In',
     eyebrow: '',
@@ -42,19 +31,30 @@ const slides = [
     link: '/san-pham/feliz-set',
   },
   {
+    id: 3,
+    src: heroSlide02,
+    alt: 'GALAXIA SET — Set sleepwear caro navy thanh lịch phong cách Style To Be Lived In',
+    eyebrow: '',
+    headline: 'GALAXIA SET',
+    sub: '',
+    align: 'right',
+    objectPosition: 'object-center',
+    link: '/san-pham/galaxia-set',
+  },
+  {
     id: 4,
-    src: heroSlide04,
-    alt: "Bộ sưu tập sleepwear QuanNguyenS — Every girl deserves QuanNguyenS Sleepwear",
-    eyebrow: 'BỘ SƯU TẬP 2026',
-    headline: "Every girl deserves\nQuanNguyenS Sleepwear",
+    src: heroSlide01,
+    alt: 'BLANCA SET — Set sleepwear sắc trắng tinh khôi quý phái phong cách Style To Be Lived In',
+    eyebrow: '',
+    headline: 'BLANCA SET',
     sub: '',
     align: 'left',
-    objectPosition: 'object-center',
-    link: '#section-products',
+    objectPosition: 'object-top',
+    link: '/san-pham/blanca-set',
   },
 ]
 
-const INTERVAL_MS = 5500
+const INTERVAL_MS = 5000
 
 export default function Section2Hero() {
   const navigate = useNavigate()
