@@ -185,6 +185,7 @@ export async function persistTetStateToCloud(snapshot = null) {
         apikey: cfg.key,
         'Content-Type': 'application/json',
         'x-upsert': 'true',
+        'cache-control': '0',
       },
       body: JSON.stringify(clean),
       signal: AbortSignal.timeout(8000),
@@ -203,11 +204,12 @@ export async function restoreTetStateFromCloud() {
   if (!cfg) return { ok: true, skipped: true }
 
   try {
-    const res = await fetch(`${cfg.url}/storage/v1/object/${CLOUD_OBJECT_PATH}`, {
+    const res = await fetch(`${cfg.url}/storage/v1/object/${CLOUD_OBJECT_PATH}?t=${Date.now()}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${cfg.key}`,
         apikey: cfg.key,
+        'Cache-Control': 'no-cache, no-store',
       },
       signal: AbortSignal.timeout(8000),
     })
